@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+tests/artifacts/
+.uxv2-reference/
+.uxv2-backup/
+.analysis/
+supabase/.temp/
+supabase/.branches/
+*.log
+.DS_Store

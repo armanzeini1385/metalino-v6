@@ -1,0 +1,5344 @@
+{
+  "capture": {
+    "mode": "read_only",
+    "privacy": {
+      "exception": "six public.ls_finance_settings rows",
+      "credentials_captured": false,
+      "table_row_data_captured": false,
+      "ls_finance_settings_updated_by": "null preserved; non-null values would be replaced with [REDACTED_PERSONAL_DATA]"
+    },
+    "sql_shape": "single SELECT with JSONB aggregates",
+    "transport": "connected Supabase MCP execute_sql",
+    "scope_notes": [
+      "Columns are captured for the five requested finance tables.",
+      "Constraints, indexes, user-defined triggers, RLS flags, policies, and ACLs are captured for the five finance tables plus public.ls_orders.",
+      "Internal referential-integrity triggers are excluded; user-defined constraint triggers are included.",
+      "Functions include all public ls_finance_* functions, the named helpers, and every user-defined trigger function attached to the captured tables.",
+      "Null relacl/proacl values mean PostgreSQL defaults; effective ACLs are expanded and raw-null flags are retained.",
+      "Row counts are exact within this single SQL statement snapshot."
+    ],
+    "schema_scope": "public",
+    "database_role": "postgres",
+    "aggregation_reason": "avoid Supabase 100-row export cap",
+    "statement_snapshot": true
+  },
+  "captured_at": "2026-11-28T12:19:47.334012+00:00",
+  "project_ref": "rdbutldpcxrdjhderowv",
+  "database_name": "postgres",
+  "query_results": {
+    "columns": [
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "id",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 1,
+        "default_expression": "gen_random_uuid()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "20",
+        "data_type": "bigint",
+        "type_name": "int8",
+        "table_name": "ls_finance_events",
+        "column_name": "seq",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 2,
+        "default_expression": "nextval('ls_finance_events_seq_seq'::regclass)"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "34177",
+        "data_type": "ls_finance_event_kind",
+        "type_name": "ls_finance_event_kind",
+        "table_name": "ls_finance_events",
+        "column_name": "kind",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "public",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 3,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "21",
+        "data_type": "smallint",
+        "type_name": "int2",
+        "table_name": "ls_finance_events",
+        "column_name": "direction",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 4,
+        "default_expression": null
+      },
+      {
+        "storage": "m",
+        "not_null": true,
+        "type_oid": "1700",
+        "data_type": "numeric(20,2)",
+        "type_name": "numeric",
+        "table_name": "ls_finance_events",
+        "column_name": "amount",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": 1310726,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 5,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_finance_events",
+        "column_name": "currency",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 6,
+        "default_expression": "'IRR'::text"
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "order_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 7,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "vendor_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 8,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "customer_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 9,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "payment_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 10,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "refund_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 11,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "settlement_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 12,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "reverses_event",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 13,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_finance_events",
+        "column_name": "idempotency_key",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 14,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": false,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_finance_events",
+        "column_name": "memo",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 15,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_events",
+        "column_name": "created_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 16,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_finance_events",
+        "column_name": "created_at",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 17,
+        "default_expression": "now()"
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_finance_settings",
+        "column_name": "key",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 1,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_finance_settings",
+        "column_name": "value",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 2,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": false,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_finance_settings",
+        "column_name": "description",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 3,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_finance_settings",
+        "column_name": "updated_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 4,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_finance_settings",
+        "column_name": "updated_at",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 5,
+        "default_expression": "now()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_payments",
+        "column_name": "id",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 1,
+        "default_expression": "gen_random_uuid()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_payments",
+        "column_name": "order_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 2,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_payments",
+        "column_name": "customer_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 3,
+        "default_expression": null
+      },
+      {
+        "storage": "m",
+        "not_null": true,
+        "type_oid": "1700",
+        "data_type": "numeric(20,2)",
+        "type_name": "numeric",
+        "table_name": "ls_payments",
+        "column_name": "amount",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": 1310726,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 4,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_payments",
+        "column_name": "currency",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 5,
+        "default_expression": "'IRR'::text"
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_payments",
+        "column_name": "method",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 6,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": false,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_payments",
+        "column_name": "bank_reference",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 7,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": false,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_payments",
+        "column_name": "tracking_code",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 8,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_payments",
+        "column_name": "paid_at",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 9,
+        "default_expression": "now()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "34188",
+        "data_type": "ls_payment_status",
+        "type_name": "ls_payment_status",
+        "table_name": "ls_payments",
+        "column_name": "status",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "public",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 10,
+        "default_expression": "'pending'::ls_payment_status"
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_payments",
+        "column_name": "confirmed_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 11,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_payments",
+        "column_name": "confirmed_at",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 12,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": false,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_payments",
+        "column_name": "rejected_reason",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 13,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_payments",
+        "column_name": "idempotency_key",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 14,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_payments",
+        "column_name": "created_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 15,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_payments",
+        "column_name": "created_at",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 16,
+        "default_expression": "now()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_refunds",
+        "column_name": "id",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 1,
+        "default_expression": "gen_random_uuid()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_refunds",
+        "column_name": "payment_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 2,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_refunds",
+        "column_name": "order_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 3,
+        "default_expression": null
+      },
+      {
+        "storage": "m",
+        "not_null": true,
+        "type_oid": "1700",
+        "data_type": "numeric(20,2)",
+        "type_name": "numeric",
+        "table_name": "ls_refunds",
+        "column_name": "amount",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": 1310726,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 4,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_refunds",
+        "column_name": "reason",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 5,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_refunds",
+        "column_name": "status",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 6,
+        "default_expression": "'pending'::text"
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_refunds",
+        "column_name": "approved_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 7,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_refunds",
+        "column_name": "approved_at",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 8,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_refunds",
+        "column_name": "idempotency_key",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 9,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_refunds",
+        "column_name": "created_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 10,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_refunds",
+        "column_name": "created_at",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 11,
+        "default_expression": "now()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_settlements",
+        "column_name": "id",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 1,
+        "default_expression": "gen_random_uuid()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_settlements",
+        "column_name": "vendor_id",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 2,
+        "default_expression": null
+      },
+      {
+        "storage": "m",
+        "not_null": true,
+        "type_oid": "1700",
+        "data_type": "numeric(20,2)",
+        "type_name": "numeric",
+        "table_name": "ls_settlements",
+        "column_name": "amount_requested",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": 1310726,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 3,
+        "default_expression": null
+      },
+      {
+        "storage": "m",
+        "not_null": false,
+        "type_oid": "1700",
+        "data_type": "numeric(20,2)",
+        "type_name": "numeric",
+        "table_name": "ls_settlements",
+        "column_name": "amount_approved",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": 1310726,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 4,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "34196",
+        "data_type": "ls_settlement_status",
+        "type_name": "ls_settlement_status",
+        "table_name": "ls_settlements",
+        "column_name": "status",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "public",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 5,
+        "default_expression": "'requested'::ls_settlement_status"
+      },
+      {
+        "storage": "x",
+        "not_null": false,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_settlements",
+        "column_name": "bank_reference",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 6,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": false,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_settlements",
+        "column_name": "note",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 7,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_settlements",
+        "column_name": "requested_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 8,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "2950",
+        "data_type": "uuid",
+        "type_name": "uuid",
+        "table_name": "ls_settlements",
+        "column_name": "approved_by",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 9,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_settlements",
+        "column_name": "approved_at",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 10,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": false,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_settlements",
+        "column_name": "paid_at",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 11,
+        "default_expression": null
+      },
+      {
+        "storage": "x",
+        "not_null": true,
+        "type_oid": "25",
+        "data_type": "text",
+        "type_name": "text",
+        "table_name": "ls_settlements",
+        "column_name": "idempotency_key",
+        "compression": "",
+        "has_default": false,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": "default",
+        "generated_kind": "",
+        "collation_schema": "pg_catalog",
+        "ordinal_position": 12,
+        "default_expression": null
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_settlements",
+        "column_name": "created_at",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 13,
+        "default_expression": "now()"
+      },
+      {
+        "storage": "p",
+        "not_null": true,
+        "type_oid": "1184",
+        "data_type": "timestamp with time zone",
+        "type_name": "timestamptz",
+        "table_name": "ls_settlements",
+        "column_name": "updated_at",
+        "compression": "",
+        "has_default": true,
+        "type_schema": "pg_catalog",
+        "table_schema": "public",
+        "identity_kind": "",
+        "type_modifier": -1,
+        "collation_name": null,
+        "generated_kind": "",
+        "collation_schema": null,
+        "ordinal_position": 14,
+        "default_expression": "now()"
+      }
+    ],
+    "indexes": [
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34223",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_finance_events_idempotency_key_key ON ls_finance_events USING btree (idempotency_key)",
+        "index_name": "ls_finance_events_idempotency_key_key",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_finance_events",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_finance_events_idempotency_key_key",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34251",
+        "is_unique": false,
+        "definition": "CREATE INDEX ls_finance_events_order_idx ON ls_finance_events USING btree (order_id, created_at DESC)",
+        "index_name": "ls_finance_events_order_idx",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_finance_events",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 2,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 2,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34219",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_finance_events_pkey ON ls_finance_events USING btree (id)",
+        "index_name": "ls_finance_events_pkey",
+        "is_primary": true,
+        "reloptions": null,
+        "table_name": "ls_finance_events",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_finance_events_reverses_event_fkey",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34219",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_finance_events_pkey ON ls_finance_events USING btree (id)",
+        "index_name": "ls_finance_events_pkey",
+        "is_primary": true,
+        "reloptions": null,
+        "table_name": "ls_finance_events",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_finance_events_pkey",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34221",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_finance_events_seq_key ON ls_finance_events USING btree (seq)",
+        "index_name": "ls_finance_events_seq_key",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_finance_events",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_finance_events_seq_key",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34250",
+        "is_unique": false,
+        "definition": "CREATE INDEX ls_finance_events_vendor_idx ON ls_finance_events USING btree (vendor_id, created_at DESC)",
+        "index_name": "ls_finance_events_vendor_idx",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_finance_events",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 2,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 2,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34614",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_finance_settings_pkey ON ls_finance_settings USING btree (key)",
+        "index_name": "ls_finance_settings_pkey",
+        "is_primary": true,
+        "reloptions": null,
+        "table_name": "ls_finance_settings",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_finance_settings_pkey",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "18692",
+        "is_unique": false,
+        "definition": "CREATE INDEX idx_ls_orders_customer_created ON ls_orders USING btree (customer_id, created_at DESC)",
+        "index_name": "idx_ls_orders_customer_created",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_orders",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 2,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 2,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "18693",
+        "is_unique": false,
+        "definition": "CREATE INDEX idx_ls_orders_vendor_status ON ls_orders USING btree (vendor_id, status, created_at DESC)",
+        "index_name": "idx_ls_orders_vendor_status",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_orders",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 3,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 3,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "18271",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_orders_order_number_key ON ls_orders USING btree (order_number)",
+        "index_name": "ls_orders_order_number_key",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_orders",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_orders_order_number_key",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "18269",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_orders_pkey ON ls_orders USING btree (id)",
+        "index_name": "ls_orders_pkey",
+        "is_primary": true,
+        "reloptions": null,
+        "table_name": "ls_orders",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_orders_pkey",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34267",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_payments_idempotency_key_key ON ls_payments USING btree (idempotency_key)",
+        "index_name": "ls_payments_idempotency_key_key",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_payments",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_payments_idempotency_key_key",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34290",
+        "is_unique": false,
+        "definition": "CREATE INDEX ls_payments_order_idx ON ls_payments USING btree (order_id, status)",
+        "index_name": "ls_payments_order_idx",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_payments",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 2,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 2,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34265",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_payments_pkey ON ls_payments USING btree (id)",
+        "index_name": "ls_payments_pkey",
+        "is_primary": true,
+        "reloptions": null,
+        "table_name": "ls_payments",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_payments_pkey",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34289",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_payments_reference_uniq ON ls_payments USING btree (bank_reference) WHERE bank_reference IS NOT NULL",
+        "index_name": "ls_payments_reference_uniq",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_payments",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34305",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_refunds_idempotency_key_key ON ls_refunds USING btree (idempotency_key)",
+        "index_name": "ls_refunds_idempotency_key_key",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_refunds",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_refunds_idempotency_key_key",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34303",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_refunds_pkey ON ls_refunds USING btree (id)",
+        "index_name": "ls_refunds_pkey",
+        "is_primary": true,
+        "reloptions": null,
+        "table_name": "ls_refunds",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_refunds_pkey",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34388",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_settlements_bank_reference_uniq ON ls_settlements USING btree (bank_reference) WHERE bank_reference IS NOT NULL",
+        "index_name": "ls_settlements_bank_reference_uniq",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_settlements",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34370",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_settlements_idempotency_key_key ON ls_settlements USING btree (idempotency_key)",
+        "index_name": "ls_settlements_idempotency_key_key",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_settlements",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_settlements_idempotency_key_key",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34387",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_settlements_one_open_per_vendor ON ls_settlements USING btree (vendor_id) WHERE status = ANY (ARRAY['requested'::ls_settlement_status, 'approved'::ls_settlement_status])",
+        "index_name": "ls_settlements_one_open_per_vendor",
+        "is_primary": false,
+        "reloptions": null,
+        "table_name": "ls_settlements",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": null,
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": false
+      },
+      {
+        "owner": "postgres",
+        "is_live": true,
+        "is_ready": true,
+        "is_valid": true,
+        "index_oid": "34368",
+        "is_unique": true,
+        "definition": "CREATE UNIQUE INDEX ls_settlements_pkey ON ls_settlements USING btree (id)",
+        "index_name": "ls_settlements_pkey",
+        "is_primary": true,
+        "reloptions": null,
+        "table_name": "ls_settlements",
+        "tablespace": null,
+        "index_schema": "public",
+        "is_immediate": true,
+        "table_schema": "public",
+        "access_method": "btree",
+        "attribute_count": 1,
+        "constraint_name": "ls_settlements_pkey",
+        "nulls_not_distinct": false,
+        "is_replica_identity": false,
+        "key_attribute_count": 1,
+        "is_constraint_backed": true
+      }
+    ],
+    "policies": [
+      {
+        "oid": "34391",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "*",
+        "permissive": true,
+        "table_name": "ls_finance_events",
+        "policy_name": "admin_all_ls_finance_events",
+        "table_schema": "public",
+        "using_expression": "ls_is_admin()",
+        "with_check_expression": "ls_is_admin()"
+      },
+      {
+        "oid": "34392",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "r",
+        "permissive": true,
+        "table_name": "ls_finance_events",
+        "policy_name": "read_own_ls_finance_events",
+        "table_schema": "public",
+        "using_expression": "customer_id = auth.uid() OR vendor_id IS NOT NULL AND ls_is_vendor_member(vendor_id)",
+        "with_check_expression": null
+      },
+      {
+        "oid": "35096",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "*",
+        "permissive": true,
+        "table_name": "ls_finance_settings",
+        "policy_name": "admin_all_ls_finance_settings",
+        "table_schema": "public",
+        "using_expression": "ls_is_admin()",
+        "with_check_expression": "ls_is_admin()"
+      },
+      {
+        "oid": "34996",
+        "roles": [
+          "PUBLIC"
+        ],
+        "command": "*",
+        "permissive": true,
+        "table_name": "ls_orders",
+        "policy_name": "admin all ls_orders",
+        "table_schema": "public",
+        "using_expression": "ls_is_admin()",
+        "with_check_expression": "ls_is_admin()"
+      },
+      {
+        "oid": "34963",
+        "roles": [
+          "PUBLIC"
+        ],
+        "command": "r",
+        "permissive": true,
+        "table_name": "ls_orders",
+        "policy_name": "ls orders access",
+        "table_schema": "public",
+        "using_expression": "customer_id = auth.uid() OR ls_is_admin() OR ls_is_vendor_member(vendor_id)",
+        "with_check_expression": null
+      },
+      {
+        "oid": "18719",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "r",
+        "permissive": true,
+        "table_name": "ls_orders",
+        "policy_name": "ls orders select related",
+        "table_schema": "public",
+        "using_expression": "customer_id = auth.uid() OR ls_is_admin() OR vendor_id IS NOT NULL AND ls_is_vendor_member(vendor_id)",
+        "with_check_expression": null
+      },
+      {
+        "oid": "34114",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "a",
+        "permissive": false,
+        "table_name": "ls_orders",
+        "policy_name": "ls_orders_insert_017",
+        "table_schema": "public",
+        "using_expression": null,
+        "with_check_expression": "false"
+      },
+      {
+        "oid": "34068",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "d",
+        "permissive": false,
+        "table_name": "ls_orders",
+        "policy_name": "ls_rpc_only_delete",
+        "table_schema": "public",
+        "using_expression": "false",
+        "with_check_expression": null
+      },
+      {
+        "oid": "34067",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "w",
+        "permissive": false,
+        "table_name": "ls_orders",
+        "policy_name": "ls_rpc_only_update",
+        "table_schema": "public",
+        "using_expression": "false",
+        "with_check_expression": null
+      },
+      {
+        "oid": "34393",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "*",
+        "permissive": true,
+        "table_name": "ls_payments",
+        "policy_name": "admin_all_ls_payments",
+        "table_schema": "public",
+        "using_expression": "ls_is_admin()",
+        "with_check_expression": "ls_is_admin()"
+      },
+      {
+        "oid": "34394",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "r",
+        "permissive": true,
+        "table_name": "ls_payments",
+        "policy_name": "read_own_ls_payments",
+        "table_schema": "public",
+        "using_expression": "customer_id = auth.uid() OR (EXISTS ( SELECT 1\n   FROM ls_orders o\n  WHERE o.id = ls_payments.order_id AND ls_is_vendor_member(o.vendor_id)))",
+        "with_check_expression": null
+      },
+      {
+        "oid": "34395",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "*",
+        "permissive": true,
+        "table_name": "ls_refunds",
+        "policy_name": "admin_all_ls_refunds",
+        "table_schema": "public",
+        "using_expression": "ls_is_admin()",
+        "with_check_expression": "ls_is_admin()"
+      },
+      {
+        "oid": "34396",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "r",
+        "permissive": true,
+        "table_name": "ls_refunds",
+        "policy_name": "read_own_ls_refunds",
+        "table_schema": "public",
+        "using_expression": "(EXISTS ( SELECT 1\n   FROM ls_payments p\n  WHERE p.id = ls_refunds.payment_id AND p.customer_id = auth.uid()))",
+        "with_check_expression": null
+      },
+      {
+        "oid": "34399",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "*",
+        "permissive": true,
+        "table_name": "ls_settlements",
+        "policy_name": "admin_all_ls_settlements",
+        "table_schema": "public",
+        "using_expression": "ls_is_admin()",
+        "with_check_expression": "ls_is_admin()"
+      },
+      {
+        "oid": "34400",
+        "roles": [
+          "authenticated"
+        ],
+        "command": "r",
+        "permissive": true,
+        "table_name": "ls_settlements",
+        "policy_name": "read_own_ls_settlements",
+        "table_schema": "public",
+        "using_expression": "ls_is_vendor_member(vendor_id)",
+        "with_check_expression": null
+      }
+    ],
+    "triggers": [
+      {
+        "oid": "34604",
+        "events": [
+          "INSERT",
+          "UPDATE"
+        ],
+        "timing": "AFTER",
+        "deferrable": false,
+        "definition": "CREATE TRIGGER trg_audit_ls_finance_events AFTER INSERT OR UPDATE ON ls_finance_events FOR EACH ROW EXECUTE FUNCTION ls_audit_rpc()",
+        "table_name": "ls_finance_events",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "34603",
+        "table_schema": "public",
+        "trigger_name": "trg_audit_ls_finance_events",
+        "enabled_state": "O",
+        "function_name": "ls_audit_rpc",
+        "constraint_name": null,
+        "function_schema": "public",
+        "trigger_type_bits": 21,
+        "initially_deferred": false,
+        "is_constraint_trigger": false,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      },
+      {
+        "oid": "34390",
+        "events": [
+          "DELETE",
+          "UPDATE"
+        ],
+        "timing": "BEFORE",
+        "deferrable": false,
+        "definition": "CREATE TRIGGER trg_ls_finance_events_immutable BEFORE DELETE OR UPDATE ON ls_finance_events FOR EACH ROW EXECUTE FUNCTION ls_finance_no_mutation()",
+        "table_name": "ls_finance_events",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "34389",
+        "table_schema": "public",
+        "trigger_name": "trg_ls_finance_events_immutable",
+        "enabled_state": "O",
+        "function_name": "ls_finance_no_mutation",
+        "constraint_name": null,
+        "function_schema": "public",
+        "trigger_type_bits": 27,
+        "initially_deferred": false,
+        "is_constraint_trigger": false,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      },
+      {
+        "oid": "34116",
+        "events": [
+          "INSERT",
+          "DELETE",
+          "UPDATE"
+        ],
+        "timing": "AFTER",
+        "deferrable": true,
+        "definition": "CREATE CONSTRAINT TRIGGER guard_017 AFTER INSERT OR DELETE OR UPDATE ON ls_orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION guard_017_ls_orders()",
+        "table_name": "ls_orders",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "34115",
+        "table_schema": "public",
+        "trigger_name": "guard_017",
+        "enabled_state": "O",
+        "function_name": "guard_017_ls_orders",
+        "constraint_name": "guard_017",
+        "function_schema": "public",
+        "trigger_type_bits": 29,
+        "initially_deferred": true,
+        "is_constraint_trigger": true,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      },
+      {
+        "oid": "34140",
+        "events": [
+          "UPDATE"
+        ],
+        "timing": "AFTER",
+        "deferrable": false,
+        "definition": "CREATE TRIGGER shipping_transition_019 AFTER UPDATE OF status ON ls_orders FOR EACH ROW EXECUTE FUNCTION ls_shipping_transition_019()",
+        "table_name": "ls_orders",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "34139",
+        "table_schema": "public",
+        "trigger_name": "shipping_transition_019",
+        "enabled_state": "O",
+        "function_name": "ls_shipping_transition_019",
+        "constraint_name": null,
+        "function_schema": "public",
+        "trigger_type_bits": 17,
+        "initially_deferred": false,
+        "is_constraint_trigger": false,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      },
+      {
+        "oid": "35144",
+        "events": [
+          "UPDATE"
+        ],
+        "timing": "BEFORE",
+        "deferrable": false,
+        "definition": "CREATE TRIGGER trg_ls_checkout_gate_036 BEFORE UPDATE OF status ON ls_orders FOR EACH ROW EXECUTE FUNCTION ls_checkout_gate_036()",
+        "table_name": "ls_orders",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "35143",
+        "table_schema": "public",
+        "trigger_name": "trg_ls_checkout_gate_036",
+        "enabled_state": "O",
+        "function_name": "ls_checkout_gate_036",
+        "constraint_name": null,
+        "function_schema": "public",
+        "trigger_type_bits": 19,
+        "initially_deferred": false,
+        "is_constraint_trigger": false,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      },
+      {
+        "oid": "34946",
+        "events": [
+          "UPDATE"
+        ],
+        "timing": "BEFORE",
+        "deferrable": false,
+        "definition": "CREATE TRIGGER trg_ls_orders_updated BEFORE UPDATE ON ls_orders FOR EACH ROW EXECUTE FUNCTION ls_touch_updated_at()",
+        "table_name": "ls_orders",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "18529",
+        "table_schema": "public",
+        "trigger_name": "trg_ls_orders_updated",
+        "enabled_state": "O",
+        "function_name": "ls_touch_updated_at",
+        "constraint_name": null,
+        "function_schema": "public",
+        "trigger_type_bits": 19,
+        "initially_deferred": false,
+        "is_constraint_trigger": false,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      },
+      {
+        "oid": "34606",
+        "events": [
+          "INSERT",
+          "UPDATE"
+        ],
+        "timing": "AFTER",
+        "deferrable": false,
+        "definition": "CREATE TRIGGER trg_audit_ls_refunds AFTER INSERT OR UPDATE ON ls_refunds FOR EACH ROW EXECUTE FUNCTION ls_audit_rpc()",
+        "table_name": "ls_refunds",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "34603",
+        "table_schema": "public",
+        "trigger_name": "trg_audit_ls_refunds",
+        "enabled_state": "O",
+        "function_name": "ls_audit_rpc",
+        "constraint_name": null,
+        "function_schema": "public",
+        "trigger_type_bits": 21,
+        "initially_deferred": false,
+        "is_constraint_trigger": false,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      },
+      {
+        "oid": "34605",
+        "events": [
+          "INSERT",
+          "UPDATE"
+        ],
+        "timing": "AFTER",
+        "deferrable": false,
+        "definition": "CREATE TRIGGER trg_audit_ls_settlements AFTER INSERT OR UPDATE ON ls_settlements FOR EACH ROW EXECUTE FUNCTION ls_audit_rpc()",
+        "table_name": "ls_settlements",
+        "is_internal": false,
+        "orientation": "ROW",
+        "function_oid": "34603",
+        "table_schema": "public",
+        "trigger_name": "trg_audit_ls_settlements",
+        "enabled_state": "O",
+        "function_name": "ls_audit_rpc",
+        "constraint_name": null,
+        "function_schema": "public",
+        "trigger_type_bits": 21,
+        "initially_deferred": false,
+        "is_constraint_trigger": false,
+        "function_identity_args": "",
+        "decoded_from": "pg_get_triggerdef"
+      }
+    ],
+    "functions": [
+      {
+        "oid": "34115",
+        "kind": "f",
+        "name": "guard_017_ls_orders",
+        "owner": "postgres",
+        "result": "trigger",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.guard_017_ls_orders()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\nAS $function$begin\r\nif tg_op <> 'INSERT' then if exists(select from public.ls_reservation_issues_017 where order_id=old.id) then raise exception 'Reservation integrity failure'; end if; end if;\r\nif tg_op <> 'DELETE' then if exists(select from public.ls_reservation_issues_017 where order_id=new.id) then raise exception 'Reservation integrity failure'; end if; end if;\r\nreturn null; end$function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "",
+        "captured_because": [
+          null,
+          null,
+          "table_trigger_function"
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34603",
+        "kind": "f",
+        "name": "ls_audit_rpc",
+        "owner": "postgres",
+        "result": "trigger",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_audit_rpc()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'pg_temp'\nAS $function$\r\nbegin\r\n  insert into public.ls_audit_logs (actor_id, action, entity_type, entity_id, metadata)\r\n  values (auth.uid(), tg_table_name || ':' || lower(tg_op), tg_table_name, null,\r\n          jsonb_build_object('schema', tg_table_schema));\r\n  return null;\r\nend $function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, public, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, public, pg_temp"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "",
+        "captured_because": [
+          null,
+          "named_helper",
+          "table_trigger_function"
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "35143",
+        "kind": "f",
+        "name": "ls_checkout_gate_036",
+        "owner": "postgres",
+        "result": "trigger",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_checkout_gate_036()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  v_purchase_id uuid;\r\n  purchase public.ls_purchases_021%rowtype;\r\n  paid numeric;\r\n  refunded numeric;\r\n  required numeric;\r\nbegin\r\n  if old.status = 'pending' and new.status = 'confirmed' then\r\n    select pp.purchase_id into v_purchase_id\r\n    from public.ls_purchase_parts_021 pp where pp.order_id = new.id;\r\n    if found then\r\n      select * into purchase from public.ls_purchases_021 where id = v_purchase_id for update;\r\n      if not found then raise exception 'Checkout reconciliation required'; end if;\r\n      if purchase.checkout_method is null then return new; end if;\r\n      if new.total_amount is null or new.total_amount <= 0 or new.total_amount >= 'Infinity'::numeric then\r\n        raise exception 'Order is not finance-ready';\r\n      end if;\r\n      if purchase.checkout_method in ('direct_payment','deposit') then\r\n        select coalesce(sum(p.amount),0) into paid from public.ls_payments p\r\n        where p.order_id = new.id and p.status = 'confirmed';\r\n        select coalesce(sum(r.amount),0) into refunded\r\n        from public.ls_refunds r\r\n        where r.order_id = new.id and r.status in ('approved','paid');\r\n        required := case when purchase.checkout_method = 'deposit'\r\n          then round(new.total_amount * purchase.deposit_percent / 100,2)\r\n          else new.total_amount end;\r\n        if required is null or paid - refunded < required then\r\n          raise exception 'Payment requirement is not met';\r\n        end if;\r\n      elsif purchase.checkout_method = 'proforma' then\r\n        if not exists (\r\n          select 1 from public.ls_documents d\r\n          where d.order_id = new.id and d.doc_type = 'proforma' and d.status = 'approved'\r\n        ) then raise exception 'Approved proforma is required'; end if;\r\n      elsif purchase.checkout_method in ('expert_confirmation','approved_credit') then\r\n        if purchase.review_status <> 'approved' then raise exception 'Purchase review approval is required'; end if;\r\n      elsif purchase.checkout_method <> 'post_settlement' then\r\n        raise exception 'Unsupported checkout method';\r\n      end if;\r\n    end if;\r\n  end if;\r\n  return new;\r\nend;\r\n$function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "",
+        "captured_because": [
+          null,
+          null,
+          "table_trigger_function"
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34403",
+        "kind": "f",
+        "name": "ls_finance_confirm_payment",
+        "owner": "postgres",
+        "result": "void",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_confirm_payment(p_payment uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  p public.ls_payments%rowtype;\r\n  o public.ls_orders%rowtype;\r\n  refunded numeric;\r\n  rate numeric;\r\n  commission numeric;\r\n  paid numeric;\r\nbegin\r\n  if auth.uid() is null or not coalesce(public.ls_is_admin(),false) then raise exception 'Admin only'; end if;\r\n  select * into p from public.ls_payments where id = p_payment for update;\r\n  if not found then raise exception 'Payment not found'; end if;\r\n  if p.status = 'confirmed' then return; end if;\r\n  if p.status = 'refunded' then raise exception 'Fully refunded payments cannot be confirmed again'; end if;\r\n  if p.status <> 'pending' then raise exception 'Only pending payments can be confirmed'; end if;\r\n  select * into o from public.ls_orders where id = p.order_id for update;\r\n  if not found or o.customer_id <> p.customer_id or o.vendor_id is null\r\n    or o.status = 'cancelled'\r\n    or (o.status = 'delivered' and not public.ls_post_settlement_order_036(o.id))\r\n    or o.currency <> 'IRR'\r\n    or o.total_amount is null or o.total_amount <= 0\r\n    or o.total_amount >= 'Infinity'::numeric then raise exception 'Order is not finance-ready'; end if;\r\n  perform 1 from public.ls_vendors where id=o.vendor_id for update;\r\n  select coalesce(sum(r.amount),0) into refunded from public.ls_refunds r where r.payment_id=p.id and r.status in ('approved','paid');\r\n  if refunded>0 then raise exception 'Refunded payments cannot be confirmed again'; end if;\r\n  select coalesce(sum(amount),0) into paid from public.ls_payments\r\n  where order_id = p.order_id and status = 'confirmed';\r\n  if paid + p.amount > o.total_amount then raise exception 'Payment exceeds order total'; end if;\r\n  rate := public.ls_finance_setting_number_018('commission_rate',0);\r\n  commission := round(p.amount * rate / 100,2);\r\n  if commission < 0 or commission > p.amount then raise exception 'Invalid commission rate'; end if;\r\n\r\n  insert into public.ls_finance_events(kind,direction,amount,order_id,vendor_id,customer_id,payment_id,idempotency_key,memo,created_by)\r\n  values('payment_in',1,p.amount,o.id,o.vendor_id,o.customer_id,p.id,'pay:'||p.id,'Customer payment confirmed',auth.uid())\r\n  on conflict(idempotency_key) do nothing;\r\n  if commission > 0 then\r\n    insert into public.ls_finance_events(kind,direction,amount,order_id,vendor_id,customer_id,payment_id,idempotency_key,memo,created_by)\r\n    values('commission',-1,commission,o.id,o.vendor_id,o.customer_id,p.id,'com:'||p.id,'Platform commission',auth.uid())\r\n    on conflict(idempotency_key) do nothing;\r\n  end if;\r\n  if not exists(select 1 from public.ls_finance_events where idempotency_key='pay:'||p.id and amount=p.amount and direction=1)\r\n    or (commission > 0 and not exists(select 1 from public.ls_finance_events where idempotency_key='com:'||p.id and amount=commission and direction=-1))\r\n    or (commission = 0 and exists(select 1 from public.ls_finance_events where idempotency_key='com:'||p.id)) then\r\n    raise exception 'Payment ledger conflict';\r\n  end if;\r\n  update public.ls_payments set status='confirmed',confirmed_by=auth.uid(),confirmed_at=clock_timestamp(),updated_at=now()\r\n  where id=p.id;\r\nend;\r\n$function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "p_payment uuid",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34407",
+        "kind": "f",
+        "name": "ls_finance_decide_settlement",
+        "owner": "postgres",
+        "result": "void",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_decide_settlement(p_settlement uuid, p_approve boolean, p_amount numeric DEFAULT NULL::numeric, p_reference text DEFAULT NULL::text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'pg_temp'\nAS $function$\r\ndeclare s public.ls_settlements%rowtype; bal numeric;\r\nbegin\r\n  if not public.ls_is_admin() then raise exception 'Admin only'; end if;\r\n  select * into s from public.ls_settlements where id = p_settlement for update;\r\n  if not found or s.status <> 'requested' then raise exception 'Settlement is not open'; end if;\r\n  if not p_approve then\r\n    update public.ls_settlements set status='rejected', approved_by=auth.uid(), approved_at=now(), note=coalesce(p_reference, note), updated_at=now() where id=p_settlement;\r\n    return;\r\n  end if;\r\n  if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount,2) or p_amount > s.amount_requested then\r\n    raise exception 'Invalid approved amount';\r\n  end if;\r\n  bal := public.ls_finance_vendor_balance(s.vendor_id);\r\n  if p_amount > bal then raise exception 'Amount exceeds current balance'; end if;\r\n  update public.ls_settlements set status='approved', amount_approved=p_amount, approved_by=auth.uid(), approved_at=now(), updated_at=now()\r\n   where id=p_settlement;\r\nend $function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, public, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, public, pg_temp"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "p_settlement uuid, p_approve boolean, p_amount numeric, p_reference text",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34389",
+        "kind": "f",
+        "name": "ls_finance_no_mutation",
+        "owner": "postgres",
+        "result": "trigger",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_no_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'pg_temp'\nAS $function$\r\nbegin\r\n  raise exception 'Financial history is append-only; record a reversing event instead';\r\nend $function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "anon",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "effective_acl": [
+          "=X/postgres",
+          "postgres=X/postgres",
+          "anon=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "",
+        "captured_because": [
+          "finance_function",
+          null,
+          "table_trigger_function"
+        ],
+        "security_definer": false,
+        "security_invoker": true
+      },
+      {
+        "oid": "34408",
+        "kind": "f",
+        "name": "ls_finance_pay_settlement",
+        "owner": "postgres",
+        "result": "void",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_pay_settlement(p_settlement uuid, p_bank_reference text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  s public.ls_settlements%rowtype;\r\n  e public.ls_finance_events%rowtype;\r\n  bal numeric;\r\n  outstanding numeric;\r\nbegin\r\n  if auth.uid() is null or not coalesce(public.ls_is_admin(),false) then raise exception 'Admin only'; end if;\r\n  p_bank_reference := trim(coalesce(p_bank_reference,''));\r\n  if length(p_bank_reference) not between 4 and 120 then raise exception 'Bank reference required'; end if;\r\n  perform pg_advisory_xact_lock(hashtextextended('ls:payout-ref:'||p_bank_reference,0));\r\n  select * into s from public.ls_settlements where id=p_settlement for update;\r\n  if not found then raise exception 'Settlement not found'; end if;\r\n  if s.status='paid' then\r\n    if s.bank_reference=p_bank_reference then return; end if;\r\n    raise exception 'Settlement was already paid with another reference';\r\n  end if;\r\n  if s.status<>'approved' or s.amount_approved is null then raise exception 'Settlement is not approved'; end if;\r\n  if exists(select 1 from public.ls_settlements where bank_reference=p_bank_reference and id<>s.id) then raise exception 'Duplicate bank reference'; end if;\r\n  perform 1 from public.ls_vendors where id=s.vendor_id for update;\r\n  bal := public.ls_finance_vendor_balance(s.vendor_id);\r\n  select coalesce(sum(case when status='requested' then amount_requested else amount_approved end),0) into outstanding\r\n  from public.ls_settlements where vendor_id=s.vendor_id and id<>s.id and status in ('requested','approved');\r\n  if outstanding+s.amount_approved>bal then raise exception 'Approved amount exceeds current vendor balance'; end if;\r\n  update public.ls_settlements set status='paid',bank_reference=p_bank_reference,paid_at=clock_timestamp(),updated_at=now() where id=s.id;\r\n  insert into public.ls_finance_events(kind,direction,amount,vendor_id,settlement_id,idempotency_key,memo,created_by)\r\n  values('payout',-1,s.amount_approved,s.vendor_id,s.id,'set:'||s.id,'Vendor settlement paid',auth.uid())\r\n  on conflict(idempotency_key) do nothing;\r\n  select * into e from public.ls_finance_events where idempotency_key='set:'||s.id;\r\n  if not found or e.amount<>s.amount_approved or e.direction<>-1 or e.vendor_id<>s.vendor_id or e.settlement_id<>s.id then\r\n    raise exception 'Settlement ledger conflict';\r\n  end if;\r\nend $function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "p_settlement uuid, p_bank_reference text",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34402",
+        "kind": "f",
+        "name": "ls_finance_record_payment",
+        "owner": "postgres",
+        "result": "uuid",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_record_payment(p_order uuid, p_amount numeric, p_method text, p_bank_reference text, p_tracking text, p_paid_at timestamp with time zone, p_idempotency text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  o public.ls_orders%rowtype;\r\n  existing public.ls_payments%rowtype;\r\n  pid uuid;\r\n  paid numeric;\r\nbegin\r\n  if auth.uid() is null then raise exception 'Authentication required'; end if;\r\n  p_idempotency := trim(coalesce(p_idempotency,''));\r\n  if length(p_idempotency) not between 8 and 200 then raise exception 'Idempotency key required'; end if;\r\n  perform pg_advisory_xact_lock(hashtextextended('ls:payment:'||p_idempotency,0));\r\n  select * into existing from public.ls_payments where idempotency_key=p_idempotency;\r\n  if found then\r\n    if existing.created_by is distinct from auth.uid() and not coalesce(public.ls_is_admin(),false) then\r\n      raise exception 'Idempotency key already used';\r\n    end if;\r\n    if existing.order_id is distinct from p_order or existing.amount is distinct from p_amount\r\n      or existing.method is distinct from p_method\r\n      or coalesce(existing.bank_reference,'')<>coalesce(trim(p_bank_reference),'')\r\n      or coalesce(existing.tracking_code,'')<>coalesce(trim(p_tracking),'')\r\n      or (p_paid_at is not null and existing.paid_at<>p_paid_at) then\r\n      raise exception 'Idempotency payload mismatch';\r\n    end if;\r\n    return existing.id;\r\n  end if;\r\n  select * into o from public.ls_orders where id=p_order for update;\r\n  if not found then raise exception 'Order not found'; end if;\r\n  if not (o.customer_id=auth.uid() or coalesce(public.ls_is_admin(),false) or coalesce(public.ls_is_vendor_member(o.vendor_id),false)) then\r\n    raise exception 'Not allowed for this order';\r\n  end if;\r\n  if p_amount is null or p_amount<=0 or p_amount>='Infinity'::numeric or p_amount<>round(p_amount,2) then raise exception 'Invalid amount'; end if;\r\n  if p_method not in ('bank_transfer','cash','cheque','other') then raise exception 'Invalid method'; end if;\r\n  if coalesce(length(trim(p_bank_reference)),0)>120 or coalesce(length(trim(p_tracking)),0)>120 then raise exception 'Reference too long'; end if;\r\n  if p_paid_at is not null and p_paid_at>clock_timestamp() then raise exception 'Payment date is in the future'; end if;\r\n  if o.customer_id is null or o.vendor_id is null or o.status='cancelled'\r\n    or (o.status='delivered' and not public.ls_post_settlement_order_036(o.id))\r\n    or o.currency<>'IRR' or o.total_amount is null or o.total_amount<=0 or o.total_amount>='Infinity'::numeric then raise exception 'Order is not finance-ready'; end if;\r\n  select coalesce(sum(amount),0) into paid from public.ls_payments\r\n  where order_id=p_order and status in ('pending','confirmed');\r\n  if paid+p_amount>o.total_amount then raise exception 'Payment exceeds order total'; end if;\r\n  insert into public.ls_payments(order_id,customer_id,amount,method,bank_reference,tracking_code,paid_at,status,created_by,idempotency_key)\r\n  values(p_order,o.customer_id,p_amount,p_method,nullif(trim(p_bank_reference),''),nullif(trim(p_tracking),''),\r\n    coalesce(p_paid_at,now()),'pending'::public.ls_payment_status,auth.uid(),p_idempotency)\r\n  returning id into pid;\r\n  if coalesce(public.ls_is_admin(),false) then perform public.ls_finance_confirm_payment(pid); end if;\r\n  return pid;\r\nend;\r\n$function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "p_order uuid, p_amount numeric, p_method text, p_bank_reference text, p_tracking text, p_paid_at timestamp with time zone, p_idempotency text",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34404",
+        "kind": "f",
+        "name": "ls_finance_record_refund",
+        "owner": "postgres",
+        "result": "uuid",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_record_refund(p_payment uuid, p_amount numeric, p_reason text, p_idempotency text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  p public.ls_payments%rowtype;\r\n  r public.ls_refunds%rowtype;\r\n  com public.ls_finance_events%rowtype;\r\n  rid uuid;\r\n  already numeric;\r\n  cumulative numeric;\r\n  prior_back numeric;\r\n  mode text;\r\n  target_back numeric;\r\n  back numeric;\r\nbegin\r\n  if auth.uid() is null or not coalesce(public.ls_is_admin(),false) then raise exception 'Admin only'; end if;\r\n  p_idempotency := trim(coalesce(p_idempotency,''));\r\n  if length(p_idempotency) not between 8 and 200 then raise exception 'Idempotency key required'; end if;\r\n  perform pg_advisory_xact_lock(hashtextextended('ls:refund:'||p_idempotency,0));\r\n  select * into r from public.ls_refunds where idempotency_key=p_idempotency;\r\n  if found then\r\n    if r.payment_id<>p_payment or r.amount<>p_amount or r.reason<>trim(coalesce(p_reason,'')) then raise exception 'Idempotency payload mismatch'; end if;\r\n    return r.id;\r\n  end if;\r\n  select * into p from public.ls_payments where id=p_payment for update;\r\n  if not found or p.status<>'confirmed' then raise exception 'Only confirmed payments can be refunded'; end if;\r\n  if p_amount is null or p_amount<=0 or p_amount>='Infinity'::numeric or p_amount<>round(p_amount,2) then raise exception 'Invalid refund amount'; end if;\r\n  p_reason := trim(coalesce(p_reason,''));\r\n  if length(p_reason) not between 5 and 2000 then raise exception 'Refund reason required'; end if;\r\n  select coalesce(sum(amount),0) into already from public.ls_refunds where payment_id=p_payment and status in ('approved','paid');\r\n  if already+p_amount>p.amount then raise exception 'Refund exceeds the original payment'; end if;\r\n  insert into public.ls_refunds(payment_id,order_id,amount,reason,status,approved_by,approved_at,idempotency_key,created_by)\r\n  values(p_payment,p.order_id,p_amount,p_reason,'approved',auth.uid(),clock_timestamp(),p_idempotency,auth.uid())\r\n  returning id into rid;\r\n  insert into public.ls_finance_events(kind,direction,amount,order_id,vendor_id,customer_id,payment_id,refund_id,idempotency_key,memo,created_by)\r\n  select 'refund',-1,p_amount,o.id,o.vendor_id,p.customer_id,p.id,rid,'ref:'||rid,left(p_reason,200),auth.uid()\r\n  from public.ls_orders o where o.id=p.order_id;\r\n  if not found then raise exception 'Refund order is missing'; end if;\r\n\r\n  select value into mode from public.ls_finance_settings where key='refund_commission_mode' for share;\r\n  mode := coalesce(mode,'keep');\r\n  select * into com from public.ls_finance_events\r\n  where payment_id=p.id and kind='commission' and direction=-1 order by created_at desc limit 1;\r\n  cumulative := already+p_amount;\r\n  if found and mode in ('proportional','refund') and p.amount>0 then\r\n    select coalesce(sum(amount),0) into prior_back from public.ls_finance_events\r\n    where payment_id=p.id and kind='commission' and direction=1 and reverses_event=com.id;\r\n    if mode='proportional' then\r\n      target_back := round(com.amount*cumulative/p.amount,2);\r\n    else\r\n      target_back := case when cumulative=p.amount then com.amount else 0 end;\r\n    end if;\r\n    back := greatest(least(target_back-prior_back,com.amount-prior_back),0);\r\n    if back>0 then\r\n      insert into public.ls_finance_events(kind,direction,amount,order_id,vendor_id,customer_id,payment_id,refund_id,reverses_event,idempotency_key,memo,created_by)\r\n      values('commission',1,back,com.order_id,com.vendor_id,com.customer_id,p.id,rid,com.id,'comrev:'||rid,'Commission returned on refund',auth.uid())\r\n      on conflict(idempotency_key) do nothing;\r\n    end if;\r\n  end if;\r\n  update public.ls_payments set status=case when cumulative=p.amount then 'refunded'::public.ls_payment_status else 'confirmed'::public.ls_payment_status end,\r\n    updated_at=now() where id=p.id;\r\n  return rid;\r\nend $function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "p_payment uuid, p_amount numeric, p_reason text, p_idempotency text",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34406",
+        "kind": "f",
+        "name": "ls_finance_request_settlement",
+        "owner": "postgres",
+        "result": "uuid",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_request_settlement(p_vendor uuid, p_amount numeric, p_idempotency text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'pg_temp'\nAS $function$\r\ndeclare sid uuid; bal numeric; min_amt numeric; min_days numeric; last_paid timestamptz;\r\nbegin\r\n  if auth.uid() is null or not public.ls_is_vendor_member(p_vendor) then raise exception 'Vendor member only'; end if;\r\n  if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount,2) then raise exception 'Invalid amount'; end if;\r\n  perform 1 from public.ls_vendors where id = p_vendor and status = 'active' for share;\r\n  if not found then raise exception 'Vendor is not active'; end if;\r\n  bal := public.ls_finance_vendor_balance(p_vendor);\r\n  if p_amount > bal then raise exception 'Amount exceeds available balance'; end if;\r\n\r\n  select nullif(value,'')::numeric into min_amt from public.ls_finance_settings where key = 'settlement_min_amount';\r\n  if min_amt is not null and p_amount < min_amt then\r\n    raise exception 'Amount is below the minimum settlement amount (%)', min_amt;\r\n  end if;\r\n  select nullif(value,'')::numeric into min_days from public.ls_finance_settings where key = 'settlement_min_days';\r\n  if min_days is not null and min_days > 0 then\r\n    select max(paid_at) into last_paid from public.ls_settlements where vendor_id = p_vendor and status = 'paid';\r\n    if last_paid is not null and now() < last_paid + make_interval(days => min_days::int) then\r\n      raise exception 'Settlement not allowed yet: minimum % days between settlements', min_days;\r\n    end if;\r\n  end if;\r\n\r\n  insert into public.ls_settlements (vendor_id, amount_requested, status, requested_by, idempotency_key)\r\n  values (p_vendor, p_amount, 'requested', auth.uid(), p_idempotency)\r\n  on conflict (idempotency_key) do nothing returning id into sid;\r\n  if sid is null then select id into sid from public.ls_settlements where idempotency_key = p_idempotency; end if;\r\n  return sid;\r\nend $function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, public, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, public, pg_temp"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "p_vendor uuid, p_amount numeric, p_idempotency text",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "35130",
+        "kind": "f",
+        "name": "ls_finance_setting_number_018",
+        "owner": "postgres",
+        "result": "numeric",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_setting_number_018(p_key text, p_default numeric)\n RETURNS numeric\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  v_value numeric;\r\nbegin\r\n  if p_key not in ('commission_rate','settlement_min_amount','settlement_min_days','checkout_deposit_percent') then\r\n    raise exception 'Unknown numeric finance setting';\r\n  end if;\r\n  select s.value::numeric into v_value from public.ls_finance_settings s where s.key = p_key;\r\n  return coalesce(v_value,p_default);\r\nend;\r\n$function$\n",
+        "volatility": "s",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "p_key text, p_default numeric",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34405",
+        "kind": "f",
+        "name": "ls_finance_vendor_balance",
+        "owner": "postgres",
+        "result": "numeric",
+        "schema": "public",
+        "strict": false,
+        "language": "sql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_finance_vendor_balance(p_vendor uuid)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'pg_temp'\nAS $function$\r\n  select coalesce(sum(direction * amount), 0) from public.ls_finance_events e\r\n   where e.vendor_id = p_vendor and (public.ls_is_admin() or public.ls_is_vendor_member(p_vendor))\r\n$function$\n",
+        "volatility": "s",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, public, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, public, pg_temp"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "authenticated=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "p_vendor uuid",
+        "captured_because": [
+          "finance_function",
+          null,
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "18537",
+        "kind": "f",
+        "name": "ls_is_admin",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "strict": false,
+        "language": "sql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select exists(select 1 from ls_profiles where id=auth.uid() and role='admin');\r\n$function$\n",
+        "volatility": "s",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "public"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=public"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "",
+        "captured_because": [
+          null,
+          "named_helper",
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "18538",
+        "kind": "f",
+        "name": "ls_is_vendor_member",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "strict": false,
+        "language": "sql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_is_vendor_member(target_vendor uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\nAS $function$ select exists(select 1 from public.ls_vendor_users m join public.ls_profiles p on p.id=m.user_id join public.ls_vendors v on v.id=m.vendor_id where m.user_id=auth.uid() and m.vendor_id=target_vendor and p.role in ('vendor_owner','vendor_staff') and v.status='active' and v.verified); $function$\n",
+        "volatility": "s",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "target_vendor uuid",
+        "captured_because": [
+          null,
+          "named_helper",
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "35142",
+        "kind": "f",
+        "name": "ls_post_settlement_order_036",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "strict": false,
+        "language": "sql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_post_settlement_order_036(p_order uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.ls_purchase_parts_021 pp\r\n    join public.ls_purchases_021 p on p.id = pp.purchase_id\r\n    where pp.order_id = p_order and p.checkout_method = 'post_settlement'\r\n  )\r\n$function$\n",
+        "volatility": "s",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, public, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, public, pg_temp",
+          "row_security=off"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "p_order uuid",
+        "captured_because": [
+          null,
+          "named_helper",
+          null
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "34139",
+        "kind": "f",
+        "name": "ls_shipping_transition_019",
+        "owner": "postgres",
+        "result": "trigger",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_shipping_transition_019()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\nAS $function$declare sid uuid; begin\r\n if new.status in ('shipped','delivered') and new.status is distinct from old.status then\r\n select id into strict sid from public.ls_shipments where order_id=new.id and managed_019 and status='shipped' for update;\r\n if new.status='delivered' then update public.ls_shipments set status='delivered' where id=sid; end if;\r\n insert into public.ls_shipment_events(shipment_id,event_type) values(sid,new.status::text);\r\n end if;return new; end$function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres",
+          "authenticated=X/postgres"
+        ],
+        "identity_args": "",
+        "captured_because": [
+          null,
+          null,
+          "table_trigger_function"
+        ],
+        "security_definer": true,
+        "security_invoker": false
+      },
+      {
+        "oid": "18529",
+        "kind": "f",
+        "name": "ls_touch_updated_at",
+        "owner": "postgres",
+        "result": "trigger",
+        "schema": "public",
+        "strict": false,
+        "language": "plpgsql",
+        "parallel": "u",
+        "leakproof": false,
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_touch_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\r\nbegin new.updated_at = now(); return new; end $function$\n",
+        "volatility": "v",
+        "acl_is_null": false,
+        "returns_set": false,
+        "search_path": null,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": null,
+        "configuration": null,
+        "effective_acl": [
+          "postgres=X/postgres",
+          "service_role=X/postgres"
+        ],
+        "identity_args": "",
+        "captured_because": [
+          null,
+          null,
+          "table_trigger_function"
+        ],
+        "security_definer": false,
+        "security_invoker": true
+      }
+    ],
+    "rls_flags": [
+      {
+        "schema": "public",
+        "relation": "ls_finance_events",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "is_partition": false,
+        "relation_kind": "r"
+      },
+      {
+        "schema": "public",
+        "relation": "ls_finance_order_summary",
+        "rls_forced": false,
+        "rls_enabled": false,
+        "is_partition": false,
+        "relation_kind": "v"
+      },
+      {
+        "schema": "public",
+        "relation": "ls_finance_settings",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "is_partition": false,
+        "relation_kind": "r"
+      },
+      {
+        "schema": "public",
+        "relation": "ls_orders",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "is_partition": false,
+        "relation_kind": "r"
+      },
+      {
+        "schema": "public",
+        "relation": "ls_payments",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "is_partition": false,
+        "relation_kind": "r"
+      },
+      {
+        "schema": "public",
+        "relation": "ls_refunds",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "is_partition": false,
+        "relation_kind": "r"
+      },
+      {
+        "schema": "public",
+        "relation": "ls_settlements",
+        "rls_forced": false,
+        "rls_enabled": true,
+        "is_partition": false,
+        "relation_kind": "r"
+      }
+    ],
+    "row_counts": {
+      "ls_orders": 0,
+      "ls_refunds": 0,
+      "ls_payments": 0,
+      "ls_settlements": 0,
+      "ls_finance_events": 0,
+      "ls_finance_settings": 6
+    },
+    "constraints": [
+      {
+        "oid": "34214",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (amount > 0::numeric AND amount < '1000000000000000000'::bigint::numeric)",
+        "no_inherit": false,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_amount_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34245",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (created_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_created_by_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34215",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (currency ~ '^[A-Z]{3}$'::text)",
+        "no_inherit": false,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_currency_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34235",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (customer_id) REFERENCES ls_profiles(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_customer_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34213",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (direction = ANY (ARRAY['-1'::integer, 1]))",
+        "no_inherit": false,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_direction_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34216",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (length(idempotency_key) >= 8 AND length(idempotency_key) <= 120)",
+        "no_inherit": false,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_idempotency_key_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34224",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "UNIQUE (idempotency_key)",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_idempotency_key_key",
+        "constraint_type": "u",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34225",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (order_id) REFERENCES ls_orders(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_order_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_orders",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34220",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "PRIMARY KEY (id)",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_pkey",
+        "constraint_type": "p",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34240",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (reverses_event) REFERENCES ls_finance_events(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_reverses_event_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_finance_events",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34222",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "UNIQUE (seq)",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_seq_key",
+        "constraint_type": "u",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34230",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (vendor_id) REFERENCES ls_vendors(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_finance_events",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_events_vendor_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_vendors",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34615",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "PRIMARY KEY (key)",
+        "no_inherit": true,
+        "table_name": "ls_finance_settings",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_settings_pkey",
+        "constraint_type": "p",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "35129",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (length(value) <= 200 AND\nCASE key\n    WHEN 'refund_commission_mode'::text THEN value = ANY (ARRAY['keep'::text, 'proportional'::text, 'refund'::text])\n    WHEN 'commission_rate'::text THEN value ~ '^[0-9]{1,3}([.][0-9]{1,2})?$'::text AND value::numeric >= 0::numeric AND value::numeric <= 100::numeric\n    WHEN 'settlement_min_amount'::text THEN value ~ '^[0-9]{1,18}([.][0-9]{1,2})?$'::text AND value::numeric >= 0::numeric\n    WHEN 'settlement_min_days'::text THEN value ~ '^[0-9]{1,5}$'::text AND value::numeric >= 0::numeric AND value::numeric <= 36500::numeric\n    WHEN 'checkout_deposit_percent'::text THEN value ~ '^[0-9]{1,3}([.][0-9]{1,2})?$'::text AND value::numeric >= 0::numeric AND value::numeric <= 100::numeric\n    WHEN 'platform_pricing_enabled'::text THEN value = ANY (ARRAY['true'::text, 'false'::text])\n    WHEN 'platform_pricing_default_markup'::text THEN value ~ '^[0-9]{1,3}([.][0-9]{1,2})?$'::text AND value::numeric >= 0::numeric AND value::numeric <= 100::numeric\n    ELSE true\nEND)",
+        "no_inherit": false,
+        "table_name": "ls_finance_settings",
+        "table_schema": "public",
+        "constraint_name": "ls_finance_settings_value_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34117",
+        "is_local": true,
+        "validated": true,
+        "deferrable": true,
+        "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+        "no_inherit": true,
+        "table_name": "ls_orders",
+        "table_schema": "public",
+        "constraint_name": "guard_017",
+        "constraint_type": "t",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": true
+      },
+      {
+        "oid": "34750",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (branch_id) REFERENCES ls_branches(id)",
+        "no_inherit": true,
+        "table_name": "ls_orders",
+        "table_schema": "public",
+        "constraint_name": "ls_orders_branch_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_branches",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "18273",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (customer_id) REFERENCES ls_profiles(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_orders",
+        "table_schema": "public",
+        "constraint_name": "ls_orders_customer_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "18272",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "UNIQUE (order_number)",
+        "no_inherit": true,
+        "table_name": "ls_orders",
+        "table_schema": "public",
+        "constraint_name": "ls_orders_order_number_key",
+        "constraint_type": "u",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "18270",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "PRIMARY KEY (id)",
+        "no_inherit": true,
+        "table_name": "ls_orders",
+        "table_schema": "public",
+        "constraint_name": "ls_orders_pkey",
+        "constraint_type": "p",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "18283",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (quote_id) REFERENCES ls_quotes(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_orders",
+        "table_schema": "public",
+        "constraint_name": "ls_orders_quote_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_quotes",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "18278",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (vendor_id) REFERENCES ls_vendors(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_orders",
+        "table_schema": "public",
+        "constraint_name": "ls_orders_vendor_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_vendors",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34260",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (amount > 0::numeric)",
+        "no_inherit": false,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_amount_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34279",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (confirmed_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_confirmed_by_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34284",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (created_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_created_by_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34274",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (customer_id) REFERENCES ls_profiles(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_customer_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34262",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (length(idempotency_key) >= 8 AND length(idempotency_key) <= 120)",
+        "no_inherit": false,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_idempotency_key_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34268",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "UNIQUE (idempotency_key)",
+        "no_inherit": true,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_idempotency_key_key",
+        "constraint_type": "u",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34261",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (method = ANY (ARRAY['bank_transfer'::text, 'cash'::text, 'cheque'::text, 'other'::text]))",
+        "no_inherit": false,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_method_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34269",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (order_id) REFERENCES ls_orders(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_order_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_orders",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34266",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "PRIMARY KEY (id)",
+        "no_inherit": true,
+        "table_name": "ls_payments",
+        "table_schema": "public",
+        "constraint_name": "ls_payments_pkey",
+        "constraint_type": "p",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34297",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (amount > 0::numeric)",
+        "no_inherit": false,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_amount_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34317",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (approved_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_approved_by_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34322",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (created_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_created_by_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34300",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (length(idempotency_key) >= 8 AND length(idempotency_key) <= 120)",
+        "no_inherit": false,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_idempotency_key_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34306",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "UNIQUE (idempotency_key)",
+        "no_inherit": true,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_idempotency_key_key",
+        "constraint_type": "u",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34312",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (order_id) REFERENCES ls_orders(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_order_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_orders",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34307",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (payment_id) REFERENCES ls_payments(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_payment_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_payments",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34304",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "PRIMARY KEY (id)",
+        "no_inherit": true,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_pkey",
+        "constraint_type": "p",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34298",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (length(TRIM(BOTH FROM reason)) >= 5 AND length(TRIM(BOTH FROM reason)) <= 1000)",
+        "no_inherit": false,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_reason_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34299",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))",
+        "no_inherit": false,
+        "table_name": "ls_refunds",
+        "table_schema": "public",
+        "constraint_name": "ls_refunds_status_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34364",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (amount_approved > 0::numeric)",
+        "no_inherit": false,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_amount_approved_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34363",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (amount_requested > 0::numeric)",
+        "no_inherit": false,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_amount_requested_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34382",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (approved_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_approved_by_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34365",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "CHECK (length(idempotency_key) >= 8 AND length(idempotency_key) <= 120)",
+        "no_inherit": false,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_idempotency_key_check",
+        "constraint_type": "c",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34371",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "UNIQUE (idempotency_key)",
+        "no_inherit": true,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_idempotency_key_key",
+        "constraint_type": "u",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34369",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "PRIMARY KEY (id)",
+        "no_inherit": true,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_pkey",
+        "constraint_type": "p",
+        "referenced_table": null,
+        "inheritance_count": 0,
+        "referenced_schema": null,
+        "initially_deferred": false
+      },
+      {
+        "oid": "34377",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (requested_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "no_inherit": true,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_requested_by_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_profiles",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      },
+      {
+        "oid": "34372",
+        "is_local": true,
+        "validated": true,
+        "deferrable": false,
+        "definition": "FOREIGN KEY (vendor_id) REFERENCES ls_vendors(id) ON DELETE RESTRICT",
+        "no_inherit": true,
+        "table_name": "ls_settlements",
+        "table_schema": "public",
+        "constraint_name": "ls_settlements_vendor_id_fkey",
+        "constraint_type": "f",
+        "referenced_table": "ls_vendors",
+        "inheritance_count": 0,
+        "referenced_schema": "public",
+        "initially_deferred": false
+      }
+    ],
+    "enum_labels": [
+      {
+        "oid": "17996",
+        "name": "ls_campaign_status",
+        "owner": "postgres",
+        "labels": [
+          "draft",
+          "pending",
+          "active",
+          "paused",
+          "completed"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "34798",
+        "name": "ls_doc_status",
+        "owner": "postgres",
+        "labels": [
+          "submitted",
+          "in_review",
+          "approved",
+          "rejected"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "18008",
+        "name": "ls_estimate_status",
+        "owner": "postgres",
+        "labels": [
+          "draft",
+          "processing",
+          "ready",
+          "reviewed",
+          "converted"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "34177",
+        "name": "ls_finance_event_kind",
+        "owner": "postgres",
+        "labels": [
+          "payment_in",
+          "commission",
+          "refund",
+          "payout",
+          "adjustment"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "17980",
+        "name": "ls_order_status",
+        "owner": "postgres",
+        "labels": [
+          "pending",
+          "confirmed",
+          "quality_check",
+          "loading",
+          "shipped",
+          "delivered",
+          "cancelled"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "34188",
+        "name": "ls_payment_status",
+        "owner": "postgres",
+        "labels": [
+          "pending",
+          "confirmed",
+          "rejected"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "17958",
+        "name": "ls_product_status",
+        "owner": "postgres",
+        "labels": [
+          "draft",
+          "active",
+          "archived"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "17966",
+        "name": "ls_quote_status",
+        "owner": "postgres",
+        "labels": [
+          "draft",
+          "submitted",
+          "priced",
+          "accepted",
+          "expired",
+          "rejected"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "17935",
+        "name": "ls_role",
+        "owner": "postgres",
+        "labels": [
+          "customer",
+          "vendor_owner",
+          "vendor_staff",
+          "admin",
+          "operations",
+          "support",
+          "qc",
+          "super_admin"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "34196",
+        "name": "ls_settlement_status",
+        "owner": "postgres",
+        "labels": [
+          "requested",
+          "approved",
+          "rejected",
+          "paid"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      },
+      {
+        "oid": "17950",
+        "name": "ls_vendor_status",
+        "owner": "postgres",
+        "labels": [
+          "pending",
+          "active",
+          "suspended"
+        ],
+        "schema": "public",
+        "acl_is_null": true,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "CREATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=C/postgres"
+        ]
+      }
+    ],
+    "relation_acls": [
+      {
+        "owner": "postgres",
+        "schema": "public",
+        "relation": "ls_finance_events",
+        "acl_is_null": false,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=arwd/postgres"
+        ],
+        "relation_kind": "r"
+      },
+      {
+        "owner": "postgres",
+        "schema": "public",
+        "relation": "ls_finance_order_summary",
+        "acl_is_null": false,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=r/postgres"
+        ],
+        "relation_kind": "v"
+      },
+      {
+        "owner": "postgres",
+        "schema": "public",
+        "relation": "ls_finance_settings",
+        "acl_is_null": false,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=arw/postgres"
+        ],
+        "relation_kind": "r"
+      },
+      {
+        "owner": "postgres",
+        "schema": "public",
+        "relation": "ls_orders",
+        "acl_is_null": false,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=arwdDxtm/postgres",
+          "authenticated=arwd/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "relation_kind": "r"
+      },
+      {
+        "owner": "postgres",
+        "schema": "public",
+        "relation": "ls_payments",
+        "acl_is_null": false,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=arwd/postgres"
+        ],
+        "relation_kind": "r"
+      },
+      {
+        "owner": "postgres",
+        "schema": "public",
+        "relation": "ls_refunds",
+        "acl_is_null": false,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=arwd/postgres"
+        ],
+        "relation_kind": "r"
+      },
+      {
+        "owner": "postgres",
+        "schema": "public",
+        "relation": "ls_settlements",
+        "acl_is_null": false,
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "DELETE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "INSERT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "MAINTAIN"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "REFERENCES"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "SELECT"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRIGGER"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "TRUNCATE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "UPDATE"
+          }
+        ],
+        "effective_acl": [
+          "postgres=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres",
+          "authenticated=arwd/postgres"
+        ],
+        "relation_kind": "r"
+      }
+    ],
+    "finance_settings_rows": [
+      {
+        "key": "checkout_deposit_percent",
+        "value": "30",
+        "updated_at": "2026-11-26T09:28:19.211401+00:00",
+        "updated_by": null,
+        "description": "Default deposit percentage for deposit checkout; each purchase stores its accepted percentage",
+        "updated_by_was_redacted": false
+      },
+      {
+        "key": "platform_pricing_default_markup",
+        "value": "0",
+        "updated_at": "2026-11-24T10:42:56.776727+00:00",
+        "updated_by": null,
+        "description": "Default markup percent (feature not yet implemented)",
+        "updated_by_was_redacted": false
+      },
+      {
+        "key": "platform_pricing_enabled",
+        "value": "false",
+        "updated_at": "2026-11-24T10:42:56.776727+00:00",
+        "updated_by": null,
+        "description": "Platform custom pricing switch (feature not yet implemented)",
+        "updated_by_was_redacted": false
+      },
+      {
+        "key": "refund_commission_mode",
+        "value": "keep",
+        "updated_at": "2026-11-24T10:13:16.438709+00:00",
+        "updated_by": null,
+        "description": "keep = retain commission; proportional = pro-rata return; refund = return all commission on full payment refund",
+        "updated_by_was_redacted": false
+      },
+      {
+        "key": "settlement_min_amount",
+        "value": "100000",
+        "updated_at": "2026-11-24T10:42:56.776727+00:00",
+        "updated_by": null,
+        "description": "Minimum vendor balance required to request settlement (Rials)",
+        "updated_by_was_redacted": false
+      },
+      {
+        "key": "settlement_min_days",
+        "value": "7",
+        "updated_at": "2026-11-24T10:42:56.776727+00:00",
+        "updated_by": null,
+        "description": "Minimum days since last settlement before requesting new one",
+        "updated_by_was_redacted": false
+      }
+    ],
+    "finance_order_summary_view": {
+      "name": "ls_finance_order_summary",
+      "owner": "postgres",
+      "schema": "public",
+      "options": [
+        "security_invoker=true"
+      ],
+      "definition": " SELECT o.id AS order_id,\n    o.order_number,\n    o.customer_id,\n    o.vendor_id,\n    o.total_amount,\n    COALESCE(sum(e.amount) FILTER (WHERE e.kind = 'payment_in'::ls_finance_event_kind), 0::numeric) AS received,\n    COALESCE(- sum(e.amount) FILTER (WHERE e.kind = 'refund'::ls_finance_event_kind), 0::numeric) AS refunded,\n    COALESCE(- sum(e.amount) FILTER (WHERE e.kind = 'commission'::ls_finance_event_kind), 0::numeric) AS commission,\n    COALESCE(sum(e.direction::numeric * e.amount), 0::numeric) AS net_position\n   FROM ls_orders o\n     LEFT JOIN ls_finance_events e ON e.order_id = o.id\n  GROUP BY o.id, o.order_number, o.customer_id, o.vendor_id, o.total_amount;",
+      "acl_is_null": false,
+      "expanded_acl": [
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "DELETE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "UPDATE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "DELETE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "is_grantable": false,
+          "privilege_type": "UPDATE"
+        }
+      ],
+      "effective_acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "authenticated=r/postgres"
+      ],
+      "relation_kind": "v",
+      "security_invoker": true
+    }
+  },
+  "database_version": "PostgreSQL 17.11 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+  "query_limitations": [
+    "Internal referential-integrity triggers are excluded; user-defined constraint triggers are included.",
+    "No table row data was captured except the six public.ls_finance_settings rows; updated_by was null in all six.",
+    "Catalog OIDs are point-in-time identifiers and may change if objects are recreated.",
+    "Where raw ACL catalogs are null, effective PostgreSQL default ACLs are recorded and expanded.",
+    "Trigger events, timing, and orientation are decoded from the exact pg_get_triggerdef text."
+  ]
+}

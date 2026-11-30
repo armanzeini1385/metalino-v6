@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {deliveryState} from '../src/purchase.js';
+for(const [states,label] of [[['delivered','loading'],'تحویل جزئی'],[['delivered','delivered'],'تحویل کامل'],[['cancelled','cancelled'],'لغو شده'],[['pending','shipped'],'تحویل ثبت نشده'],[[],'اطلاعات ناقص']])test(JSON.stringify(states),()=>assert.equal(deliveryState(states.map(status=>({ls_orders:{status}}))),label));

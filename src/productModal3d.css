@@ -1,0 +1,61 @@
+/* کارت اطلاعات شناور سه‌بعدی روی تصویر محصول */
+.pm3d-backdrop{grid-template-columns:minmax(0,1fr);background:radial-gradient(120% 120% at 78% 8%,color-mix(in srgb,var(--brand-primary) 42%,transparent),color-mix(in srgb,#04231a 80%,transparent))}
+.pm3d{position:relative;width:100%;min-width:0;max-width:64rem;height:min(44rem,92vh);height:min(44rem,calc(100dvh - 2rem));perspective:1500px;direction:rtl;overflow:clip}
+.pm3d-visual{position:absolute;inset:0;margin:0;border-radius:1.6rem;overflow:hidden;display:grid;place-items:center;padding:3rem 3rem 3rem 4rem;padding-inline-start:min(30rem,52%);
+  background:radial-gradient(90% 80% at 62% 18%,color-mix(in srgb,var(--color-forest-100) 62%,#fff),transparent 72%),linear-gradient(158deg,#fff,var(--color-paper-2));
+  border:1px solid color-mix(in srgb,var(--color-paper) 55%,var(--color-line));box-shadow:0 46px 90px -40px rgb(3 25 18/.7);
+  transform:rotateY(7deg) rotateX(2deg) translateZ(-70px);transform-origin:55% 50%;
+  animation:pm3d-visual-in .6s cubic-bezier(.22,1,.36,1) both}
+.pm3d-visual img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 24px 30px rgb(7 40 30/.18))}
+.pm3d-visual figcaption{position:absolute;inset-block-start:1.4rem;inset-inline-end:1.5rem;display:grid;gap:.15rem;max-width:16rem;pointer-events:none}
+.pm3d-visual figcaption span{font-size:.68rem;font-weight:800;color:var(--color-forest-700)}
+.pm3d-visual figcaption b{font-size:.95rem;font-weight:900;color:var(--color-forest-950);line-height:1.6}
+.pm3d-card{position:absolute;z-index:2;inset-block-start:1.4rem;inset-inline-start:1.4rem;width:min(26.5rem,calc(100% - 2.4rem));min-width:0;max-height:calc(100% - 2.8rem);overflow:auto;overscroll-behavior:contain;
+  padding:1.6rem 1.5rem 1.5rem;display:grid;gap:.8rem;align-content:start;border-radius:1.4rem;
+  background:color-mix(in srgb,var(--t-surface) 90%,transparent);backdrop-filter:saturate(150%) blur(12px);-webkit-backdrop-filter:saturate(150%) blur(12px);
+  border:1px solid color-mix(in srgb,var(--color-paper) 60%,var(--color-line));
+  box-shadow:0 34px 70px -26px rgb(3 25 18/.6),inset 0 1px 0 rgb(255 255 255/.55);
+  transform:translateZ(60px) rotateY(-5deg);transform-origin:100% 50%;
+  animation:pm3d-card-in .55s cubic-bezier(.22,1,.36,1) both}
+.pm3d-card:focus,.pm3d-card:focus-visible{outline:none}
+.pm3d-card h2{font-weight:900;font-size:1.35rem;line-height:1.6;padding-inline-end:2.4rem}
+.pm3d-spec{color:var(--color-mute);font-size:.86rem;line-height:1.9}
+.pm3d-card .price-history{margin-block:.3rem}
+.pm3d-card .table-head,.pm3d-card .table-row{min-width:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.5rem;padding:.5rem .6rem;font-size:.74rem}
+.pm3d-close{position:absolute;top:.7rem;inset-inline-end:.7rem;z-index:3;width:2.5rem;height:2.5rem}
+.pm3d-card .modal-actions{margin-top:.2rem}
+.pm3d-card .modal-actions .primary-button,.pm3d-card .modal-actions .secondary-button{flex:1 1 10rem}
+@keyframes pm3d-visual-in{from{opacity:0;transform:rotateY(7deg) rotateX(2deg) translateZ(-180px) scale(.94)}to{opacity:1;transform:rotateY(7deg) rotateX(2deg) translateZ(-70px)}}
+@keyframes pm3d-card-in{from{opacity:0;transform:translateZ(240px) rotateY(-18deg) translateY(26px) scale(.9)}to{opacity:1;transform:translateZ(60px) rotateY(-5deg)}}
+@keyframes pm3d-card-mob{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+
+/* پنهان‌کردن کنترل‌های شناور تا روی کارت نیفتند */
+body:has(.pm3d-backdrop) .theme-toggle,
+body:has(.pm3d-backdrop) .mobile-dock{visibility:hidden}
+
+/* حالت سبک برای دستگاه‌های ضعیف */
+.pm3d--lite .pm3d-visual,.pm3d--lite .pm3d-card{transform:none;animation:none}
+.pm3d-backdrop:has(.pm3d--lite){backdrop-filter:none;-webkit-backdrop-filter:none}
+.pm3d--lite .pm3d-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--t-surface)}
+
+/* موبایل: تصویر بالا، کارت شناور روی لبهٔ پایین تصویر */
+@media(max-width:899px){
+  .pm3d-backdrop{padding:.6rem}
+  .pm3d{max-width:none;height:auto;max-height:calc(100dvh - 1.2rem);overflow:auto;overflow-x:clip;perspective:none;border-radius:1.4rem}
+  .pm3d-visual{position:relative;inset:auto;height:clamp(11rem,30dvh,17rem);padding:1rem;border-radius:1.35rem;transform:none;animation:none;box-shadow:var(--shadow-card)}
+  .pm3d-visual figcaption{inset-block-start:.9rem;inset-inline-start:1rem;inset-inline-end:auto;max-width:calc(100% - 5.5rem)}
+  .pm3d-visual figcaption b{font-size:.85rem}
+  .pm3d-card{position:relative;inset:auto;width:auto;max-height:none;overflow:visible;margin:-1.15rem .5rem 0;transform:none;animation:pm3d-card-mob .42s cubic-bezier(.22,1,.36,1) both}
+  .pm3d-card:last-child{margin-bottom:0}
+  .pm3d-close{width:2.75rem;height:2.75rem}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .pm3d-visual,.pm3d-card{transform:none;animation:none}
+  .pm3d-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+/* تیره‌سازی تم */
+:root[data-theme="dark"] .pm3d-visual{background:radial-gradient(90% 80% at 62% 18%,#123528,transparent 70%),linear-gradient(158deg,#0c231a,#081912);border-color:var(--color-line)}
+:root[data-theme="dark"] .pm3d-visual figcaption span{color:var(--color-forest-300)}
+:root[data-theme="dark"] .pm3d-visual figcaption b{color:var(--color-forest-100)}

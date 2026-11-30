@@ -1,0 +1,390 @@
+// مالی فروشنده؛ مستقل از پنل مدیر و متکی به مجوزهای دیتابیس.
+import {
+  esc, faNumber, faDate, notice, loading, emptyState,
+  promptDialog, confirmDialog, toast as emitToast
+} from './uiKit.js'
+
+const STYLE_ID = 'vendor-finance-styles'
+const PAGE_CSS = `
+.vf-page{--vf-warning-bg:#fff6df;--vf-warning:#94631c;--vf-danger-bg:#fff0ed;--vf-danger:#a43d35;direction:rtl;text-align:right;color:var(--color-ink)}
+.vf-page *{box-sizing:border-box}.vf-hero,.vf-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.vf-hero{margin-bottom:1.25rem}.vf-hero h2{margin:0;color:var(--color-forest-950);font-size:clamp(1.55rem,3vw,2.1rem);font-weight:900;line-height:1.6}.vf-hero p{max-width:48rem;margin:.5rem 0 0;color:var(--color-mute);font-size:.84rem;line-height:2}
+.vf-page button{min-height:2.65rem}.vf-page button:focus-visible{outline:3px solid var(--color-forest-300);outline-offset:3px}.vf-page button:disabled{cursor:not-allowed;opacity:.55}
+.vf-page #vendorFinanceMessage:empty{display:none}.vf-page .sy-notice{margin:0 0 1rem}.vf-section{display:grid;gap:.9rem;min-width:0;margin-top:1.25rem;padding:1.1rem;background:var(--color-paper);border:1px solid var(--color-line);border-radius:1rem;box-shadow:var(--shadow-card)}
+.vf-section-head h3{margin:0;color:var(--color-forest-950);font-size:1rem;font-weight:900}.vf-section-head p{margin:.3rem 0 0;color:var(--color-mute);font-size:.76rem;line-height:1.9}
+.vf-balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.85rem}.vf-balance{display:grid;gap:.8rem;min-width:0;padding:1rem;border:1px solid var(--color-line);border-radius:.85rem;background:var(--color-paper-2)}
+.vf-balance h4{margin:0;font-size:.9rem;font-weight:900;overflow-wrap:anywhere}.vf-primary{display:grid;gap:.2rem;min-width:0}.vf-primary strong{font-size:.82rem;overflow-wrap:anywhere}.vf-primary small,.vf-sub{color:var(--color-mute);font-size:.68rem;line-height:1.8;overflow-wrap:anywhere}
+.vf-money{font-weight:900;color:var(--color-forest-900);white-space:nowrap;font-variant-numeric:tabular-nums}.vf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:0}.vf-stats div{min-width:0}.vf-stats dt{color:var(--color-mute);font-size:.65rem}.vf-stats dd{margin:.25rem 0 0;font-size:.76rem;font-weight:800;overflow-wrap:anywhere}
+.vf-table-wrap{min-width:0;overflow-x:auto;border:1px solid var(--color-line);border-radius:.8rem}.vf-table{width:100%;min-width:46rem;border-collapse:collapse;font-size:.78rem}.vf-table th{padding:.75rem .85rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.69rem;text-align:right;white-space:nowrap}.vf-table td{padding:.85rem;border-top:1px solid var(--color-line);vertical-align:middle}.vf-table tbody tr:hover{background:var(--color-forest-50)}
+.vf-status{display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .6rem;border-radius:999px;background:var(--color-forest-100);color:var(--color-forest-800);font-size:.66rem;font-weight:800;white-space:nowrap}.vf-status::before{content:"";width:.35rem;height:.35rem;border-radius:50%;background:currentColor}.vf-status--warning{background:var(--vf-warning-bg);color:var(--vf-warning)}.vf-status--danger{background:var(--vf-danger-bg);color:var(--vf-danger)}
+.vf-page .sy-empty{padding:1.5rem .8rem}.vf-page .sy-loading{min-height:11rem}.vf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.vf-dialog .sy-dialog{max-width:35rem}.vf-dialog .sy-dialog-form label small{font-weight:500}
+:root[data-theme="dark"] .vf-page{--vf-warning-bg:#3c3221;--vf-warning:#f1cb83;--vf-danger-bg:#402725;--vf-danger:#f0b2ac}:root[data-theme="dark"] .vf-section,:root[data-theme="dark"] .vf-balance{background:var(--t-surface);border-color:var(--color-line)}:root[data-theme="dark"] .vf-table th{background:var(--color-paper-2)}
+@media(max-width:640px){.vf-section{padding:.9rem}.vf-hero{gap:.75rem}.vf-hero .secondary-button{width:100%}.vf-table{min-width:0}.vf-table thead{display:none}.vf-table tbody,.vf-table tr,.vf-table td{display:block;width:100%}.vf-table tr{padding:.8rem}.vf-table td{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem 0;border:0;text-align:end}.vf-table td::before{content:attr(data-label);color:var(--color-mute);font-size:.68rem;font-weight:700;white-space:nowrap}.vf-stats{grid-template-columns:1fr}.vf-stats div{display:flex;justify-content:space-between;gap:1rem}.vf-stats dd{margin:0}.vf-balance button{width:100%}}
+@media(prefers-reduced-motion:reduce){.vf-page *,.vf-dialog *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+`
+
+const state = {
+  db: null, render: () => {}, toast: () => {}, vendorIds: [], vendors: [], scope: '', root: null,
+  data: null, error: null, loading: false, pending: null, sequence: 0,
+  busyKey: null, feedback: null
+}
+const boundDocuments = new WeakSet()
+const mountedRoots = new WeakMap()
+const statusLabels = {
+  pending: 'در انتظار تأیید', confirmed: 'تأییدشده', failed: 'ناموفق', refunded: 'بازگشت وجه',
+  requested: 'در انتظار بررسی', approved: 'تأییدشده', rejected: 'ردشده', paid: 'پرداخت‌شده'
+}
+const statusTones = { pending: 'warning', requested: 'warning', approved: 'warning', failed: 'danger', rejected: 'danger', refunded: 'danger' }
+const methodLabels = { bank_transfer: 'انتقال بانکی', cash: 'نقدی', cheque: 'چک', other: 'سایر روش‌ها' }
+
+function ensureStyles() {
+  if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return
+  const style = document.createElement('style')
+  style.id = STYLE_ID
+  style.textContent = PAGE_CSS
+  ;(document.head || document.documentElement).appendChild(style)
+}
+
+function configure({ db, render, toast, vendorIds, vendors } = {}) {
+  const nextDb = db || null
+  const ids = [...new Set((Array.isArray(vendorIds) ? vendorIds : [])
+    .filter(id => id != null && String(id).trim())
+    .map(id => String(id).trim()))]
+  const scope = JSON.stringify(ids)
+  if (nextDb !== state.db || scope !== state.scope) {
+    state.sequence++
+    state.data = null
+    state.error = null
+    state.loading = false
+    state.pending = null
+    state.feedback = null
+  }
+  state.db = nextDb
+  state.render = typeof render === 'function' ? render : () => {}
+  state.toast = typeof toast === 'function' ? toast : emitToast
+  state.vendorIds = ids
+  state.vendors = Array.isArray(vendors) ? vendors : []
+  state.scope = scope
+}
+
+const safeRender = () => { try { state.render() } catch { /* نمایش پیام داخل صفحه همچنان ممکن است. */ } }
+const money = value => value == null || value === '' || !Number.isFinite(Number(value)) ? 'نامشخص' : faNumber(value)
+const safeDate = value => {
+  if (!value) return 'ثبت نشده'
+  try { return Number.isNaN(new Date(value).getTime()) ? 'تاریخ نامشخص' : faDate(value) } catch { return 'تاریخ نامشخص' }
+}
+const normalizeDigits = value => String(value ?? '')
+  .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+  .replace(/٫/g, '.').replace(/[٬,\s]/g, '').trim()
+const parseAmount = value => {
+  const text = normalizeDigits(value)
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null
+  const amount = Number(text)
+  return Number.isFinite(amount) && amount > 0 ? amount : null
+}
+const rawAmount = value => Number.isFinite(value) ? String(Number(value.toFixed(2))) : ''
+const idem = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+const vendorName = id => {
+  const vendor = state.vendors.find(row => String(row?.id) === String(id))
+  return String(vendor?.name || vendor?.company_name || vendor?.display_name || 'فروشندهٔ ثبت‌شده')
+}
+const methodLabel = value => Object.hasOwn(methodLabels, value) ? methodLabels[value] : 'روش نامشخص'
+const orderOf = payment => Array.isArray(payment.ls_orders) ? payment.ls_orders[0] : payment.ls_orders
+const statusBadge = value => {
+  const tone = Object.hasOwn(statusTones, value) ? statusTones[value] : ''
+  const label = Object.hasOwn(statusLabels, value) ? statusLabels[value] : 'وضعیت نامشخص'
+  return `<span class="vf-status${tone ? ` vf-status--${tone}` : ''}">${esc(label)}</span>`
+}
+const cell = (value, label) => `<td data-label="${esc(label)}">${value}</td>`
+const table = (caption, headers, rows) => `<div class="vf-table-wrap"><table class="vf-table"><caption class="vf-sr-only">${esc(caption)}</caption><thead><tr>${headers.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
+
+function friendlyError(error, fallback) {
+  const raw = String(error?.message || error || '')
+  if (/amount exceeds uncommitted vendor balance/i.test(raw)) return 'مبلغ درخواست از موجودی قابل درخواست بیشتر است.'
+  if (/below the minimum settlement amount/i.test(raw)) return 'مبلغ درخواست کمتر از حداقل مبلغ تسویه است.'
+  if (/minimum .*days between settlements/i.test(raw)) return 'فاصلهٔ زمانی لازم از تسویهٔ قبلی هنوز گذشته است.'
+  if (/vendor is not active/i.test(raw)) return 'فروشگاه فعال و تأییدشده نیست.'
+  if (/vendor member only|not allowed to read this vendor balance|authentication required|row-level security|permission denied|forbidden|access denied|not authorized|\b403\b/i.test(raw)) return 'دسترسی این حساب به اطلاعات مالی فروشنده مجاز نیست.'
+  if (/invalid amount/i.test(raw)) return 'مبلغ درخواست معتبر نیست؛ حداکثر دو رقم اعشار مجاز است.'
+  if (/idempotency payload mismatch/i.test(raw)) return 'این درخواست قبلاً با مبلغ متفاوت ثبت شده است.'
+  return fallback
+}
+
+function notify(message, tone = 'success') {
+  state.feedback = { message: String(message), tone }
+  safeRender()
+  try { state.toast(message, tone) } catch { /* پیام داخل صفحه جایگزین اعلان است. */ }
+}
+
+const commitmentAmount = row => Number(row.status === 'approved' ? row.amount_approved : row.amount_requested)
+const validCommitment = row => {
+  const raw = row.status === 'approved' ? row.amount_approved : row.amount_requested
+  return raw != null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) > 0
+}
+
+function balanceFor(data, id) {
+  return data?.balances.find(row => String(row.id) === String(id))
+}
+
+function committedFor(data, id) {
+  if (!data || data.errors.commitments) return null
+  const rows = data.commitments.filter(row => String(row.vendor_id) === String(id))
+  if (rows.some(row => !validCommitment(row))) return null
+  return rows.reduce((sum, row) => sum + commitmentAmount(row), 0)
+}
+
+function requestableFor(data, id) {
+  const balance = balanceFor(data, id)
+  const committed = committedFor(data, id)
+  const value = Number(balance?.value)
+  if (!balance || balance.error || balance.value == null || balance.value === '' || !Number.isFinite(value) || committed == null || !Number.isFinite(committed)) return null
+  return Math.max(0, Math.round((value - committed) * 100) / 100)
+}
+
+function balancesPanel(data) {
+  return `<section class="vf-section" aria-labelledby="vfBalancesTitle">
+    <div class="vf-section-head"><div><h3 id="vfBalancesTitle">موجودی فروشگاه‌ها</h3><p>موجودی از رویدادهای مالی ثبت‌شده محاسبه می‌شود. مبلغ قابل درخواست، پس از کسر تسویه‌های در جریان نمایش داده می‌شود.</p></div></div>
+    <div class="vf-balances">${state.vendorIds.map(id => {
+      const balance = balanceFor(data, id)
+      const committed = committedFor(data, id)
+      const available = requestableFor(data, id)
+      const busy = state.busyKey === `settlement:${id}`
+      const reason = data.errors.commitments ? 'وضعیت تسویه‌های در جریان نامشخص است.'
+        : balance?.error ? 'دریافت موجودی ممکن نشد.'
+          : available == null ? 'موجودی قابل محاسبه نیست.' : available <= 0 ? 'موجودی قابل درخواستی ندارید.' : ''
+      const label = busy ? 'در حال ثبت…' : reason || 'درخواست تسویه'
+      return `<article class="vf-balance"><div class="vf-primary"><h4>${esc(vendorName(id))}</h4></div>
+        <dl class="vf-stats"><div><dt>موجودی حساب</dt><dd class="vf-money">${balance?.value != null ? `${money(balance.value)} ریال` : 'نامشخص'}</dd></div><div><dt>تسویه در جریان</dt><dd>${committed == null ? 'نامشخص' : `${money(committed)} ریال`}</dd></div><div><dt>قابل درخواست</dt><dd class="vf-money">${available == null ? 'نامشخص' : `${money(available)} ریال`}</dd></div></dl>
+        ${balance?.error ? `<p class="vf-sub">${esc(friendlyError(balance.error, 'دریافت موجودی این فروشگاه ممکن نشد.'))}</p>` : ''}
+        <button type="button" class="primary-button" data-vendor-finance-action="request-settlement" data-id="${esc(id)}" aria-label="درخواست تسویه برای ${esc(vendorName(id))}" title="${esc(reason)}" ${available == null || available <= 0 || state.loading || state.busyKey ? 'disabled' : ''} ${busy ? 'aria-busy="true"' : ''}>${esc(label)}</button>
+      </article>`
+    }).join('')}</div>
+  </section>`
+}
+
+function paymentsPanel(data) {
+  const error = data.errors.payments
+  const rows = data.payments.map(payment => {
+    const order = orderOf(payment)
+    const label = order?.order_number ? `سفارش ${order.order_number}` : 'سفارش ثبت نشده'
+    const reference = payment.bank_reference || payment.tracking_code
+    return `<tr>${cell(`<div class="vf-primary"><strong>${esc(label)}</strong>${order?.delivery_city ? `<small>${esc(order.delivery_city)}</small>` : ''}${reference ? `<small>پیگیری: ${esc(reference)}</small>` : ''}</div>`, 'سفارش')}${cell(`<span class="vf-money">${money(payment.amount)}</span> ریال`, 'مبلغ')}${cell(esc(methodLabel(payment.method)), 'روش پرداخت')}${cell(statusBadge(payment.status), 'وضعیت')}${cell(esc(safeDate(payment.paid_at || payment.created_at)), 'تاریخ')}</tr>`
+  }).join('')
+  return `<section class="vf-section" aria-labelledby="vfPaymentsTitle">
+    <div class="vf-section-head"><div><h3 id="vfPaymentsTitle">پرداخت‌های سفارش‌ها</h3><p>آخرین ۱۰۰ پرداخت ثبت‌شده برای سفارش‌های فروشگاه‌های شما. پرداخت در انتظار تأیید، موجودی را تغییر نمی‌دهد.</p></div></div>
+    ${error ? notice(friendlyError(error, 'دریافت پرداخت‌ها ممکن نشد.'), 'error') : rows ? table('پرداخت‌های ثبت‌شده سفارش‌های فروشگاه', ['سفارش', 'مبلغ', 'روش پرداخت', 'وضعیت', 'تاریخ'], rows) : emptyState('پرداختی ثبت نشده است', 'پس از ثبت پرداخت برای سفارش‌های فروشگاه، اطلاعات آن اینجا نمایش داده می‌شود.')}
+  </section>`
+}
+
+function settlementsPanel(data) {
+  const error = data.errors.settlements
+  const rows = data.settlements.map(settlement => {
+    const note = settlement.status === 'paid' && settlement.bank_reference
+      ? `شماره پیگیری بانکی: ${settlement.bank_reference}`
+      : settlement.decision_note ? `${settlement.status === 'rejected' ? 'دلیل رد' : 'یادداشت'}: ${settlement.decision_note}` : ''
+    return `<tr>${cell(`<div class="vf-primary"><strong>${esc(vendorName(settlement.vendor_id))}</strong>${note ? `<small>${esc(note)}</small>` : ''}</div>`, 'فروشگاه')}${cell(`<span class="vf-money">${money(settlement.amount_requested)}</span> ریال`, 'مبلغ درخواستی')}${cell(settlement.amount_approved == null ? 'ثبت نشده' : `<span class="vf-money">${money(settlement.amount_approved)}</span> ریال`, 'مبلغ تأییدشده')}${cell(statusBadge(settlement.status), 'وضعیت')}${cell(`<span>${esc(safeDate(settlement.created_at))}</span>${settlement.paid_at ? `<small class="vf-sub">پرداخت ثبت‌شده: ${esc(safeDate(settlement.paid_at))}</small>` : ''}`, 'تاریخ')}</tr>`
+  }).join('')
+  return `<section class="vf-section" aria-labelledby="vfSettlementsTitle">
+    <div class="vf-section-head"><div><h3 id="vfSettlementsTitle">تاریخچهٔ تسویه‌ها</h3><p>آخرین ۱۰۰ درخواست ثبت‌شده و وضعیت آن‌ها. ثبت درخواست به معنی پرداخت نیست.</p></div></div>
+    ${error ? notice(friendlyError(error, 'دریافت تاریخچهٔ تسویه‌ها ممکن نشد.'), 'error') : rows ? table('تاریخچهٔ تسویهٔ فروشگاه', ['فروشگاه', 'مبلغ درخواستی', 'مبلغ تأییدشده', 'وضعیت', 'تاریخ'], rows) : emptyState('تسویه‌ای ثبت نشده است', 'درخواست‌های تسویه و تصمیم‌های ثبت‌شده دربارهٔ آن‌ها اینجا دیده می‌شوند.')}
+  </section>`
+}
+
+function pageShell(content) {
+  const feedback = state.feedback ? notice(state.feedback.message, state.feedback.tone) : ''
+  return `<section class="content-section vf-page" dir="rtl" lang="fa" data-vendor-finance-page aria-labelledby="vendorFinanceTitle" aria-busy="${state.loading || state.busyKey ? 'true' : 'false'}">
+    <header class="vf-hero"><div><h2 id="vendorFinanceTitle">مالی فروشگاه</h2><p>موجودی، پرداخت‌های سفارش‌ها و تسویه‌های فروشگاه‌های متصل به حساب شما.</p></div><button type="button" class="secondary-button" data-vendor-finance-action="refresh" data-id="" ${state.loading ? 'disabled' : ''}>${state.loading ? 'در حال دریافت…' : 'به‌روزرسانی'}</button></header>
+    <div id="vendorFinanceMessage" aria-live="polite">${feedback}</div>${content}
+  </section>`
+}
+
+function scheduleAfterInsertion() {
+  if (typeof document === 'undefined') return
+  const run = () => {
+    ensureDelegatedListener()
+    if (state.db && state.vendorIds.length && !state.data && !state.loading && !state.error) void loadVendorFinance()
+  }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run)
+  else setTimeout(run, 0)
+}
+
+function ensureDelegatedListener() {
+  if (typeof document === 'undefined' || boundDocuments.has(document)) return
+  boundDocuments.add(document)
+  document.addEventListener('click', event => {
+    const button = event.target?.closest?.('[data-vendor-finance-action]')
+    if (!button || button.disabled || !button.closest('[data-vendor-finance-page]')) return
+    const handlers = {
+      refresh: () => { state.feedback = null; return loadVendorFinance() },
+      'request-settlement': id => requestSettlement(id)
+    }
+    const handler = handlers[button.dataset.vendorFinanceAction]
+    if (!handler) return
+    event.preventDefault()
+    Promise.resolve().then(() => handler(button.dataset.id || '')).catch(error => notify(friendlyError(error, 'انجام این عملیات ممکن نشد.'), 'error'))
+  })
+}
+
+function tagDialog(promise) {
+  if (typeof document !== 'undefined') {
+    const dialogs = document.querySelectorAll('.sy-dialog-backdrop')
+    dialogs.item(dialogs.length - 1)?.classList.add('vf-dialog')
+  }
+  return promise
+}
+
+async function requestSettlement(vendorId) {
+  if (state.busyKey || state.loading || !state.db || !state.vendorIds.includes(vendorId)) return
+  const available = requestableFor(state.data, vendorId)
+  if (available == null) return notify('موجودی قابل درخواست خوانده نشد؛ اطلاعات را به‌روزرسانی کنید.', 'warning')
+  if (available <= 0) return notify('موجودی قابل درخواستی ندارید.', 'warning')
+  const key = `settlement:${vendorId}`
+  const context = { db: state.db, scope: state.scope }
+  state.busyKey = key
+  safeRender()
+  try {
+    const values = await tagDialog(promptDialog('درخواست تسویه', [
+      { name: 'amount', label: 'مبلغ درخواست (ریال)', type: 'text', required: true, value: rawAmount(available), max: rawAmount(available), hint: `حداکثر ${money(available)} ریال؛ حداکثر دو رقم اعشار.` }
+    ], { description: `فروشگاه: ${vendorName(vendorId)}. این درخواست فقط برای بررسی ثبت می‌شود و مبلغی را پرداخت نمی‌کند.`, confirmText: 'ادامه', cancelText: 'انصراف', danger: false }))
+    if (!values) return
+    const amount = parseAmount(values.amount)
+    if (amount == null) return notify('مبلغ درخواست باید مثبت و حداکثر دو رقم اعشار باشد.', 'error')
+    if (amount > available) return notify(`مبلغ واردشده از موجودی قابل درخواست (${money(available)} ریال) بیشتر است.`, 'error')
+    const approved = await tagDialog(confirmDialog('تأیید درخواست تسویه', `درخواست ${money(amount)} ریال برای ${vendorName(vendorId)} ثبت شود؟ این کار مبلغی را پرداخت نمی‌کند.`, { confirmText: 'ثبت درخواست', cancelText: 'بازگشت', danger: false }))
+    if (!approved) return
+    if (context.db !== state.db || context.scope !== state.scope || !state.vendorIds.includes(vendorId)) return notify('اطلاعات فروشگاه تغییر کرده است؛ درخواست را دوباره بررسی کنید.', 'warning')
+    const latestAvailable = requestableFor(state.data, vendorId)
+    if (latestAvailable == null || amount > latestAvailable) return notify('موجودی نمایش‌داده‌شده تغییر کرده است؛ اطلاعات را تازه کنید.', 'error')
+    const result = await context.db.rpc('ls_finance_request_settlement', { p_vendor: vendorId, p_amount: amount, p_idempotency: idem() })
+    if (context.db !== state.db || context.scope !== state.scope) return
+    const { data, error } = result
+    if (error) throw error
+    if (!data) throw new Error('Settlement request ID missing')
+    notify('درخواست تسویه ثبت شد و در انتظار بررسی است.')
+    await loadVendorFinance()
+  } catch (error) {
+    notify(friendlyError(error, 'درخواست تسویه ثبت نشد. لطفاً دوباره تلاش کنید.'), 'error')
+  } finally {
+    if (state.busyKey === key) state.busyKey = null
+    safeRender()
+  }
+}
+
+async function loadOpenCommitments(db, ids) {
+  const rows = []
+  const seen = new Set()
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await db.from('ls_settlements')
+      .select('id,vendor_id,amount_requested,amount_approved,status')
+      .in('vendor_id', ids).in('status', ['requested', 'approved'])
+      .order('created_at', { ascending: true }).order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1)
+    if (error) return { data: rows, error }
+    if (data != null && !Array.isArray(data)) return { data: rows, error: new Error('Invalid open settlement data') }
+    const batch = data || []
+    if (batch.some(row => seen.has(String(row.id)))) return { data: rows, error: new Error('Invalid open settlement page') }
+    batch.forEach(row => seen.add(String(row.id)))
+    rows.push(...batch)
+    if (batch.length < pageSize) return { data: rows, error: null }
+  }
+}
+
+export async function loadVendorFinance() {
+  if (!state.db) {
+    state.error = new Error('دریافت اطلاعات مالی ممکن نشد؛ لطفاً دوباره تلاش کنید.')
+    state.loading = false
+    safeRender()
+    return
+  }
+  if (!state.vendorIds.length) {
+    state.data = { balances: [], payments: [], settlements: [], commitments: [], errors: {} }
+    state.error = null
+    state.loading = false
+    safeRender()
+    return
+  }
+  if (state.loading) return state.pending
+  const sequence = ++state.sequence
+  const ids = [...state.vendorIds]
+  const allowed = new Set(ids)
+  state.loading = true
+  state.error = null
+  safeRender()
+  const task = (async () => {
+    try {
+      const [payments, settlements, commitments, balances] = await Promise.all([
+        state.db.from('ls_payments')
+          .select('id,order_id,amount,currency,method,status,paid_at,created_at,bank_reference,tracking_code,ls_orders!inner(id,order_number,vendor_id,status,total_amount,currency,delivery_city)')
+          .in('ls_orders.vendor_id', ids).order('created_at', { ascending: false }).limit(100),
+        state.db.from('ls_settlements')
+          .select('id,vendor_id,amount_requested,amount_approved,status,decision_note,bank_reference,paid_at,decided_at,created_at')
+          .in('vendor_id', ids).order('created_at', { ascending: false }).limit(100),
+        loadOpenCommitments(state.db, ids),
+        Promise.all(ids.map(async id => {
+          try {
+            const { data, error } = await state.db.rpc('ls_finance_vendor_balance', { p_vendor: id })
+            return { id, value: data, error }
+          } catch (error) { return { id, value: null, error } }
+        }))
+      ])
+      if (sequence !== state.sequence) return
+      const openRows = (commitments.data || []).filter(row => allowed.has(String(row.vendor_id)) && ['requested', 'approved'].includes(row.status))
+      const invalidCommitment = openRows.some(row => !validCommitment(row))
+      state.data = {
+        payments: (payments.data || []).filter(row => allowed.has(String(orderOf(row)?.vendor_id))),
+        settlements: (settlements.data || []).filter(row => allowed.has(String(row.vendor_id))),
+        commitments: openRows,
+        balances,
+        errors: {
+          payments: payments.error || null,
+          settlements: settlements.error || null,
+          commitments: commitments.error || (invalidCommitment ? new Error('Invalid open settlement amount') : null)
+        }
+      }
+    } catch (error) {
+      if (sequence === state.sequence) state.error = error
+    } finally {
+      if (sequence === state.sequence) {
+        state.loading = false
+        state.pending = null
+        safeRender()
+      }
+    }
+  })()
+  state.pending = task
+  return task
+}
+
+export function vendorFinancePage(options = {}) {
+  configure(options)
+  ensureStyles()
+  scheduleAfterInsertion()
+  if (!state.vendorIds.length) return pageShell(emptyState('فروشگاهی به حساب شما متصل نیست', 'تا زمانی که مدیر سامانه، فروشگاه فعال و تأییدشده را به حساب شما متصل نکند، اطلاعات مالی نمایش داده نمی‌شود.'))
+  if (!state.db) return pageShell(`${notice('دریافت اطلاعات مالی ممکن نشد؛ لطفاً دوباره تلاش کنید.', 'error')}${emptyState('دریافت اطلاعات مالی ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.')}`)
+  if (state.loading) return pageShell(loading('در حال دریافت موجودی، پرداخت‌ها و تسویه‌ها…'))
+  if (state.error) return pageShell(`${notice(friendlyError(state.error, 'دریافت اطلاعات مالی ممکن نشد.'), 'error')}${emptyState('دریافت اطلاعات مالی ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.', '<button type="button" class="primary-button" data-vendor-finance-action="refresh" data-id="">تلاش دوباره</button>')}`)
+  if (!state.data) return pageShell(loading('در حال دریافت موجودی، پرداخت‌ها و تسویه‌ها…'))
+  const commitmentWarning = state.data.errors.commitments ? notice('وضعیت تسویه‌های در جریان خوانده نشد؛ برای جلوگیری از درخواست بیش از موجودی، ثبت درخواست موقتاً غیرفعال است.', 'warning') : ''
+  return pageShell(`${commitmentWarning}${balancesPanel(state.data)}${paymentsPanel(state.data)}${settlementsPanel(state.data)}${notice('درخواست تسویه فقط برای بررسی ثبت می‌شود و مبلغی را پرداخت نمی‌کند.', 'info')}`)
+}
+
+export async function mountVendorFinance(root, options = {}) {
+  if (!root) return
+  configure(options)
+  ensureStyles()
+  state.root = root
+  const previous = mountedRoots.get(root)
+  const shouldLoad = !previous || previous.scope !== state.scope || previous.db !== state.db || !state.data
+  mountedRoots.set(root, { scope: state.scope, db: state.db })
+  const renderRoot = () => {
+    root.innerHTML = vendorFinancePage({ db: state.db, render: renderRoot, toast: state.toast, vendorIds: state.vendorIds, vendors: state.vendors })
+    root.setAttribute('aria-busy', String(state.loading || Boolean(state.busyKey)))
+  }
+  state.render = renderRoot
+  renderRoot()
+  scheduleAfterInsertion()
+  if (shouldLoad) await loadVendorFinance()
+}

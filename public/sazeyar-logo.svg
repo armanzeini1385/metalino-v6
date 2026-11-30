@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-labelledby="title">
+  <title id="title">متالینو</title>
+  <rect width="40" height="40" rx="10" fill="#0B6B4F"/>
+  <path d="M11 10h18v4.5h-6.5v11H29V30H11v-4.5h6.5v-11H11z" fill="#FFFFFF"/>
+  <path d="M29 10h3v3" fill="none" stroke="#F28C28" stroke-width="2"/>
+</svg>

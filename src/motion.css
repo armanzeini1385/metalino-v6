@@ -1,0 +1,59 @@
+/* Motion Layer — removable enhancement tied to data-motion on <html>. */
+:root{
+  --m-dur:.6s;
+  --m-dist:14px;
+  --m-ease:cubic-bezier(.22,.61,.36,1);
+  --m-d1:.05s;
+  --m-d2:.1s;
+  --m-d3:.15s;
+  --m-d4:.2s;
+  --m-image-zoom:1.02;
+}
+
+html[data-motion="off"]{
+  --m-dur:0s;
+  --m-dist:0px;
+  --m-d1:0s;--m-d2:0s;--m-d3:0s;--m-d4:0s;
+  --m-image-zoom:1;
+}
+
+html[data-motion="premium"]{
+  --m-dur:.9s;
+  --m-dist:24px;
+  --m-d1:.08s;--m-d2:.16s;--m-d3:.24s;--m-d4:.32s;
+  --m-image-zoom:1.045;
+}
+
+.sy-reveal{
+  transition-duration:var(--m-dur);
+  transition-timing-function:var(--m-ease);
+  transform:translateY(var(--m-dist));
+}
+.sy-reveal[data-delay="1"]{transition-delay:var(--m-d1)}
+.sy-reveal[data-delay="2"]{transition-delay:var(--m-d2)}
+.sy-reveal[data-delay="3"]{transition-delay:var(--m-d3)}
+.sy-reveal[data-delay="4"]{transition-delay:var(--m-d4)}
+
+html[data-motion="off"] .sy-reveal{
+  opacity:1;
+  transform:none;
+  transition:none;
+  transition-delay:0s;
+}
+
+html[data-motion="premium"] .product-card .product-image img,
+html[data-motion="premium"] .ux-card .product-image img,
+html[data-motion="premium"] .vendor-card{
+  transition:transform .7s var(--m-ease),box-shadow .7s var(--m-ease);
+}
+html[data-motion="premium"] .product-card:hover .product-image img,
+html[data-motion="premium"] .ux-card:hover .product-image img{
+  transform:scale(var(--m-image-zoom));
+}
+html[data-motion="premium"] .vendor-card:hover{
+  transform:translateY(-3px);
+}
+
+@media (prefers-reduced-motion:reduce){
+  .sy-reveal{transition:none;transform:none;opacity:1}
+}

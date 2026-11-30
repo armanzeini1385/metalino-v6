@@ -1,0 +1,157 @@
+/* abidarya.css — motion/surface layer for the catalog, product detail and orders pages.
+   Patterns taken from the abidarya.com/fa review: staggered translate reveals,
+   glass surfaces, dot width/colour micro-transitions and pulsing status dots.
+   Retuned shorter and lighter than the reference (≈0.45s vs 1.15–1.35s). */
+
+:root{
+  --ab-ease:cubic-bezier(.22,1,.36,1);
+  --ab-ease-out:cubic-bezier(0,0,.2,1);
+  --ab-dur:.46s;
+  --ab-dur-fast:.26s;
+  --ab-dist:12px;
+  --ab-stagger:38ms;
+}
+html[data-motion="premium"]{
+  --ab-dur:.6s;
+  --ab-dur-fast:.3s;
+  --ab-dist:20px;
+  --ab-stagger:52ms;
+}
+html[data-motion="off"]{
+  --ab-dur:0s;
+  --ab-dur-fast:0s;
+  --ab-dist:0px;
+  --ab-stagger:0ms;
+}
+
+@keyframes ab-card-in{from{opacity:0;translate:0 var(--ab-dist)}to{opacity:1;translate:0 0}}
+@keyframes ab-fade-up{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes ab-pop{from{opacity:0;scale:.86}to{opacity:1;scale:1}}
+@keyframes ab-modal-in{from{opacity:0;translate:0 14px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
+@keyframes ab-dot-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 42%,transparent)}70%{box-shadow:0 0 0 .34rem transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes ab-step-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand-accent) 42%,transparent)}70%{box-shadow:0 0 0 .5rem transparent}100%{box-shadow:0 0 0 0 transparent}}
+
+/* ───── catalog: glass toolbar ───── */
+.ux-products .ux-toolbar{
+  padding:.8rem;
+  border:1px solid color-mix(in srgb,var(--color-line) 75%,transparent);
+  border-radius:1.15rem;
+  background:color-mix(in srgb,var(--t-surface) 72%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(1.15);
+  backdrop-filter:blur(16px) saturate(1.15);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 26%,transparent),0 18px 40px -32px rgb(8 40 28/.6);
+}
+[data-theme="dark"] .ux-products .ux-toolbar{
+  background:color-mix(in srgb,var(--dark-surface) 70%,transparent);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 18px 40px -32px #000c;
+}
+
+/* ───── catalog: category dots (width/colour micro-transition) ───── */
+.ux-cats .chip{display:inline-flex;align-items:center;gap:.45rem;scroll-snap-align:start}
+.ux-cats{scroll-snap-type:x proximity;scrollbar-width:none}
+.ux-cats::-webkit-scrollbar{display:none}
+.ux-cats .chip::before{
+  content:"";
+  width:.42rem;height:.42rem;border-radius:999px;
+  background:currentColor;opacity:.4;
+  transition:width var(--ab-dur-fast) var(--ab-ease),opacity var(--ab-dur-fast) ease,background-color var(--ab-dur-fast) ease,box-shadow var(--ab-dur-fast) ease;
+}
+.ux-cats .chip:hover::before{opacity:.7}
+.ux-cats .chip.active::before{
+  width:1.05rem;opacity:1;background:var(--accent);
+  box-shadow:0 0 8px color-mix(in srgb,var(--accent) 55%,transparent);
+}
+
+/* ───── catalog: staggered card reveal + micro-interactions ───── */
+html:not([data-motion="off"]) .ux-grid .ux-card,
+html:not([data-motion="off"]) .orders-list .order-card{
+  animation:ab-card-in var(--ab-dur) var(--ab-ease) both;
+  animation-delay:calc(var(--ab-i,0) * var(--ab-stagger));
+}
+.ux-card,.order-card{position:relative}
+.ux-card::before,.order-card::before{
+  content:"";position:absolute;top:0;inset-inline:1rem;height:2px;border-radius:999px;
+  background:linear-gradient(to left,transparent,var(--accent),transparent);
+  opacity:0;pointer-events:none;z-index:2;
+  transition:opacity var(--ab-dur-fast) var(--ab-ease);
+}
+.ux-card:hover::before,.order-card:hover::before{opacity:1}
+.ux-card .ux-name{position:relative}
+.ux-card .ux-name::after{
+  content:"";position:absolute;inset-inline:0;bottom:-1px;height:2px;border-radius:2px;
+  background:var(--accent);transform:scaleX(0);transform-origin:right;transform-box:border-box;
+  transition:transform var(--ab-dur-fast) var(--ab-ease);
+}
+.ux-card:hover .ux-name::after,.ux-card .ux-name:focus-visible::after{transform:scaleX(1)}
+.ux-card:focus-within::before{opacity:.7}
+
+/* result count pops on every filter refresh (node is re-created) */
+.ux-resultbar #uxCount{animation:ab-pop var(--ab-dur-fast) var(--ab-ease) both}
+
+/* ───── product detail modal ───── */
+.ab-product-modal{animation:ab-modal-in var(--ab-dur) var(--ab-ease) both}
+.ab-product-modal .modal-image{position:relative;overflow:hidden}
+.ab-product-modal .modal-image img{transition:transform .7s var(--ab-ease)}
+.ab-product-modal:hover .modal-image img{transform:scale(1.03)}
+.ab-product-modal .modal-copy > *{animation:ab-fade-up var(--ab-dur) var(--ab-ease) both}
+.ab-product-modal .modal-copy > :nth-child(1){animation-delay:.04s}
+.ab-product-modal .modal-copy > :nth-child(2){animation-delay:.08s}
+.ab-product-modal .modal-copy > :nth-child(3){animation-delay:.12s}
+.ab-product-modal .modal-copy > :nth-child(4){animation-delay:.16s}
+.ab-product-modal .modal-copy > :nth-child(5){animation-delay:.2s}
+.ab-product-modal .modal-copy > :nth-child(6){animation-delay:.24s}
+.ab-product-modal .detail-grid span{transition:background-color var(--ab-dur-fast) ease}
+.ab-product-modal .detail-grid span:hover{background:color-mix(in srgb,var(--accent) 8%,var(--t-surface))}
+.ab-product-modal .detail-grid span:first-child{background:color-mix(in srgb,var(--accent) 9%,var(--t-surface))}
+.ab-product-modal .modal-actions button:active{scale:.97}
+.ab-product-modal .modal-close{transition:rotate var(--ab-dur-fast) var(--ab-ease),background-color var(--ab-dur-fast) ease}
+.ab-product-modal .modal-close:hover{rotate:90deg}
+
+/* ───── orders: status dots, progress ring, detail modal ───── */
+.order-status{gap:.45rem}
+.order-status::before{
+  content:"";width:.45rem;height:.45rem;border-radius:50%;
+  background:currentColor;opacity:.9;flex:0 0 auto;
+}
+.order-status[data-status="pending"]::before,
+.order-status[data-status="confirmed"]::before,
+.order-status[data-status="quality_check"]::before,
+.order-status[data-status="loading"]::before,
+.order-status[data-status="shipped"]::before{animation:ab-dot-ring 2.2s var(--ab-ease-out) infinite}
+.order-status[data-status="delivered"]::before{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
+.order-status[data-status="cancelled"]{background:color-mix(in srgb,#9b2c2c 12%,var(--t-surface));color:#9b2c2c}
+.order-status[data-status="cancelled"]::before{background:#9b2c2c}
+[data-theme="dark"] .order-status[data-status="cancelled"]{color:#f0a0a0;background:color-mix(in srgb,#9b2c2c 24%,var(--dark-surface))}
+
+.pipe-step.is-current i{animation:ab-step-ring 2.2s var(--ab-ease-out) infinite}
+
+.ab-detail-modal{animation:ab-modal-in var(--ab-dur) var(--ab-ease) both}
+.ab-detail-modal .request-record{animation:ab-fade-up var(--ab-dur) var(--ab-ease) both}
+.ab-detail-modal .request-record:nth-of-type(2){animation-delay:.05s}
+.ab-detail-modal .request-record:nth-of-type(3){animation-delay:.1s}
+.ab-detail-modal .request-record:nth-of-type(4){animation-delay:.15s}
+
+/* ───── honour motion setting and OS preference ───── */
+html[data-motion="off"] .ux-grid .ux-card,
+html[data-motion="off"] .orders-list .order-card,
+html[data-motion="off"] .ab-product-modal,
+html[data-motion="off"] .ab-product-modal .modal-copy > *,
+html[data-motion="off"] .ab-detail-modal,
+html[data-motion="off"] .ab-detail-modal .request-record,
+html[data-motion="off"] .ux-resultbar #uxCount{animation:none!important}
+html[data-motion="off"] .order-status::before,
+html[data-motion="off"] .pipe-step.is-current i{animation:none!important}
+
+@media (prefers-reduced-motion:reduce){
+  .ux-grid .ux-card,
+  .orders-list .order-card,
+  .ab-product-modal,
+  .ab-product-modal .modal-copy > *,
+  .ab-detail-modal,
+  .ab-detail-modal .request-record,
+  .ux-resultbar #uxCount,
+  .order-status::before,
+  .pipe-step.is-current i{animation:none!important}
+  .ux-card::before,.order-card::before,.ux-card .ux-name::after{transition:none!important}
+  .ab-product-modal .modal-image img{transition:none!important}
+}

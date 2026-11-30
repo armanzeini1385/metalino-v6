@@ -1,0 +1,14 @@
+begin;
+drop function public.ls_manage_product_value(uuid,text,numeric);
+drop trigger ls_price_close_only on public.ls_product_prices;
+drop function public.ls_price_close_only();
+drop trigger ls_keep_product_unit on public.ls_products;
+drop trigger ls_hold_trunc on public.ls_order_holds;
+drop trigger ls_inventory_trunc on public.ls_inventory;
+drop trigger ls_price_trunc on public.ls_product_prices;
+drop trigger ls_price_keep on public.ls_product_prices;
+drop function public.ls_commerce_deny();
+drop policy ls_price_rpc_i on public.ls_product_prices;
+drop policy ls_price_rpc_u on public.ls_product_prices;
+drop policy ls_price_rpc_d on public.ls_product_prices;
+commit;

@@ -1,0 +1,71 @@
+{
+  "name": "Sazeyar — Webhook Worker",
+  "nodes": [
+    {
+      "id": "every-minute",
+      "name": "Every Minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutes": 1 }]
+        }
+      }
+    },
+    {
+      "id": "process-batch",
+      "name": "Process Claimed Webhook Batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "stopWorkflow",
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-INTEGRATION-HOST.example/internal/webhooks/process",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-worker-id", "value": "n8n-sazeyar-worker" },
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "authentication": "genericAuth",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": false,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_INTEGRATION_WORKER_CREDENTIAL_ID",
+          "name": "Sazeyar integration worker token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Minute": {
+      "main": [[{ "node": "Process Claimed Webhook Batch", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tehran",
+    "saveExecutionProgress": true
+  },
+  "active": false,
+  "tags": []
+}

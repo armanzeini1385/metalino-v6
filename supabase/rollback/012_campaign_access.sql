@@ -1,0 +1,10 @@
+begin;
+drop trigger ls_campaign_change_guard on public.ls_ad_campaigns;
+drop function public.ls_campaign_change_guard();
+drop policy campaign_remove on public.ls_ad_campaigns;
+drop policy campaign_edit on public.ls_ad_campaigns;
+drop policy campaign_create on public.ls_ad_campaigns;
+drop policy campaign_read on public.ls_ad_campaigns;
+drop policy campaign_guest on public.ls_ad_campaigns;
+drop function public.ls_campaign_owner(uuid);
+commit;

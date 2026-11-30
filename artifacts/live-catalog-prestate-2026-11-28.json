@@ -1,0 +1,180 @@
+{
+  "project_id": "rdbutldpcxrdjhderowv",
+  "captured_at": "2026-11-28T20:02:55.6262+00:00",
+  "row_counts": { "products": 1, "images": 0, "inventory": 1 },
+  "tables": [
+    {
+      "oid": 18130,
+      "name": "ls_inventory",
+      "rls_enabled": true,
+      "acl": [
+        { "grantee": "postgres", "privilege": "DELETE", "grantable": false },
+        { "grantee": "postgres", "privilege": "INSERT", "grantable": false },
+        { "grantee": "postgres", "privilege": "MAINTAIN", "grantable": false },
+        { "grantee": "postgres", "privilege": "REFERENCES", "grantable": false },
+        { "grantee": "postgres", "privilege": "SELECT", "grantable": false },
+        { "grantee": "postgres", "privilege": "TRIGGER", "grantable": false },
+        { "grantee": "postgres", "privilege": "TRUNCATE", "grantable": false },
+        { "grantee": "postgres", "privilege": "UPDATE", "grantable": false },
+        { "grantee": "authenticated", "privilege": "DELETE", "grantable": false },
+        { "grantee": "authenticated", "privilege": "INSERT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "SELECT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "UPDATE", "grantable": false },
+        { "grantee": "service_role", "privilege": "DELETE", "grantable": false },
+        { "grantee": "service_role", "privilege": "INSERT", "grantable": false },
+        { "grantee": "service_role", "privilege": "MAINTAIN", "grantable": false },
+        { "grantee": "service_role", "privilege": "REFERENCES", "grantable": false },
+        { "grantee": "service_role", "privilege": "SELECT", "grantable": false },
+        { "grantee": "service_role", "privilege": "TRIGGER", "grantable": false },
+        { "grantee": "service_role", "privilege": "TRUNCATE", "grantable": false },
+        { "grantee": "service_role", "privilege": "UPDATE", "grantable": false }
+      ]
+    },
+    {
+      "oid": 18116,
+      "name": "ls_product_images",
+      "rls_enabled": true,
+      "acl": [
+        { "grantee": "postgres", "privilege": "DELETE", "grantable": false },
+        { "grantee": "postgres", "privilege": "INSERT", "grantable": false },
+        { "grantee": "postgres", "privilege": "MAINTAIN", "grantable": false },
+        { "grantee": "postgres", "privilege": "REFERENCES", "grantable": false },
+        { "grantee": "postgres", "privilege": "SELECT", "grantable": false },
+        { "grantee": "postgres", "privilege": "TRIGGER", "grantable": false },
+        { "grantee": "postgres", "privilege": "TRUNCATE", "grantable": false },
+        { "grantee": "postgres", "privilege": "UPDATE", "grantable": false },
+        { "grantee": "anon", "privilege": "SELECT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "DELETE", "grantable": false },
+        { "grantee": "authenticated", "privilege": "INSERT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "SELECT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "UPDATE", "grantable": false },
+        { "grantee": "service_role", "privilege": "DELETE", "grantable": false },
+        { "grantee": "service_role", "privilege": "INSERT", "grantable": false },
+        { "grantee": "service_role", "privilege": "MAINTAIN", "grantable": false },
+        { "grantee": "service_role", "privilege": "REFERENCES", "grantable": false },
+        { "grantee": "service_role", "privilege": "SELECT", "grantable": false },
+        { "grantee": "service_role", "privilege": "TRIGGER", "grantable": false },
+        { "grantee": "service_role", "privilege": "TRUNCATE", "grantable": false },
+        { "grantee": "service_role", "privilege": "UPDATE", "grantable": false }
+      ]
+    },
+    {
+      "oid": 18089,
+      "name": "ls_products",
+      "rls_enabled": true,
+      "acl": [
+        { "grantee": "postgres", "privilege": "DELETE", "grantable": false },
+        { "grantee": "postgres", "privilege": "INSERT", "grantable": false },
+        { "grantee": "postgres", "privilege": "MAINTAIN", "grantable": false },
+        { "grantee": "postgres", "privilege": "REFERENCES", "grantable": false },
+        { "grantee": "postgres", "privilege": "SELECT", "grantable": false },
+        { "grantee": "postgres", "privilege": "TRIGGER", "grantable": false },
+        { "grantee": "postgres", "privilege": "TRUNCATE", "grantable": false },
+        { "grantee": "postgres", "privilege": "UPDATE", "grantable": false },
+        { "grantee": "anon", "privilege": "SELECT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "DELETE", "grantable": false },
+        { "grantee": "authenticated", "privilege": "INSERT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "SELECT", "grantable": false },
+        { "grantee": "authenticated", "privilege": "UPDATE", "grantable": false },
+        { "grantee": "service_role", "privilege": "DELETE", "grantable": false },
+        { "grantee": "service_role", "privilege": "INSERT", "grantable": false },
+        { "grantee": "service_role", "privilege": "MAINTAIN", "grantable": false },
+        { "grantee": "service_role", "privilege": "REFERENCES", "grantable": false },
+        { "grantee": "service_role", "privilege": "SELECT", "grantable": false },
+        { "grantee": "service_role", "privilege": "TRIGGER", "grantable": false },
+        { "grantee": "service_role", "privilege": "TRUNCATE", "grantable": false },
+        { "grantee": "service_role", "privilege": "UPDATE", "grantable": false }
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "oid": 34988, "name": "admin all ls_inventory", "relation": "ls_inventory", "command": "*", "permissive": true,
+      "roles": ["PUBLIC"], "using": "ls_is_admin()", "check": "ls_is_admin()"
+    },
+    {
+      "oid": 35053, "name": "ls inventory public active products read", "relation": "ls_inventory", "command": "r", "permissive": true,
+      "roles": ["anon", "authenticated"], "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND (p.status = 'active'::ls_product_status))))", "check": null
+    },
+    {
+      "oid": 35051, "name": "ls inventory vendor manage own", "relation": "ls_inventory", "command": "*", "permissive": true,
+      "roles": ["authenticated"],
+      "using": "(ls_is_admin() OR (EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND ls_is_vendor_member(p.vendor_id)))))",
+      "check": "(ls_is_admin() OR (EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND ls_is_vendor_member(p.vendor_id)))))"
+    },
+    {
+      "oid": 34977, "name": "ls inventory vendor read", "relation": "ls_inventory", "command": "r", "permissive": true,
+      "roles": ["PUBLIC"], "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND (ls_is_vendor_member(p.vendor_id) OR ls_is_admin()))))", "check": null
+    },
+    {
+      "oid": 34071, "name": "ls_initial_stock", "relation": "ls_inventory", "command": "a", "permissive": false,
+      "roles": ["authenticated"], "using": null, "check": "false"
+    },
+    {
+      "oid": 34060, "name": "ls_rpc_only_delete", "relation": "ls_inventory", "command": "d", "permissive": false,
+      "roles": ["authenticated"], "using": "false", "check": null
+    },
+    {
+      "oid": 34059, "name": "ls_rpc_only_update", "relation": "ls_inventory", "command": "w", "permissive": false,
+      "roles": ["authenticated"], "using": "false", "check": null
+    },
+    {
+      "oid": 34987, "name": "admin all ls_product_images", "relation": "ls_product_images", "command": "*", "permissive": true,
+      "roles": ["authenticated"], "using": "ls_is_admin()", "check": "ls_is_admin()"
+    },
+    {
+      "oid": 34953, "name": "ls images public read", "relation": "ls_product_images", "command": "r", "permissive": true,
+      "roles": ["authenticated"], "using": "true", "check": null
+    },
+    {
+      "oid": 18706, "name": "ls vendor images insert own product", "relation": "ls_product_images", "command": "a", "permissive": true,
+      "roles": ["authenticated"], "using": null,
+      "check": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND (p.status = 'draft'::ls_product_status) AND ls_is_vendor_member(p.vendor_id))))"
+    },
+    {
+      "oid": 18707, "name": "ls vendor images update own product", "relation": "ls_product_images", "command": "w", "permissive": true,
+      "roles": ["authenticated"],
+      "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND ls_is_vendor_member(p.vendor_id))))",
+      "check": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND ls_is_vendor_member(p.vendor_id))))"
+    },
+    {
+      "oid": 35064, "name": "ls_guest_visible", "relation": "ls_product_images", "command": "r", "permissive": true,
+      "roles": ["anon"], "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND (p.status = 'active'::ls_product_status))))", "check": null
+    },
+    {
+      "oid": 34986, "name": "admin all ls_products", "relation": "ls_products", "command": "*", "permissive": true,
+      "roles": ["authenticated"], "using": "ls_is_admin()", "check": "ls_is_admin()"
+    },
+    {
+      "oid": 34951, "name": "ls products public read", "relation": "ls_products", "command": "r", "permissive": true,
+      "roles": ["authenticated"], "using": "(status = 'active'::ls_product_status)", "check": null
+    },
+    {
+      "oid": 18703, "name": "ls vendor products insert draft", "relation": "ls_products", "command": "a", "permissive": true,
+      "roles": ["authenticated"], "using": null,
+      "check": "((status = 'draft'::ls_product_status) AND (vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id))"
+    },
+    {
+      "oid": 18704, "name": "ls vendor products update draft", "relation": "ls_products", "command": "w", "permissive": true,
+      "roles": ["authenticated"],
+      "using": "((vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id) AND (status = 'draft'::ls_product_status))",
+      "check": "((vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id) AND (status = 'draft'::ls_product_status))"
+    },
+    {
+      "oid": 34070, "name": "ls_atomic_product", "relation": "ls_products", "command": "a", "permissive": false,
+      "roles": ["authenticated"], "using": null, "check": "false"
+    },
+    {
+      "oid": 35062, "name": "ls_guest_visible", "relation": "ls_products", "command": "r", "permissive": true,
+      "roles": ["anon"],
+      "using": "((status = 'active'::ls_product_status) AND (EXISTS ( SELECT 1\n   FROM ls_vendors v\n  WHERE ((v.id = ls_products.vendor_id) AND (v.status = 'active'::ls_vendor_status) AND v.verified))))",
+      "check": null
+    },
+    {
+      "oid": 35063, "name": "ls_visible", "relation": "ls_products", "command": "r", "permissive": false,
+      "roles": ["authenticated"],
+      "using": "(ls_is_admin() OR ls_is_vendor_member(vendor_id) OR ((status = 'active'::ls_product_status) AND (EXISTS ( SELECT 1\n   FROM ls_vendors v\n  WHERE ((v.id = ls_products.vendor_id) AND (v.status = 'active'::ls_vendor_status) AND v.verified)))))",
+      "check": null
+    }
+  ]
+}

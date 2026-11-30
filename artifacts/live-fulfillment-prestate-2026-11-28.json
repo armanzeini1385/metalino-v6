@@ -1,0 +1,915 @@
+{
+  "scope": {
+    "candidate_migration": "supabase/migrations/20261128123840_fulfillment_live_remediation.sql",
+    "business_rows_deleted": false,
+    "restored_function_names": [
+      "ls_update_order_status",
+      "ls_dispatch_019",
+      "ls_operations_transition_037",
+      "ls_operations_dispatch_037",
+      "ls_customer_confirm_delivery_037"
+    ],
+    "candidate_created_function_names": [
+      "ls_update_order_status_internal_038",
+      "ls_dispatch_internal_038"
+    ],
+    "table_policies_acls_triggers_restored": false
+  },
+  "capture": {
+    "mode": "read_only",
+    "sql_shape": "single SELECT with JSONB aggregates",
+    "transport": "connected Supabase MCP execute_sql",
+    "scope_notes": [
+      "Only the five existing wrapper definitions/ACLs and two candidate-created internal-function identities are in rollback scope.",
+      "Table policies, table ACLs, and triggers are not restored because the candidate changes none of them.",
+      "PL/pgSQL source references are captured separately because pg_depend does not track function calls inside PL/pgSQL bodies.",
+      "Helper functions are captured as dependency evidence only and are never restored or dropped.",
+      "Null ACL catalogs are expanded using PostgreSQL default function ACLs; raw-null flags are retained.",
+      "Row counts are exact within this single SQL statement snapshot."
+    ],
+    "schema_scope": "public",
+    "database_role": "postgres",
+    "aggregation_reason": "avoid Supabase 100-row export cap",
+    "statement_snapshot": true,
+    "credentials_captured": false,
+    "table_row_data_captured": false
+  },
+  "project_id": "rdbutldpcxrdjhderowv",
+  "captured_at": "2026-11-28T12:47:32.341262+00:00",
+  "database_name": "postgres",
+  "query_results": {
+    "functions": [
+      {
+        "oid": "35214",
+        "name": "ls_customer_confirm_delivery_037",
+        "owner": "postgres",
+        "result": "jsonb",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "language": "plpgsql",
+        "arguments": "p_order_id uuid, p_note text, p_document_id uuid DEFAULT NULL::uuid",
+        "signature": "public.ls_customer_confirm_delivery_037(uuid,text,uuid)",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_customer_confirm_delivery_037(p_order_id uuid, p_note text, p_document_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  v_order public.ls_orders%rowtype;\r\n  v_existing public.ls_delivery_confirmations_037%rowtype;\r\n  v_note text := btrim(coalesce(p_note, ''));\r\nbegin\r\n  if auth.uid() is null then raise exception 'ورود به حساب کاربری الزامی است'; end if;\r\n  if length(v_note) not between 5 and 2000 or v_note !~ '[A-Za-zآأإؤئابتثجحخدذرزسشصضطظعغفقكلمنهويىةپچژگکگیء]' then\r\n    raise exception 'یادداشت تحویل باید بین ۵ تا ۲۰۰۰ نویسه و دارای متن معتبر باشد';\r\n  end if;\r\n  if v_note ~* '^(test|testing|sample|example|تست|آزمایشی|نمونه)([[:space:].!_-]*)$' then\r\n    raise exception 'یادداشت تحویل باید شرح واقعی دریافت محموله باشد';\r\n  end if;\r\n  if not exists (\r\n    select 1 from public.ls_profiles\r\n    where id = auth.uid() and role::text = 'customer'\r\n  ) then raise exception 'فقط حساب خریدار می‌تواند تحویل سفارش را تأیید کند'; end if;\r\n\r\n  select * into v_order from public.ls_orders where id = p_order_id for update;\r\n  if not found or v_order.customer_id <> auth.uid() then\r\n    raise exception 'این سفارش متعلق به حساب شما نیست';\r\n  end if;\r\n  select * into v_existing\r\n  from public.ls_delivery_confirmations_037 where order_id = p_order_id for update;\r\n  if found then\r\n    if v_existing.note <> v_note or v_existing.document_id is distinct from p_document_id then\r\n      raise exception 'این سفارش قبلاً با یادداشت یا مدرک متفاوت تأیید شده است';\r\n    end if;\r\n    return jsonb_build_object(\r\n      'order_id', v_existing.order_id,\r\n      'confirmation_id', v_existing.order_id,\r\n      'status', 'delivered',\r\n      'already_confirmed', true,\r\n      'confirmed_at', v_existing.confirmed_at\r\n    );\r\n  end if;\r\n  if v_order.status <> 'shipped' then\r\n    raise exception 'تأیید تحویل فقط برای سفارش ارسال‌شده مجاز است';\r\n  end if;\r\n  if p_document_id is not null then\r\n    perform 1 from public.ls_documents d\r\n    where d.id = p_document_id\r\n      and d.owner_id = auth.uid()\r\n      and d.order_id = p_order_id\r\n      and d.status <> 'rejected'\r\n    for share;\r\n    if not found then\r\n      raise exception 'مدرک انتخاب‌شده متعلق به شما و همین سفارش نیست';\r\n    end if;\r\n  end if;\r\n\r\n  perform set_config(\r\n    'sazeyar.order_transition_037',\r\n    jsonb_build_object(\r\n      'actor', auth.uid(),\r\n      'order_id', p_order_id,\r\n      'status', 'delivered',\r\n      'scope', 'customer_delivery_037'\r\n    )::text,\r\n    true\r\n  );\r\n  begin\r\n    perform public.ls_update_order_status(p_order_id, 'delivered', v_note);\r\n  exception when others then\r\n    perform set_config('sazeyar.order_transition_037', '', true);\r\n    raise;\r\n  end;\r\n  perform set_config('sazeyar.order_transition_037', '', true);\r\n  insert into public.ls_delivery_confirmations_037(\r\n    order_id, confirmed_by, note, document_id\r\n  ) values (\r\n    p_order_id, auth.uid(), v_note, p_document_id\r\n  );\r\n  return jsonb_build_object(\r\n    'order_id', p_order_id,\r\n    'confirmation_id', p_order_id,\r\n    'status', 'delivered',\r\n    'already_confirmed', false,\r\n    'confirmed_at', clock_timestamp()\r\n  );\r\nend\r\n$function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": [
+          "off"
+        ],
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "identity_args": "p_order_id uuid, p_note text, p_document_id uuid",
+        "definition_md5": "7fd04dea98e44376b8d39fe509b65579",
+        "security_definer": true,
+        "candidate_created": false,
+        "expected_identity_args": "p_order_id uuid, p_note text, p_document_id uuid"
+      },
+      {
+        "oid": "34138",
+        "name": "ls_dispatch_019",
+        "owner": "postgres",
+        "result": "void",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "language": "plpgsql",
+        "arguments": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text",
+        "signature": "public.ls_dispatch_019(uuid,text,text,text,text,text,numeric,text,text)",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_dispatch_019(p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  o public.ls_orders%rowtype;\r\nbegin\r\n  select * into o from public.ls_orders where id = p_order for update;\r\n  if auth.uid() is null or not found\r\n    or not (\r\n      coalesce(public.ls_is_admin(), false)\r\n      or (\r\n        coalesce(public.ls_is_vendor_member(o.vendor_id), false)\r\n        and exists (\r\n          select 1 from public.ls_profiles\r\n          where id = auth.uid() and role::text in ('vendor_owner','vendor_staff')\r\n        )\r\n      )\r\n      or public.ls_order_transition_context_037(p_order, 'shipped'::public.ls_order_status)\r\n    ) then raise exception 'Dispatch not permitted'; end if;\r\n  if o.status <> 'loading' or exists (\r\n    select 1 from public.ls_shipments where order_id = o.id\r\n  ) then raise exception 'Already dispatched or not ready'; end if;\r\n  if nullif(btrim(o.delivery_city), '') is not null\r\n    and btrim(o.delivery_city) <> btrim(p_city) then\r\n    raise exception 'Order destination differs';\r\n  end if;\r\n  insert into public.ls_shipments(\r\n    order_id, status, eta, managed_019, destination_city, destination_address,\r\n    recipient, contact, method, freight, freight_currency, carrier, tracking_code\r\n  ) values (\r\n    o.id, 'shipped', o.eta, true, btrim(p_city), btrim(p_address), btrim(p_recipient),\r\n    btrim(p_contact), btrim(p_method), p_cost, o.currency,\r\n    nullif(btrim(p_carrier), ''), nullif(btrim(p_tracking), '')\r\n  );\r\n  perform public.ls_update_order_status(o.id, 'shipped', null);\r\nend\r\n$function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": [
+          "off"
+        ],
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text",
+        "definition_md5": "2b550cf56c3fcdec4438709682e4ec55",
+        "security_definer": true,
+        "candidate_created": false,
+        "expected_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "oid": null,
+        "name": "ls_dispatch_internal_038",
+        "owner": null,
+        "result": null,
+        "schema": "public",
+        "present": false,
+        "raw_acl": null,
+        "language": null,
+        "arguments": null,
+        "signature": "public.ls_dispatch_internal_038(uuid,text,text,text,text,text,numeric,text,text)",
+        "definition": null,
+        "acl_is_null": true,
+        "search_path": null,
+        "expanded_acl": [],
+        "row_security": null,
+        "configuration": null,
+        "identity_args": null,
+        "definition_md5": null,
+        "security_definer": null,
+        "candidate_created": true,
+        "expected_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "oid": "35210",
+        "name": "ls_operations_dispatch_037",
+        "owner": "postgres",
+        "result": "void",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "language": "plpgsql",
+        "arguments": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text",
+        "signature": "public.ls_operations_dispatch_037(uuid,text,text,text,text,text,numeric,text,text)",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_operations_dispatch_037(p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  v_order public.ls_orders%rowtype;\r\n  v_role text;\r\nbegin\r\n  if auth.uid() is null then raise exception 'ورود به حساب کاربری الزامی است'; end if;\r\n  select role::text into v_role from public.ls_profiles where id = auth.uid();\r\n  if v_role is null or v_role not in ('operations','admin') then\r\n    raise exception 'ثبت ارسال فقط برای عملیات یا مدیر مجاز است';\r\n  end if;\r\n  select * into v_order from public.ls_orders where id = p_order for update;\r\n  if not found then raise exception 'سفارش پیدا نشد'; end if;\r\n  if v_order.status <> 'loading' then raise exception 'Already dispatched or not ready'; end if;\r\n\r\n  perform set_config(\r\n    'sazeyar.order_transition_037',\r\n    jsonb_build_object(\r\n      'actor', auth.uid(),\r\n      'order_id', p_order,\r\n      'status', 'shipped',\r\n      'scope', 'dispatch_037'\r\n    )::text,\r\n    true\r\n  );\r\n  begin\r\n    perform public.ls_dispatch_019(\r\n      p_order, p_city, p_address, p_recipient, p_contact, p_method, p_cost,\r\n      p_carrier, p_tracking\r\n    );\r\n  exception when others then\r\n    perform set_config('sazeyar.order_transition_037', '', true);\r\n    raise;\r\n  end;\r\n  perform set_config('sazeyar.order_transition_037', '', true);\r\nend\r\n$function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": [
+          "off"
+        ],
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text",
+        "definition_md5": "3fcbf3479b96b7084edd450035c2455e",
+        "security_definer": true,
+        "candidate_created": false,
+        "expected_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "oid": "35209",
+        "name": "ls_operations_transition_037",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "language": "plpgsql",
+        "arguments": "p_order_id uuid, p_status ls_order_status, p_note text DEFAULT NULL::text",
+        "signature": "public.ls_operations_transition_037(uuid,public.ls_order_status,text)",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_operations_transition_037(p_order_id uuid, p_status ls_order_status, p_note text DEFAULT NULL::text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  v_order public.ls_orders%rowtype;\r\n  v_role text;\r\n  v_scope text;\r\n  v_allowed boolean := false;\r\nbegin\r\n  if auth.uid() is null then raise exception 'ورود به حساب کاربری الزامی است'; end if;\r\n  select role::text into v_role from public.ls_profiles where id = auth.uid();\r\n  if v_role is null or v_role not in ('operations','qc') then\r\n    raise exception 'این تغییر وضعیت فقط برای عملیات یا کنترل کیفیت مجاز است';\r\n  end if;\r\n  if coalesce(length(p_note), 0) > 1000 then\r\n    raise exception 'یادداشت تغییر وضعیت نمی‌تواند بیش از ۱۰۰۰ نویسه باشد';\r\n  end if;\r\n  select * into v_order from public.ls_orders where id = p_order_id for update;\r\n  if not found then raise exception 'سفارش پیدا نشد'; end if;\r\n\r\n  if v_role = 'operations' then\r\n    v_scope := 'operations_transition_037';\r\n    v_allowed := (v_order.status = 'pending' and p_status = 'confirmed')\r\n      or (v_order.status = 'confirmed' and p_status = 'confirmed');\r\n  else\r\n    v_scope := 'qc_transition_037';\r\n    v_allowed := (v_order.status = 'confirmed' and p_status = 'quality_check')\r\n      or (v_order.status = 'quality_check' and p_status = 'quality_check')\r\n      or (v_order.status = 'quality_check' and p_status = 'loading')\r\n      or (v_order.status = 'loading' and p_status = 'loading');\r\n  end if;\r\n  if not v_allowed then raise exception 'تغییر وضعیت انتخاب‌شده برای این نقش مجاز نیست'; end if;\r\n  if v_order.status = p_status then return true; end if;\r\n\r\n  perform set_config(\r\n    'sazeyar.order_transition_037',\r\n    jsonb_build_object(\r\n      'actor', auth.uid(),\r\n      'order_id', p_order_id,\r\n      'status', p_status::text,\r\n      'scope', v_scope\r\n    )::text,\r\n    true\r\n  );\r\n  begin\r\n    perform public.ls_update_order_status(p_order_id, p_status, p_note);\r\n  exception when others then\r\n    perform set_config('sazeyar.order_transition_037', '', true);\r\n    raise;\r\n  end;\r\n  perform set_config('sazeyar.order_transition_037', '', true);\r\n  return true;\r\nend\r\n$function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": [
+          "off"
+        ],
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "identity_args": "p_order_id uuid, p_status ls_order_status, p_note text",
+        "definition_md5": "b39ff8a0ee6113fb8444cc2745d4d9f8",
+        "security_definer": true,
+        "candidate_created": false,
+        "expected_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      },
+      {
+        "oid": "18810",
+        "name": "ls_update_order_status",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "language": "plpgsql",
+        "arguments": "p_order_id uuid, p_status ls_order_status, p_note text DEFAULT NULL::text",
+        "signature": "public.ls_update_order_status(uuid,public.ls_order_status,text)",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_update_order_status(p_order_id uuid, p_status ls_order_status, p_note text DEFAULT NULL::text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  v_order public.ls_orders%rowtype;\r\nbegin\r\n  if auth.uid() is null then raise exception 'ورود به حساب کاربری الزامی است'; end if;\r\n  if p_status = 'delivered'::public.ls_order_status then\r\n    raise exception 'تحویل نهایی فقط با تأیید خریدار ثبت می‌شود';\r\n  end if;\r\n  select * into v_order from public.ls_orders where id = p_order_id for update;\r\n  if not found then raise exception 'سفارش پیدا نشد'; end if;\r\n  if not coalesce(public.ls_is_admin(), false)\r\n    and not (\r\n      coalesce(public.ls_is_vendor_member(v_order.vendor_id), false)\r\n      and exists (\r\n        select 1 from public.ls_profiles\r\n        where id = auth.uid() and role::text in ('vendor_staff','vendor_owner')\r\n      )\r\n    ) then\r\n    raise exception 'شما مجاز به تغییر وضعیت این سفارش نیستید';\r\n  end if;\r\n  return public.ls_update_order_status_internal_038(p_order_id, p_status, p_note);\r\nend;\r\n$function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "row_security": [
+          "off"
+        ],
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "identity_args": "p_order_id uuid, p_status ls_order_status, p_note text",
+        "definition_md5": "64369432684b0e7ce8aa828e37c60755",
+        "security_definer": true,
+        "candidate_created": false,
+        "expected_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      },
+      {
+        "oid": null,
+        "name": "ls_update_order_status_internal_038",
+        "owner": null,
+        "result": null,
+        "schema": "public",
+        "present": false,
+        "raw_acl": null,
+        "language": null,
+        "arguments": null,
+        "signature": "public.ls_update_order_status_internal_038(uuid,public.ls_order_status,text)",
+        "definition": null,
+        "acl_is_null": true,
+        "search_path": null,
+        "expanded_acl": [],
+        "row_security": null,
+        "configuration": null,
+        "identity_args": null,
+        "definition_md5": null,
+        "security_definer": null,
+        "candidate_created": true,
+        "expected_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      }
+    ],
+    "row_counts": {
+      "ls_orders": 0,
+      "ls_refunds": 0,
+      "ls_payments": 0,
+      "ls_profiles": 6,
+      "ls_documents": 1,
+      "ls_inventory": 1,
+      "ls_shipments": 0,
+      "ls_order_holds": 0,
+      "ls_order_status_history": 0,
+      "ls_reservation_issues_017": 0,
+      "ls_delivery_confirmations_037": 0
+    },
+    "dependencies": [
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_customer_confirm_delivery_037(pg_catalog.uuid,pg_catalog.text,pg_catalog.uuid)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "plpgsql",
+          "type": "language",
+          "schema": null,
+          "identity": "plpgsql"
+        },
+        "scope_function": "ls_customer_confirm_delivery_037",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_language"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_customer_confirm_delivery_037(pg_catalog.uuid,pg_catalog.text,pg_catalog.uuid)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "public",
+          "type": "schema",
+          "schema": null,
+          "identity": "public"
+        },
+        "scope_function": "ls_customer_confirm_delivery_037",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_namespace"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_dispatch_019(pg_catalog.uuid,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,numeric,pg_catalog.text,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "plpgsql",
+          "type": "language",
+          "schema": null,
+          "identity": "plpgsql"
+        },
+        "scope_function": "ls_dispatch_019",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_language"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_dispatch_019(pg_catalog.uuid,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,numeric,pg_catalog.text,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "public",
+          "type": "schema",
+          "schema": null,
+          "identity": "public"
+        },
+        "scope_function": "ls_dispatch_019",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_namespace"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_operations_dispatch_037(pg_catalog.uuid,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,numeric,pg_catalog.text,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "public",
+          "type": "schema",
+          "schema": null,
+          "identity": "public"
+        },
+        "scope_function": "ls_operations_dispatch_037",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_namespace"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_operations_dispatch_037(pg_catalog.uuid,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,pg_catalog.text,numeric,pg_catalog.text,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "plpgsql",
+          "type": "language",
+          "schema": null,
+          "identity": "plpgsql"
+        },
+        "scope_function": "ls_operations_dispatch_037",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_language"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_operations_transition_037(pg_catalog.uuid,public.ls_order_status,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "plpgsql",
+          "type": "language",
+          "schema": null,
+          "identity": "plpgsql"
+        },
+        "scope_function": "ls_operations_transition_037",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_language"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_operations_transition_037(pg_catalog.uuid,public.ls_order_status,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "ls_order_status",
+          "type": "type",
+          "schema": "public",
+          "identity": "public.ls_order_status"
+        },
+        "scope_function": "ls_operations_transition_037",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_type"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_operations_transition_037(pg_catalog.uuid,public.ls_order_status,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "public",
+          "type": "schema",
+          "schema": null,
+          "identity": "public"
+        },
+        "scope_function": "ls_operations_transition_037",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_namespace"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_update_order_status(pg_catalog.uuid,public.ls_order_status,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "ls_order_status",
+          "type": "type",
+          "schema": "public",
+          "identity": "public.ls_order_status"
+        },
+        "scope_function": "ls_update_order_status",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_type"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_update_order_status(pg_catalog.uuid,public.ls_order_status,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "public",
+          "type": "schema",
+          "schema": null,
+          "identity": "public"
+        },
+        "scope_function": "ls_update_order_status",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_namespace"
+      },
+      {
+        "deptype": "n",
+        "dependent": {
+          "name": null,
+          "type": "function",
+          "schema": "public",
+          "identity": "public.ls_update_order_status(pg_catalog.uuid,public.ls_order_status,pg_catalog.text)"
+        },
+        "direction": "outgoing",
+        "referenced": {
+          "name": "plpgsql",
+          "type": "language",
+          "schema": null,
+          "identity": "plpgsql"
+        },
+        "scope_function": "ls_update_order_status",
+        "dependent_class": "pg_proc",
+        "referenced_class": "pg_language"
+      }
+    ],
+    "relation_kinds": [
+      {
+        "oid": "35153",
+        "relation_kind": "r",
+        "relation_name": "ls_delivery_confirmations_037"
+      },
+      {
+        "oid": "34807",
+        "relation_kind": "r",
+        "relation_name": "ls_documents"
+      },
+      {
+        "oid": "18130",
+        "relation_kind": "r",
+        "relation_name": "ls_inventory"
+      },
+      {
+        "oid": "34043",
+        "relation_kind": "r",
+        "relation_name": "ls_order_holds"
+      },
+      {
+        "oid": "18306",
+        "relation_kind": "r",
+        "relation_name": "ls_order_status_history"
+      },
+      {
+        "oid": "18259",
+        "relation_kind": "r",
+        "relation_name": "ls_orders"
+      },
+      {
+        "oid": "34252",
+        "relation_kind": "r",
+        "relation_name": "ls_payments"
+      },
+      {
+        "oid": "18019",
+        "relation_kind": "r",
+        "relation_name": "ls_profiles"
+      },
+      {
+        "oid": "34291",
+        "relation_kind": "r",
+        "relation_name": "ls_refunds"
+      },
+      {
+        "oid": "34109",
+        "relation_kind": "v",
+        "relation_name": "ls_reservation_issues_017"
+      },
+      {
+        "oid": "18325",
+        "relation_kind": "r",
+        "relation_name": "ls_shipments"
+      }
+    ],
+    "source_references": [
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_customer_confirm_delivery_037",
+        "dependent_schema": "public",
+        "referenced_function": "auth.uid",
+        "dependent_identity_args": "p_order_id uuid, p_note text, p_document_id uuid"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_dispatch_019",
+        "dependent_schema": "public",
+        "referenced_function": "auth.uid",
+        "dependent_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_operations_dispatch_037",
+        "dependent_schema": "public",
+        "referenced_function": "auth.uid",
+        "dependent_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_operations_transition_037",
+        "dependent_schema": "public",
+        "referenced_function": "auth.uid",
+        "dependent_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_update_order_status",
+        "dependent_schema": "public",
+        "referenced_function": "auth.uid",
+        "dependent_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_operations_dispatch_037",
+        "dependent_schema": "public",
+        "referenced_function": "ls_dispatch_019",
+        "dependent_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_dispatch_019",
+        "dependent_schema": "public",
+        "referenced_function": "ls_is_admin",
+        "dependent_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_update_order_status",
+        "dependent_schema": "public",
+        "referenced_function": "ls_is_admin",
+        "dependent_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_dispatch_019",
+        "dependent_schema": "public",
+        "referenced_function": "ls_is_vendor_member",
+        "dependent_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_update_order_status",
+        "dependent_schema": "public",
+        "referenced_function": "ls_is_vendor_member",
+        "dependent_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_dispatch_019",
+        "dependent_schema": "public",
+        "referenced_function": "ls_order_transition_context_037",
+        "dependent_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_customer_confirm_delivery_037",
+        "dependent_schema": "public",
+        "referenced_function": "ls_update_order_status",
+        "dependent_identity_args": "p_order_id uuid, p_note text, p_document_id uuid"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_dispatch_019",
+        "dependent_schema": "public",
+        "referenced_function": "ls_update_order_status",
+        "dependent_identity_args": "p_order uuid, p_city text, p_address text, p_recipient text, p_contact text, p_method text, p_cost numeric, p_carrier text, p_tracking text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_operations_transition_037",
+        "dependent_schema": "public",
+        "referenced_function": "ls_update_order_status",
+        "dependent_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      },
+      {
+        "match_kind": "function_source_text",
+        "dependent_name": "ls_update_order_status",
+        "dependent_schema": "public",
+        "referenced_function": "ls_update_order_status_internal_038",
+        "dependent_identity_args": "p_order_id uuid, p_status ls_order_status, p_note text"
+      }
+    ],
+    "dependency_helpers": [
+      {
+        "oid": "16538",
+        "name": "auth.uid",
+        "owner": "supabase_auth_admin",
+        "result": "uuid",
+        "schema": "auth",
+        "present": true,
+        "raw_acl": "{=X/supabase_auth_admin,supabase_auth_admin=X/supabase_auth_admin,dashboard_user=X/supabase_auth_admin}",
+        "language": "sql",
+        "signature": "auth.uid()",
+        "definition": "CREATE OR REPLACE FUNCTION auth.uid()\n RETURNS uuid\n LANGUAGE sql\n STABLE\nAS $function$\n  select \n  coalesce(\n    nullif(current_setting('request.jwt.claim.sub', true), ''),\n    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')\n  )::uuid\n$function$\n",
+        "acl_is_null": false,
+        "search_path": null,
+        "expanded_acl": [
+          {
+            "grantee": "PUBLIC",
+            "grantor": "supabase_auth_admin",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "supabase_auth_admin",
+            "grantor": "supabase_auth_admin",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "dashboard_user",
+            "grantor": "supabase_auth_admin",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "configuration": null,
+        "identity_args": "",
+        "definition_md5": "ea3b41bf29e2ad573067939329aa088e",
+        "security_definer": false,
+        "rollback_treatment": "dependency_only_not_restored"
+      },
+      {
+        "oid": "18537",
+        "name": "ls_is_admin",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "language": "sql",
+        "signature": "public.ls_is_admin()",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select exists(select 1 from ls_profiles where id=auth.uid() and role='admin');\r\n$function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "public"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "configuration": [
+          "search_path=public"
+        ],
+        "identity_args": "",
+        "definition_md5": "12f85d2017f714b9e8ea99d0719a599c",
+        "security_definer": true,
+        "rollback_treatment": "dependency_only_not_restored"
+      },
+      {
+        "oid": "18538",
+        "name": "ls_is_vendor_member",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+        "language": "sql",
+        "signature": "public.ls_is_vendor_member(uuid)",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_is_vendor_member(target_vendor uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\nAS $function$ select exists(select 1 from public.ls_vendor_users m join public.ls_profiles p on p.id=m.user_id join public.ls_vendors v on v.id=m.vendor_id where m.user_id=auth.uid() and m.vendor_id=target_vendor and p.role in ('vendor_owner','vendor_staff') and v.status='active' and v.verified); $function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "authenticated",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "configuration": [
+          "search_path=pg_catalog, pg_temp"
+        ],
+        "identity_args": "target_vendor uuid",
+        "definition_md5": "b432996bad4799fad968002e2cda7c61",
+        "security_definer": true,
+        "rollback_treatment": "dependency_only_not_restored"
+      },
+      {
+        "oid": "35208",
+        "name": "ls_order_transition_context_037",
+        "owner": "postgres",
+        "result": "boolean",
+        "schema": "public",
+        "present": true,
+        "raw_acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "language": "plpgsql",
+        "signature": "public.ls_order_transition_context_037(uuid,public.ls_order_status)",
+        "definition": "CREATE OR REPLACE FUNCTION public.ls_order_transition_context_037(p_order uuid, p_status ls_order_status)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'pg_temp'\n SET row_security TO 'off'\nAS $function$\r\ndeclare\r\n  v_context jsonb;\r\n  v_role text;\r\nbegin\r\n  if auth.uid() is null then return false; end if;\r\n  v_context := nullif(current_setting('sazeyar.order_transition_037', true), '')::jsonb;\r\n  if v_context is null then return false; end if;\r\n  select role::text into v_role from public.ls_profiles where id = auth.uid();\r\n  return coalesce(v_context->>'actor' = auth.uid()::text, false)\r\n    and coalesce(v_context->>'order_id' = p_order::text, false)\r\n    and coalesce(v_context->>'status' = p_status::text, false)\r\n    and coalesce(case v_context->>'scope'\r\n      when 'customer_delivery_037' then v_role = 'customer'\r\n      when 'operations_transition_037' then v_role = 'operations'\r\n      when 'qc_transition_037' then v_role = 'qc'\r\n      when 'dispatch_037' then v_role in ('operations','admin')\r\n      else false\r\n    end, false);\r\nend\r\n$function$\n",
+        "acl_is_null": false,
+        "search_path": [
+          "pg_catalog, pg_temp"
+        ],
+        "expanded_acl": [
+          {
+            "grantee": "postgres",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          },
+          {
+            "grantee": "service_role",
+            "grantor": "postgres",
+            "is_grantable": false,
+            "privilege_type": "EXECUTE"
+          }
+        ],
+        "configuration": [
+          "search_path=pg_catalog, pg_temp",
+          "row_security=off"
+        ],
+        "identity_args": "p_order uuid, p_status ls_order_status",
+        "definition_md5": "1d86e1508c7babea3c45416de83d1820",
+        "security_definer": true,
+        "rollback_treatment": "dependency_only_not_restored"
+      }
+    ]
+  },
+  "database_version": "PostgreSQL 17.11 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+  "query_limitations": [
+    "Catalog OIDs are point-in-time identifiers and may change if objects are recreated.",
+    "PL/pgSQL function calls in bodies are not pg_depend edges; source_references supplements catalog dependencies.",
+    "No table row data or credentials were captured.",
+    "The two candidate-created internal functions are expected to be absent; their signatures are recorded for rollback-only guarded drops.",
+    "Dependency helper definitions/ACLs are evidence only; the candidate does not change them."
+  ]
+}

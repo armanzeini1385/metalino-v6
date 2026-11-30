@@ -1,0 +1,661 @@
+{
+  "ls_quote_offer_items": {
+    "rls_enabled": true,
+    "rls_forced": false,
+    "column_count": 8,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 1,
+        "has_default": true
+      },
+      {
+        "name": "offer_id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 2,
+        "has_default": false
+      },
+      {
+        "name": "quote_item_id",
+        "type": "uuid",
+        "not_null": false,
+        "position": 3,
+        "has_default": false
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "not_null": false,
+        "position": 4,
+        "has_default": false
+      },
+      {
+        "name": "quantity",
+        "type": "numeric(14,3)",
+        "not_null": true,
+        "position": 5,
+        "has_default": false
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "not_null": false,
+        "position": 6,
+        "has_default": false
+      },
+      {
+        "name": "unit_price",
+        "type": "numeric(20,2)",
+        "not_null": true,
+        "position": 7,
+        "has_default": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "position": 8,
+        "has_default": true
+      }
+    ],
+    "constraint_count": 6,
+    "constraints": [
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_offer_items_offer_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (offer_id) REFERENCES ls_quote_offers(id) ON DELETE CASCADE",
+        "referenced_table": "ls_quote_offers",
+        "referenced_schema": "public"
+      },
+      {
+        "kind": "PRIMARY KEY",
+        "name": "ls_quote_offer_items_pkey",
+        "validated": true,
+        "definition": "PRIMARY KEY (id)",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_offer_items_product_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (product_id) REFERENCES ls_products(id) ON DELETE SET NULL",
+        "referenced_table": "ls_products",
+        "referenced_schema": "public"
+      },
+      {
+        "kind": "CHECK",
+        "name": "ls_quote_offer_items_quantity_check",
+        "validated": true,
+        "definition": "CHECK ((quantity > (0)::numeric))",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_offer_items_quote_item_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (quote_item_id) REFERENCES ls_quote_items(id) ON DELETE SET NULL",
+        "referenced_table": "ls_quote_items",
+        "referenced_schema": "public"
+      },
+      {
+        "kind": "CHECK",
+        "name": "ls_quote_offer_items_unit_price_check",
+        "validated": true,
+        "definition": "CHECK ((unit_price >= (0)::numeric))",
+        "referenced_table": null,
+        "referenced_schema": null
+      }
+    ],
+    "policy_count": 3,
+    "policies": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_quote_offer_items"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_quote_offers o\n  WHERE ((o.id = ls_quote_offer_items.offer_id) AND ls_is_vendor_member(o.vendor_id) AND (o.status = 'draft'::text) AND ((ls_quote_offer_items.quote_item_id IS NULL) OR (EXISTS ( SELECT 1\n           FROM ls_quote_items qi\n          WHERE ((qi.id = ls_quote_offer_items.quote_item_id) AND (qi.quote_id = o.quote_id) AND ((ls_quote_offer_items.product_id IS NULL) OR (qi.product_id IS NULL) OR (qi.product_id = ls_quote_offer_items.product_id)))))))))",
+        "policy_name": "ls offer items insert own draft offer"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_quote_offers o\n  WHERE ((o.id = ls_quote_offer_items.offer_id) AND (ls_is_admin() OR ls_is_vendor_member(o.vendor_id) OR (EXISTS ( SELECT 1\n           FROM ls_quotes q\n          WHERE ((q.id = o.quote_id) AND (q.customer_id = auth.uid()))))))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls offer items select related"
+      }
+    ],
+    "db_role": "authenticated",
+    "schema_usage": true,
+    "table_privileges": [
+      "DELETE",
+      "INSERT",
+      "SELECT"
+    ],
+    "column_only_privileges": [
+      "quote_item_id:UPDATE",
+      "product_id:UPDATE",
+      "quantity:UPDATE",
+      "unit:UPDATE",
+      "unit_price:UPDATE"
+    ]
+  },
+  "ls_quote_offers": {
+    "rls_enabled": true,
+    "rls_forced": false,
+    "column_count": 11,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 1,
+        "has_default": true
+      },
+      {
+        "name": "quote_id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 2,
+        "has_default": false
+      },
+      {
+        "name": "vendor_id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 3,
+        "has_default": false
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "position": 4,
+        "has_default": true
+      },
+      {
+        "name": "total_amount",
+        "type": "numeric(20,2)",
+        "not_null": false,
+        "position": 5,
+        "has_default": false
+      },
+      {
+        "name": "currency",
+        "type": "text",
+        "not_null": true,
+        "position": 6,
+        "has_default": true
+      },
+      {
+        "name": "delivery_days",
+        "type": "integer",
+        "not_null": false,
+        "position": 7,
+        "has_default": false
+      },
+      {
+        "name": "valid_until",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "position": 8,
+        "has_default": false
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "not_null": false,
+        "position": 9,
+        "has_default": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "position": 10,
+        "has_default": true
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "position": 11,
+        "has_default": true
+      }
+    ],
+    "constraint_count": 7,
+    "constraints": [
+      {
+        "kind": "CHECK",
+        "name": "ls_quote_offers_currency_check",
+        "validated": true,
+        "definition": "CHECK ((currency = ANY (ARRAY['IRR'::text, 'IRT'::text])))",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "CHECK",
+        "name": "ls_quote_offers_delivery_days_check",
+        "validated": true,
+        "definition": "CHECK (((delivery_days IS NULL) OR (delivery_days >= 0)))",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "PRIMARY KEY",
+        "name": "ls_quote_offers_pkey",
+        "validated": true,
+        "definition": "PRIMARY KEY (id)",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_offers_quote_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (quote_id) REFERENCES ls_quotes(id) ON DELETE CASCADE",
+        "referenced_table": "ls_quotes",
+        "referenced_schema": "public"
+      },
+      {
+        "kind": "UNIQUE",
+        "name": "ls_quote_offers_quote_id_vendor_id_key",
+        "validated": true,
+        "definition": "UNIQUE (quote_id, vendor_id)",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "CHECK",
+        "name": "ls_quote_offers_status_check",
+        "validated": true,
+        "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'submitted'::text, 'withdrawn'::text, 'accepted'::text, 'rejected'::text, 'expired'::text])))",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_offers_vendor_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (vendor_id) REFERENCES ls_vendors(id) ON DELETE RESTRICT",
+        "referenced_table": "ls_vendors",
+        "referenced_schema": "public"
+      }
+    ],
+    "policy_count": 4,
+    "policies": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_quote_offers"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(ls_is_vendor_member(vendor_id) AND (status = ANY (ARRAY['draft'::text, 'submitted'::text])) AND (EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_offers.quote_id) AND (q.status = 'submitted'::ls_quote_status) AND ((q.vendor_id = ls_quote_offers.vendor_id) OR (EXISTS ( SELECT 1\n           FROM ls_quote_vendor_assignments a\n          WHERE ((a.quote_id = q.id) AND (a.vendor_id = ls_quote_offers.vendor_id)))))))))",
+        "policy_name": "ls offers insert assigned vendor"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_admin() OR ls_is_vendor_member(vendor_id) OR (EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_offers.quote_id) AND (q.customer_id = auth.uid())))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls offers select related"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_vendor_member(vendor_id) AND (status = 'draft'::text))",
+        "command": "UPDATE",
+        "with_check": "(ls_is_vendor_member(vendor_id) AND (status = ANY (ARRAY['draft'::text, 'submitted'::text])))",
+        "policy_name": "ls offers update own draft"
+      }
+    ],
+    "db_role": "authenticated",
+    "schema_usage": true,
+    "table_privileges": [
+      "DELETE",
+      "INSERT",
+      "SELECT"
+    ],
+    "column_only_privileges": [
+      "status:UPDATE",
+      "total_amount:UPDATE",
+      "currency:UPDATE",
+      "delivery_days:UPDATE",
+      "valid_until:UPDATE",
+      "notes:UPDATE",
+      "updated_at:UPDATE"
+    ]
+  },
+  "ls_quote_vendor_assignments": {
+    "rls_enabled": true,
+    "rls_forced": false,
+    "column_count": 5,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 1,
+        "has_default": true
+      },
+      {
+        "name": "quote_id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 2,
+        "has_default": false
+      },
+      {
+        "name": "vendor_id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 3,
+        "has_default": false
+      },
+      {
+        "name": "assigned_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "position": 4,
+        "has_default": true
+      },
+      {
+        "name": "assigned_by",
+        "type": "uuid",
+        "not_null": false,
+        "position": 5,
+        "has_default": false
+      }
+    ],
+    "constraint_count": 5,
+    "constraints": [
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_vendor_assignments_assigned_by_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (assigned_by) REFERENCES ls_profiles(id)",
+        "referenced_table": "ls_profiles",
+        "referenced_schema": "public"
+      },
+      {
+        "kind": "PRIMARY KEY",
+        "name": "ls_quote_vendor_assignments_pkey",
+        "validated": true,
+        "definition": "PRIMARY KEY (id)",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_vendor_assignments_quote_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (quote_id) REFERENCES ls_quotes(id) ON DELETE CASCADE",
+        "referenced_table": "ls_quotes",
+        "referenced_schema": "public"
+      },
+      {
+        "kind": "UNIQUE",
+        "name": "ls_quote_vendor_assignments_quote_id_vendor_id_key",
+        "validated": true,
+        "definition": "UNIQUE (quote_id, vendor_id)",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_quote_vendor_assignments_vendor_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (vendor_id) REFERENCES ls_vendors(id) ON DELETE CASCADE",
+        "referenced_table": "ls_vendors",
+        "referenced_schema": "public"
+      }
+    ],
+    "policy_count": 2,
+    "policies": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "ls quote assignments admin all"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_admin() OR ls_is_vendor_member(vendor_id) OR (EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_vendor_assignments.quote_id) AND (q.customer_id = auth.uid())))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls quote assignments select related"
+      }
+    ],
+    "db_role": "authenticated",
+    "schema_usage": true,
+    "table_privileges": [
+      "SELECT"
+    ],
+    "column_only_privileges": []
+  },
+  "ls_vendor_applications": {
+    "rls_enabled": true,
+    "rls_forced": false,
+    "column_count": 14,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 1,
+        "has_default": true
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "not_null": true,
+        "position": 2,
+        "has_default": false
+      },
+      {
+        "name": "business_name",
+        "type": "text",
+        "not_null": true,
+        "position": 3,
+        "has_default": false
+      },
+      {
+        "name": "contact_name",
+        "type": "text",
+        "not_null": false,
+        "position": 4,
+        "has_default": false
+      },
+      {
+        "name": "phone",
+        "type": "text",
+        "not_null": false,
+        "position": 5,
+        "has_default": false
+      },
+      {
+        "name": "city",
+        "type": "text",
+        "not_null": false,
+        "position": 6,
+        "has_default": false
+      },
+      {
+        "name": "registration_number",
+        "type": "text",
+        "not_null": false,
+        "position": 7,
+        "has_default": false
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "not_null": false,
+        "position": 8,
+        "has_default": false
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "position": 9,
+        "has_default": true
+      },
+      {
+        "name": "reviewed_by",
+        "type": "uuid",
+        "not_null": false,
+        "position": 10,
+        "has_default": false
+      },
+      {
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "position": 11,
+        "has_default": false
+      },
+      {
+        "name": "review_note",
+        "type": "text",
+        "not_null": false,
+        "position": 12,
+        "has_default": false
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "position": 13,
+        "has_default": true
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "position": 14,
+        "has_default": true
+      }
+    ],
+    "constraint_count": 4,
+    "constraints": [
+      {
+        "kind": "PRIMARY KEY",
+        "name": "ls_vendor_applications_pkey",
+        "validated": true,
+        "definition": "PRIMARY KEY (id)",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_vendor_applications_reviewed_by_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (reviewed_by) REFERENCES ls_profiles(id) ON DELETE SET NULL",
+        "referenced_table": "ls_profiles",
+        "referenced_schema": "public"
+      },
+      {
+        "kind": "CHECK",
+        "name": "ls_vendor_applications_status_check",
+        "validated": true,
+        "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'needs_info'::text])))",
+        "referenced_table": null,
+        "referenced_schema": null
+      },
+      {
+        "kind": "FOREIGN KEY",
+        "name": "ls_vendor_applications_user_id_fkey",
+        "validated": true,
+        "definition": "FOREIGN KEY (user_id) REFERENCES ls_profiles(id) ON DELETE CASCADE",
+        "referenced_table": "ls_profiles",
+        "referenced_schema": "public"
+      }
+    ],
+    "policy_count": 3,
+    "policies": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_vendor_applications"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "((user_id = auth.uid()) AND (status = 'pending'::text) AND (reviewed_by IS NULL) AND (reviewed_at IS NULL))",
+        "policy_name": "ls vendor applications insert own"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls vendor applications read own"
+      }
+    ],
+    "db_role": "authenticated",
+    "schema_usage": true,
+    "table_privileges": [
+      "DELETE",
+      "INSERT",
+      "SELECT",
+      "UPDATE"
+    ],
+    "column_only_privileges": []
+  }
+}

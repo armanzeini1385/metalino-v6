@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" shape-rendering="geometricPrecision"><defs>
+    <linearGradient id="billets-steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbfc"/><stop offset=".16" stop-color="#cbd6db"/>
+      <stop offset=".34" stop-color="#f0f5f6"/><stop offset=".58" stop-color="#96a6ae"/>
+      <stop offset=".78" stop-color="#dce4e7"/><stop offset="1" stop-color="#697b84"/>
+    </linearGradient>
+    <linearGradient id="billets-steel-v" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef4f6"/><stop offset=".22" stop-color="#bdc9cf"/>
+      <stop offset=".52" stop-color="#81929b"/><stop offset=".76" stop-color="#cbd5da"/>
+      <stop offset="1" stop-color="#657781"/>
+    </linearGradient>
+    <linearGradient id="billets-steel-h" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#697b84"/><stop offset=".18" stop-color="#dbe4e7"/>
+      <stop offset=".42" stop-color="#f7fafb"/><stop offset=".67" stop-color="#9eacb3"/>
+      <stop offset="1" stop-color="#5c6e77"/>
+    </linearGradient>
+    <radialGradient id="billets-face" cx=".36" cy=".28" r=".8">
+      <stop offset="0" stop-color="#fbfdfd"/><stop offset=".38" stop-color="#d3dde1"/>
+      <stop offset=".72" stop-color="#9cabb2"/><stop offset="1" stop-color="#687b84"/>
+    </radialGradient>
+    <linearGradient id="billets-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6f818a"/><stop offset=".45" stop-color="#354850"/>
+      <stop offset="1" stop-color="#1d2d34"/>
+    </linearGradient>
+    <linearGradient id="billets-green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4c9a82"/><stop offset=".38" stop-color="#1c6b58"/>
+      <stop offset="1" stop-color="#083c33"/>
+    </linearGradient>
+    <linearGradient id="billets-green-dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#277460"/><stop offset="1" stop-color="#082f29"/>
+    </linearGradient>
+    <linearGradient id="billets-orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd099"/><stop offset=".28" stop-color="#f79a4a"/>
+      <stop offset=".7" stop-color="#e86c24"/><stop offset="1" stop-color="#a83e15"/>
+    </linearGradient>
+    <linearGradient id="billets-silver" x1="0" y1="0" x2="1" y2=".25">
+      <stop offset="0" stop-color="#7f9099"/><stop offset=".12" stop-color="#fbfdfe"/>
+      <stop offset=".27" stop-color="#aab8bf"/><stop offset=".43" stop-color="#ffffff"/>
+      <stop offset=".56" stop-color="#788a93"/><stop offset=".72" stop-color="#eef4f6"/>
+      <stop offset=".88" stop-color="#a9b7be"/><stop offset="1" stop-color="#5f717a"/>
+    </linearGradient>
+    <radialGradient id="billets-hot" cx=".42" cy=".35" r=".72">
+      <stop offset="0" stop-color="#fff7bf"/><stop offset=".3" stop-color="#ffd25c"/>
+      <stop offset=".64" stop-color="#ff8b24"/><stop offset="1" stop-color="#d84712"/>
+    </radialGradient>
+    <radialGradient id="billets-shadow">
+      <stop offset="0" stop-color="#172a2c" stop-opacity=".3"/>
+      <stop offset=".65" stop-color="#172a2c" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#172a2c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="billets-blur" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="billets-glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="billets-brush" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 1H9 M0 5H9" stroke="#ffffff" stroke-opacity=".2" stroke-width=".7"/>
+    </pattern>
+    <pattern id="billets-corrugated" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M2 0V18 M9 0V18" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+      <path d="M6 0V18 M13 0V18" stroke="#1a2d33" stroke-opacity=".12" stroke-width="1"/>
+    </pattern>
+  </defs><ellipse cx="620" cy="574" rx="415" ry="49" fill="url(#billets-shadow)" opacity="0.76"/><polygon points="854,431.26 1078,388 1078,465 854,508.26" fill="url(#billets-steel-v)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="975,344.74 1078,388 1078,465 975,421.74" fill="url(#billets-face)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="751,388 975,344.74 1078,388 854,431.26" fill="url(#billets-steel)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="751" y1="388" x2="975" y2="344.74" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="983,352.74 1070,396 1070,457 983,413.74" fill="#c5d0d5" stroke="#6d7f87" stroke-width="1.2" opacity=".8"/><line x1="985" y1="364.24" x2="1068" y2="407.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="985" y1="373.74" x2="1068" y2="417" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="985" y1="383.24" x2="1068" y2="426.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="985" y1="392.74" x2="1068" y2="436" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="985" y1="402.24" x2="1068" y2="445.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><polygon points="866,441.26 1066,398 1066,406 866,449.26" fill="#52646c" opacity=".35"/><polygon points="607,431.26 831,388 831,465 607,508.26" fill="url(#billets-steel-v)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="728,344.74 831,388 831,465 728,421.74" fill="url(#billets-face)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="504,388 728,344.74 831,388 607,431.26" fill="url(#billets-steel)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="504" y1="388" x2="728" y2="344.74" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="736,352.74 823,396 823,457 736,413.74" fill="#c5d0d5" stroke="#6d7f87" stroke-width="1.2" opacity=".8"/><line x1="738" y1="364.24" x2="821" y2="407.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="738" y1="373.74" x2="821" y2="417" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="738" y1="383.24" x2="821" y2="426.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="738" y1="392.74" x2="821" y2="436" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="738" y1="402.24" x2="821" y2="445.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><polygon points="619,441.26 819,398 819,406 619,449.26" fill="#52646c" opacity=".35"/><polygon points="360,431.26 584,388 584,465 360,508.26" fill="url(#billets-steel-v)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="481,344.74 584,388 584,465 481,421.74" fill="url(#billets-face)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="257,388 481,344.74 584,388 360,431.26" fill="url(#billets-steel)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="257" y1="388" x2="481" y2="344.74" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="489,352.74 576,396 576,457 489,413.74" fill="#c5d0d5" stroke="#6d7f87" stroke-width="1.2" opacity=".8"/><line x1="491" y1="364.24" x2="574" y2="407.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="491" y1="373.74" x2="574" y2="417" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="491" y1="383.24" x2="574" y2="426.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="491" y1="392.74" x2="574" y2="436" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="491" y1="402.24" x2="574" y2="445.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><polygon points="372,441.26 572,398 572,406 372,449.26" fill="#52646c" opacity=".35"/><polygon points="730,354.26 954,311 954,388 730,431.26" fill="url(#billets-steel-v)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="851,267.74 954,311 954,388 851,344.74" fill="url(#billets-face)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="627,311 851,267.74 954,311 730,354.26" fill="url(#billets-steel)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="627" y1="311" x2="851" y2="267.74" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="859,275.74 946,319 946,380 859,336.74" fill="#c5d0d5" stroke="#6d7f87" stroke-width="1.2" opacity=".8"/><line x1="861" y1="287.24" x2="944" y2="330.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="861" y1="296.74" x2="944" y2="340" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="861" y1="306.24" x2="944" y2="349.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="861" y1="315.74" x2="944" y2="359" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="861" y1="325.24" x2="944" y2="368.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><polygon points="742,364.26 942,321 942,329 742,372.26" fill="#52646c" opacity=".35"/><polygon points="483,354.26 707,311 707,388 483,431.26" fill="url(#billets-steel-v)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="604,267.74 707,311 707,388 604,344.74" fill="url(#billets-face)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="380,311 604,267.74 707,311 483,354.26" fill="url(#billets-steel)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="380" y1="311" x2="604" y2="267.74" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="612,275.74 699,319 699,380 612,336.74" fill="#c5d0d5" stroke="#6d7f87" stroke-width="1.2" opacity=".8"/><line x1="614" y1="287.24" x2="697" y2="330.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="614" y1="296.74" x2="697" y2="340" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="614" y1="306.24" x2="697" y2="349.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="614" y1="315.74" x2="697" y2="359" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="614" y1="325.24" x2="697" y2="368.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><polygon points="495,364.26 695,321 695,329 495,372.26" fill="#52646c" opacity=".35"/><polygon points="606,277.26 830,234 830,311 606,354.26" fill="url(#billets-steel-v)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="727,190.74 830,234 830,311 727,267.74" fill="url(#billets-face)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="503,234 727,190.74 830,234 606,277.26" fill="url(#billets-steel)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="503" y1="234" x2="727" y2="190.74" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="735,198.74 822,242 822,303 735,259.74" fill="#c5d0d5" stroke="#6d7f87" stroke-width="1.2" opacity=".8"/><line x1="737" y1="210.24" x2="820" y2="253.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="737" y1="219.74" x2="820" y2="263" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="737" y1="229.24" x2="820" y2="272.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="737" y1="238.74" x2="820" y2="282" stroke="#788b94" stroke-width="0.8" opacity=".38"/><line x1="737" y1="248.24" x2="820" y2="291.5" stroke="#788b94" stroke-width="0.8" opacity=".38"/><polygon points="618,287.26 818,244 818,252 618,295.26" fill="#52646c" opacity=".35"/><path d="M739 277L835 255M739 302L835 280" fill="none" stroke="#edf4f5" stroke-width="1.5" opacity=".5"/></svg>

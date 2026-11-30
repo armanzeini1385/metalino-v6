@@ -1,0 +1,15 @@
+Note: settlement timing enforcement not yet implemented in ls_finance_request_settlement.
+Current function allows settlement requests without checking min_days or min_amount.
+Migration 029 (optional) can add these checks with business logic:
+- Reject if balance < settlement_min_amount
+- Reject if days since last paid settlement < settlement_min_days
+- Or allow admin override parameter
+
+Platform pricing feature requires:
+- New column in ls_products or ls_product_prices: platform_price (nullable)
+- Logic in checkout to calculate platform_share = platform_price - vendor_price
+- New finance event kind 'platform_share' with direction +1 to platform (vendor_id = null or dedicated platform UUID)
+- RPC for admin to set platform prices
+This is a major feature and should be separate migration (030+) with full design review.
+
+For now, 028 adds the settings keys so admin can configure policy even if enforcement is deferred.

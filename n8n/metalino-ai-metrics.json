@@ -1,0 +1,98 @@
+{
+  "name": "Metalino AI — Metrics",
+  "nodes": [
+    {
+      "id": "metalino-ai-metrics-webhook",
+      "name": "Authenticated Metrics Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "metalino-ai-metrics",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "metalino-ai-metrics",
+        "authentication": "genericAuth",
+        "genericAuthType": "httpHeaderAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
+          "name": "Metalino AI acting user bearer token"
+        }
+      }
+    },
+    {
+      "id": "metalino-ai-metrics-validate",
+      "name": "Validate Metrics Window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst query = incoming.query ?? incoming;\nif (!query || typeof query !== 'object' || Array.isArray(query)) throw new Error('Query parameters are invalid');\nfor (const key of Object.keys(query)) if (key !== 'days') throw new Error(`Unsupported query field: ${key}`);\nconst days = query.days == null ? 30 : Number(query.days);\nif (!Number.isInteger(days) || days < 1 || days > 365) throw new Error('days must be an integer from 1 to 365');\nreturn [{ json: { days } }];"
+      }
+    },
+    {
+      "id": "metalino-ai-metrics-request",
+      "name": "Read Authorized AI Metrics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "stopWorkflow",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://YOUR-AI-GATEWAY.example/ai/metrics?days=' + $json.days }}",
+        "authentication": "genericAuth",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": false,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
+          "name": "Metalino AI acting user bearer token"
+        }
+      }
+    },
+    {
+      "id": "metalino-ai-metrics-response",
+      "name": "Return AI Metrics",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [720, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated Metrics Webhook": {
+      "main": [[{ "node": "Validate Metrics Window", "type": "main", "index": 0 }]]
+    },
+    "Validate Metrics Window": {
+      "main": [[{ "node": "Read Authorized AI Metrics", "type": "main", "index": 0 }]]
+    },
+    "Read Authorized AI Metrics": {
+      "main": [[{ "node": "Return AI Metrics", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tehran",
+    "saveExecutionProgress": true
+  },
+  "active": false,
+  "tags": []
+}

@@ -1,0 +1,2 @@
+-- Read-only staging checklist; returns counts only. Not part of installation.
+select count(*) as active_not_ready from public.ls_products p where status='active' and (not exists(select from public.ls_inventory where product_id=p.id) or not exists(select from public.ls_product_prices where product_id=p.id and price>0 and price<'Infinity'::numeric and valid_from<=now() and (valid_to is null or valid_to>now())));

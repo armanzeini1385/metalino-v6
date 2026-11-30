@@ -1,0 +1,108 @@
+.scene-band{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:flex;
+  align-items:flex-end;
+  min-height:clamp(260px,32vw,380px);
+  margin:2rem auto;
+  max-width:76rem;
+  border-radius:clamp(18px,2.4vw,30px);
+  background:var(--color-forest-950);
+  color:var(--color-paper);
+  box-shadow:0 30px 60px -45px rgb(4 30 20 / .9);
+}
+.scene-band--compact{min-height:clamp(210px,22vw,270px)}
+.scene-band-media{
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  background-size:cover;
+  background-position:var(--scene-position,center);
+  transform:scale(1.02);
+}
+.scene-band-media.is-mirror{transform:scaleX(-1) scale(1.02)}
+.scene-band-media.is-top{background-size:100% 200%;background-position:center 0}
+.scene-band-media.is-bottom{background-size:100% 200%;background-position:center 100%}
+.scene-band-media.is-top.is-mirror,.scene-band-media.is-bottom.is-mirror{transform:scaleX(-1)}
+.scene-band-scrim{
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(to left,rgb(4 28 19 / .96) 0%,rgb(4 28 19 / .82) 34%,rgb(4 28 19 / .42) 62%,rgb(4 28 19 / .08) 100%);
+}
+.scene-band-copy{
+  position:relative;
+  max-width:36rem;
+  margin-inline-end:auto;
+  padding:clamp(1.4rem,3.4vw,2.8rem);
+  text-align:right;
+}
+.scene-band-copy .eyebrow{color:var(--amber)}
+.scene-band-copy h2{
+  margin:.55rem 0 0;
+  font-family:var(--font-display,inherit);
+  font-size:clamp(1.35rem,2.6vw,2.1rem);
+  font-weight:900;
+  line-height:1.55;
+  color:#fff;
+}
+.scene-band-copy p{
+  margin:.7rem 0 0;
+  max-width:32rem;
+  color:var(--color-forest-100);
+  font-size:clamp(.82rem,1.05vw,.95rem);
+  line-height:2;
+}
+.scene-band-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
+@media (max-width:640px){
+  .scene-band{min-height:240px;margin:1.4rem .75rem;border-radius:18px}
+  .scene-band-scrim{background:linear-gradient(to top,rgb(4 28 19 / .96) 0%,rgb(4 28 19 / .78) 55%,rgb(4 28 19 / .3) 100%)}
+  .scene-band-copy{padding:1.2rem 1.05rem}
+  .scene-band-actions .btn-light,.scene-band-actions .primary-button,.scene-band-actions .secondary-button{width:100%;justify-content:center}
+}
+
+.sy-seller-scene{
+  background-size:100% 200%;
+  background-position:center 0;
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 55%);
+  mask-image:linear-gradient(to left,transparent,#000 55%);
+  opacity:.5;
+  transform:scaleX(-1);
+}
+
+.catalog-strip{
+  height:clamp(58px,8vw,104px);
+  width:calc(100% - 2rem);
+  max-width:80rem;
+  border-radius:18px;
+  background-size:cover;
+  background-position:center 46%;
+  opacity:.92;
+  -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);
+  mask-image:linear-gradient(to bottom,#000 55%,transparent);
+  margin:0 auto 1.2rem;
+}
+.scene-band--page{margin-top:0}
+:root[data-theme="dark"] .catalog-strip{display:none}
+
+.hero-scene{transform:scaleX(-1);object-position:34% center}
+
+.about-image img{object-fit:cover}
+
+.auth-scene{
+  position:absolute;
+  inset:0;
+  background-size:cover;
+  background-position:center 35%;
+  transform:scaleX(-1);
+  opacity:.34;
+  -webkit-mask-image:linear-gradient(to bottom,#000,transparent 88%);
+  mask-image:linear-gradient(to bottom,#000,transparent 88%);
+}
+
+@media (prefers-reduced-motion:no-preference){
+  .scene-band-media{transition:transform .8s ease}
+  .scene-band:hover .scene-band-media{transform:scale(1.06)}
+  .scene-band:hover .scene-band-media.is-mirror{transform:scaleX(-1) scale(1.06)}
+}

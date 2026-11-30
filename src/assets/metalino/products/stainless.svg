@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" shape-rendering="geometricPrecision"><defs>
+    <linearGradient id="stainless-steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbfc"/><stop offset=".16" stop-color="#cbd6db"/>
+      <stop offset=".34" stop-color="#f0f5f6"/><stop offset=".58" stop-color="#96a6ae"/>
+      <stop offset=".78" stop-color="#dce4e7"/><stop offset="1" stop-color="#697b84"/>
+    </linearGradient>
+    <linearGradient id="stainless-steel-v" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef4f6"/><stop offset=".22" stop-color="#bdc9cf"/>
+      <stop offset=".52" stop-color="#81929b"/><stop offset=".76" stop-color="#cbd5da"/>
+      <stop offset="1" stop-color="#657781"/>
+    </linearGradient>
+    <linearGradient id="stainless-steel-h" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#697b84"/><stop offset=".18" stop-color="#dbe4e7"/>
+      <stop offset=".42" stop-color="#f7fafb"/><stop offset=".67" stop-color="#9eacb3"/>
+      <stop offset="1" stop-color="#5c6e77"/>
+    </linearGradient>
+    <radialGradient id="stainless-face" cx=".36" cy=".28" r=".8">
+      <stop offset="0" stop-color="#fbfdfd"/><stop offset=".38" stop-color="#d3dde1"/>
+      <stop offset=".72" stop-color="#9cabb2"/><stop offset="1" stop-color="#687b84"/>
+    </radialGradient>
+    <linearGradient id="stainless-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6f818a"/><stop offset=".45" stop-color="#354850"/>
+      <stop offset="1" stop-color="#1d2d34"/>
+    </linearGradient>
+    <linearGradient id="stainless-green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4c9a82"/><stop offset=".38" stop-color="#1c6b58"/>
+      <stop offset="1" stop-color="#083c33"/>
+    </linearGradient>
+    <linearGradient id="stainless-green-dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#277460"/><stop offset="1" stop-color="#082f29"/>
+    </linearGradient>
+    <linearGradient id="stainless-orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd099"/><stop offset=".28" stop-color="#f79a4a"/>
+      <stop offset=".7" stop-color="#e86c24"/><stop offset="1" stop-color="#a83e15"/>
+    </linearGradient>
+    <linearGradient id="stainless-silver" x1="0" y1="0" x2="1" y2=".25">
+      <stop offset="0" stop-color="#7f9099"/><stop offset=".12" stop-color="#fbfdfe"/>
+      <stop offset=".27" stop-color="#aab8bf"/><stop offset=".43" stop-color="#ffffff"/>
+      <stop offset=".56" stop-color="#788a93"/><stop offset=".72" stop-color="#eef4f6"/>
+      <stop offset=".88" stop-color="#a9b7be"/><stop offset="1" stop-color="#5f717a"/>
+    </linearGradient>
+    <radialGradient id="stainless-hot" cx=".42" cy=".35" r=".72">
+      <stop offset="0" stop-color="#fff7bf"/><stop offset=".3" stop-color="#ffd25c"/>
+      <stop offset=".64" stop-color="#ff8b24"/><stop offset="1" stop-color="#d84712"/>
+    </radialGradient>
+    <radialGradient id="stainless-shadow">
+      <stop offset="0" stop-color="#172a2c" stop-opacity=".3"/>
+      <stop offset=".65" stop-color="#172a2c" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#172a2c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="stainless-blur" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="stainless-glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="stainless-brush" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 1H9 M0 5H9" stroke="#ffffff" stroke-opacity=".2" stroke-width=".7"/>
+    </pattern>
+    <pattern id="stainless-corrugated" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M2 0V18 M9 0V18" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+      <path d="M6 0V18 M13 0V18" stroke="#1a2d33" stroke-opacity=".12" stroke-width="1"/>
+    </pattern>
+  </defs><ellipse cx="610" cy="565" rx="405" ry="48" fill="url(#stainless-shadow)" opacity="0.7"/><polygon points="479,422.5 951,349 951,360 479,433.5" fill="url(#stainless-steel-h)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="776,275.5 951,349 951,360 776,286.5" fill="url(#stainless-dark)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="304,349 776,275.5 951,349 479,422.5" fill="url(#stainless-silver)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="304" y1="349" x2="776" y2="275.5" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="338,351 397,331 432,341 372,376" fill="#ffffff" opacity=".38"/><polygon points="554,370 596,352 626,362 583,381" fill="#ffffff" opacity=".25"/><polygon points="474,403.5 946,330 946,341 474,414.5" fill="url(#stainless-steel-h)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="771,256.5 946,330 946,341 771,267.5" fill="url(#stainless-dark)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="299,330 771,256.5 946,330 474,403.5" fill="url(#stainless-silver)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="299" y1="330" x2="771" y2="256.5" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="333,332 392,312 427,322 367,357" fill="#ffffff" opacity=".38"/><polygon points="549,351 591,333 621,343 578,362" fill="#ffffff" opacity=".25"/><polygon points="469,384.5 941,311 941,322 469,395.5" fill="url(#stainless-steel-h)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="766,237.5 941,311 941,322 766,248.5" fill="url(#stainless-dark)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="294,311 766,237.5 941,311 469,384.5" fill="url(#stainless-silver)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="294" y1="311" x2="766" y2="237.5" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="328,313 387,293 422,303 362,338" fill="#ffffff" opacity=".38"/><polygon points="544,332 586,314 616,324 573,343" fill="#ffffff" opacity=".25"/><polygon points="464,365.5 936,292 936,303 464,376.5" fill="url(#stainless-steel-h)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="761,218.5 936,292 936,303 761,229.5" fill="url(#stainless-dark)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="289,292 761,218.5 936,292 464,365.5" fill="url(#stainless-silver)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="289" y1="292" x2="761" y2="218.5" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="323,294 382,274 417,284 357,319" fill="#ffffff" opacity=".38"/><polygon points="539,313 581,295 611,305 568,324" fill="#ffffff" opacity=".25"/><polygon points="459,346.5 931,273 931,284 459,357.5" fill="url(#stainless-steel-h)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="756,199.5 931,273 931,284 756,210.5" fill="url(#stainless-dark)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="284,273 756,199.5 931,273 459,346.5" fill="url(#stainless-silver)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="284" y1="273" x2="756" y2="199.5" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="318,275 377,255 412,265 352,300" fill="#ffffff" opacity=".38"/><polygon points="534,294 576,276 606,286 563,305" fill="#ffffff" opacity=".25"/><ellipse cx="300" cy="513" rx="34" ry="19.72" fill="url(#stainless-dark)" transform="rotate(79.22 300 513)"/><polygon points="306.36,546.4 889.36,435.4 876.64,368.6 293.64,479.6" fill="url(#stainless-silver)" stroke="#536771" stroke-width="1.6"/><line x1="303.94" y1="533.71" x2="886.94" y2="422.71" stroke="#ffffff" stroke-width="2.5" opacity=".42"/><line x1="295.04" y1="486.95" x2="878.04" y2="375.95" stroke="#253a42" stroke-width="1.6" opacity=".35"/><path d="M889.36 435.4 A34 19.72 79.22 1 1 876.64 382.63 A34 19.72 79.22 1 1 889.36 435.4Z M888.05 428.52 A27 15.66 79.22 1 1 877.95 386.62 A27 15.66 79.22 1 1 888.05 428.52Z" fill="url(#stainless-silver)" fill-rule="evenodd" stroke="#526771" stroke-width="1.8"/><path d="M875.49 429.9 A26 15.08 79.22 1 1 865.76 389.54 A26 15.08 79.22 1 1 875.49 429.9Z" fill="none" stroke="#31464f" stroke-width="3" opacity=".7"/><path d="M888.24 429.51 A28 16.24 79.22 1 1 877.76 386.05 A28 16.24 79.22 1 1 888.24 429.51Z" fill="none" stroke="#f5fafb" stroke-width="1.3" opacity=".75"/><line x1="335" y1="492" x2="849" y2="389" stroke="#ffffff" stroke-width="5" opacity=".62"/><path d="M884 387A39 39 0 0 1 878 421" fill="none" stroke="#ffffff" stroke-width="2.5" opacity=".75"/></svg>

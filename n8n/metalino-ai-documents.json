@@ -1,0 +1,98 @@
+{
+  "name": "Metalino AI — Documents",
+  "nodes": [
+    {
+      "id": "metalino-ai-documents-webhook",
+      "name": "Authenticated Documents Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "metalino-ai-documents",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "metalino-ai-documents",
+        "authentication": "genericAuth",
+        "genericAuthType": "httpHeaderAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
+          "name": "Metalino AI acting user bearer token"
+        }
+      }
+    },
+    {
+      "id": "metalino-ai-documents-validate",
+      "name": "Validate Document Pagination",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst query = incoming.query ?? incoming;\nif (!query || typeof query !== 'object' || Array.isArray(query)) throw new Error('Query parameters are invalid');\nconst allowed = new Set(['limit', 'offset']);\nfor (const key of Object.keys(query)) if (!allowed.has(key)) throw new Error(`Unsupported query field: ${key}`);\nconst limit = query.limit == null ? 20 : Number(query.limit);\nconst offset = query.offset == null ? 0 : Number(query.offset);\nif (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('limit must be an integer from 1 to 50');\nif (!Number.isInteger(offset) || offset < 0 || offset > 10000) throw new Error('offset must be an integer from 0 to 10000');\nreturn [{ json: { limit, offset } }];"
+      }
+    },
+    {
+      "id": "metalino-ai-documents-request",
+      "name": "List Authorized Documents",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "stopWorkflow",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://YOUR-AI-GATEWAY.example/ai/documents?limit=' + $json.limit + '&offset=' + $json.offset }}",
+        "authentication": "genericAuth",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": false,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
+          "name": "Metalino AI acting user bearer token"
+        }
+      }
+    },
+    {
+      "id": "metalino-ai-documents-response",
+      "name": "Return AI Documents",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [720, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated Documents Webhook": {
+      "main": [[{ "node": "Validate Document Pagination", "type": "main", "index": 0 }]]
+    },
+    "Validate Document Pagination": {
+      "main": [[{ "node": "List Authorized Documents", "type": "main", "index": 0 }]]
+    },
+    "List Authorized Documents": {
+      "main": [[{ "node": "Return AI Documents", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tehran",
+    "saveExecutionProgress": true
+  },
+  "active": false,
+  "tags": []
+}

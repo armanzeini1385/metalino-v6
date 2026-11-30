@@ -1,0 +1,52 @@
+.cs-wrap{display:flex;flex-direction:column;gap:1rem}
+.cs-loading{padding:2rem 1rem;text-align:center;color:var(--color-mute)}
+.cs-intro{display:flex;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;align-items:flex-end}
+.cs-eyebrow{font-size:.7rem;font-weight:800;color:var(--brand-accent);letter-spacing:.04em}
+.cs-intro h2{margin:.2rem 0 .35rem;color:var(--color-ink);font-size:clamp(1.1rem,2.2vw,1.45rem)}
+.cs-intro p{margin:0;max-width:62ch;color:var(--color-ink-2);font-size:.84rem;line-height:2}
+.cs-topic{min-width:min(24rem,100%)}
+.cs-topic label{display:flex;flex-direction:column;gap:.3rem;font-size:.75rem;font-weight:700;color:var(--color-ink)}
+.cs-topic input{min-height:2.75rem}
+.cs-note{display:flex;flex-direction:column;gap:.2rem;padding:.7rem .9rem;border:1px dashed var(--color-line);border-radius:.9rem;background:color-mix(in srgb,var(--brand-accent) 6%,var(--color-paper));font-size:.78rem;color:var(--color-ink-2);line-height:1.9}
+.cs-note b{color:var(--color-ink);font-size:.8rem}
+.cs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+.cs-card{display:flex;flex-direction:column;gap:.65rem;min-width:0;padding:1rem;border:1px solid var(--color-line);border-radius:1.1rem;background:var(--color-paper);box-shadow:0 1px 3px rgba(6,20,14,.05)}
+.cs-card.is-off{background:color-mix(in srgb,var(--color-paper) 70%,var(--color-paper-2))}
+.cs-card-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.cs-card-head b{font-size:.95rem;color:var(--color-ink)}
+.cs-chip{padding:.12rem .55rem;border-radius:999px;font-size:.68rem;font-weight:800}
+.cs-chip.is-on{background:color-mix(in srgb,#2f9e6b 20%,transparent);color:#1c6b47}
+.cs-chip.is-off{background:color-mix(in srgb,#e0656b 16%,transparent);color:#9c3539}
+.cs-setup{margin:0;padding:.5rem .6rem;border-radius:.7rem;background:color-mix(in srgb,#f2b544 14%,transparent);font-size:.72rem;line-height:1.9;color:var(--color-ink)}
+.cs-card label{display:flex;flex-direction:column;gap:.3rem;font-size:.74rem;font-weight:700;color:var(--color-ink)}
+.cs-card textarea{min-height:6rem;resize:vertical;font:inherit;font-size:.84rem;line-height:1.9}
+.cs-file small{font-weight:500;color:var(--color-mute);font-size:.72rem;line-height:1.8;overflow-wrap:anywhere}
+.cs-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:auto}
+.cs-actions .primary-button,.cs-actions .secondary-button{flex:1 1 9rem;min-height:2.75rem;justify-content:center}
+.cs-jobs{display:flex;flex-direction:column;gap:.6rem;padding:1rem;border:1px solid var(--color-line);border-radius:1.1rem;background:var(--color-paper)}
+.cs-jobs-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.cs-jobs-head h3{margin:0;font-size:1rem;color:var(--color-ink)}
+.cs-table{display:flex;flex-direction:column}
+.cs-row{display:flex;justify-content:space-between;gap:.8rem;padding:.7rem .2rem;border-top:1px solid var(--color-line)}
+.cs-row:first-child{border-top:0}
+.cs-row-main{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.cs-row-main b{font-size:.84rem;color:var(--color-ink);overflow-wrap:anywhere}
+.cs-row-main small{font-size:.72rem;color:var(--color-mute);line-height:1.9;overflow-wrap:anywhere}
+.cs-row-main a{font-size:.74rem;font-weight:700;color:var(--color-forest-700);text-decoration:underline}
+.cs-row-main .cs-error{color:#9c3539}
+.cs-row-side{display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;flex:0 0 auto}
+.cs-status{padding:.14rem .6rem;border-radius:999px;font-size:.7rem;font-weight:800;white-space:nowrap}
+.cs-status--draft{background:color-mix(in srgb,var(--color-mute) 16%,transparent);color:var(--color-ink-2)}
+.cs-status--queued{background:color-mix(in srgb,#f2b544 22%,transparent);color:#7a5510}
+.cs-status--published{background:color-mix(in srgb,#2f9e6b 20%,transparent);color:#1c6b47}
+.cs-status--failed{background:color-mix(in srgb,#e0656b 18%,transparent);color:#9c3539}
+.cs-muted{color:var(--color-mute);font-size:.8rem;margin:0}
+.cs-notice{padding:1rem;border:1px solid var(--color-line);border-radius:1rem;background:var(--color-paper)}
+.cs-notice--error{border-color:color-mix(in srgb,#e0656b 45%,var(--color-line))}
+.cs-notice p{margin:.3rem 0;font-size:.8rem;color:var(--color-ink-2);line-height:1.9}
+@media (max-width:900px){.cs-grid{grid-template-columns:1fr}}
+@media (max-width:560px){
+  .cs-row{flex-direction:column}
+  .cs-row-side{flex-direction:row;align-items:center;justify-content:space-between;width:100%}
+  .cs-intro{align-items:stretch}
+}

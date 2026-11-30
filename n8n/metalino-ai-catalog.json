@@ -1,0 +1,85 @@
+{
+  "name": "Metalino AI — Agent Catalog",
+  "nodes": [
+    {
+      "id": "metalino-ai-catalog-webhook",
+      "name": "Authenticated Catalog Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "metalino-ai-catalog",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "metalino-ai-catalog",
+        "authentication": "genericAuth",
+        "genericAuthType": "httpHeaderAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
+          "name": "Metalino AI acting user bearer token"
+        }
+      }
+    },
+    {
+      "id": "metalino-ai-catalog-request",
+      "name": "Read Allowed Agent Catalog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "stopWorkflow",
+      "parameters": {
+        "method": "GET",
+        "url": "https://YOUR-AI-GATEWAY.example/ai/catalog",
+        "authentication": "genericAuth",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": false,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
+          "name": "Metalino AI acting user bearer token"
+        }
+      }
+    },
+    {
+      "id": "metalino-ai-catalog-response",
+      "name": "Return Agent Catalog",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [480, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated Catalog Webhook": {
+      "main": [[{ "node": "Read Allowed Agent Catalog", "type": "main", "index": 0 }]]
+    },
+    "Read Allowed Agent Catalog": {
+      "main": [[{ "node": "Return Agent Catalog", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tehran",
+    "saveExecutionProgress": true
+  },
+  "active": false,
+  "tags": []
+}

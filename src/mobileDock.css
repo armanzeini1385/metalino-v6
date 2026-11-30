@@ -1,0 +1,164 @@
+/* داک شناور موبایل — شبیه نوار پایین iOS 26 با شیشهٔ مات و فشردن فنری */
+.mobile-dock { display: none }
+
+@media (max-width: 767px) {
+  body.has-mobile-dock .mobile-dock {
+    position: fixed;
+    z-index: 118;
+    left: 50%;
+    bottom: calc(.7rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: min(calc(100vw - 1.6rem), 30rem);
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: .15rem;
+    padding: .4rem .5rem;
+    border-radius: 1.7rem;
+    border: 1px solid color-mix(in srgb, var(--color-paper) 55%, var(--color-line));
+    background: color-mix(in srgb, var(--color-paper) 68%, transparent);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    box-shadow: 0 12px 34px rgb(7 40 30 / .24), inset 0 1px 0 rgb(255 255 255 / .5);
+    direction: rtl;
+  }
+
+  body.has-mobile-dock .md-item {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 3.1rem;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: .12rem;
+    padding: .18rem .1rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: transparent;
+    color: var(--color-forest-800);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .22s ease, transform .32s cubic-bezier(.34, 1.56, .64, 1);
+  }
+
+  body.has-mobile-dock .md-glyph {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: .62rem;
+    transition: transform .32s cubic-bezier(.34, 1.56, .64, 1), background .22s ease, color .22s ease;
+  }
+
+  body.has-mobile-dock .md-glyph .icon { width: 1.28rem; height: 1.28rem }
+
+  body.has-mobile-dock .md-item small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .62rem;
+    font-weight: 800;
+    line-height: 1.5;
+    color: var(--color-ink-2);
+  }
+
+  body.has-mobile-dock .md-item:active .md-glyph { transform: scale(.84) }
+  body.has-mobile-dock .md-item:focus-visible { outline: 2px solid var(--brand-accent, #f28c28); outline-offset: 1px }
+
+  body.has-mobile-dock .md-item.is-active .md-glyph {
+    background: color-mix(in srgb, var(--brand-primary, #1f6b4d) 16%, transparent);
+    color: var(--color-forest-950);
+  }
+
+  body.has-mobile-dock .md-item.is-active small { color: var(--color-forest-950) }
+
+  body.has-mobile-dock .md-item--assistant .md-glyph {
+    width: 2.15rem;
+    height: 2.15rem;
+    margin-top: -.15rem;
+    border-radius: 999px;
+    background: linear-gradient(140deg, var(--brand-primary, #1f6b4d), var(--brand-accent, #f28c28));
+    color: #fff;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-accent, #f28c28) 45%, transparent);
+  }
+
+  body.has-mobile-dock .md-item--assistant .md-glyph .icon { width: 1.25rem; height: 1.25rem }
+  body.has-mobile-dock .md-item--assistant small { font-weight: 900; color: var(--color-forest-900) }
+
+  body.has-mobile-dock .md-badge {
+    position: absolute;
+    top: -.28rem;
+    inset-inline-end: -.4rem;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 .22rem;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--brand-accent, #f28c28);
+    color: #3d1f02;
+    font-size: .58rem;
+    font-weight: 900;
+    line-height: 1;
+    border: 1.5px solid var(--color-paper);
+  }
+
+  /* جابه‌جایی کنترل‌های شناور تا روی داک نیفتند */
+  body.has-mobile-dock .theme-toggle {
+    left: auto;
+    right: 1rem;
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock .notif-toggle {
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock .notif-panel {
+    bottom: calc(10.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock .cart-dock {
+    inset-inline: .9rem;
+    left: .9rem;
+    right: .9rem;
+    width: auto;
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock .toast {
+    bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock .ux-tray {
+    bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock .ux-products.has-tray { padding-bottom: 13rem }
+  body.has-mobile-dock .syt-launch { display: none }
+  body.has-mobile-dock footer { margin-bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)) }
+
+  /* با باز بودن سبد استعلام، دکمه‌های کناری یک پله بالاتر می‌روند */
+  body.has-mobile-dock:has(.cart-dock) .theme-toggle,
+  body.has-mobile-dock:has(.cart-dock) .notif-toggle {
+    bottom: calc(11.9rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock:has(.cart-dock) .notif-panel {
+    bottom: calc(16.3rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-mobile-dock:has(.cart-dock) .toast {
+    bottom: calc(12.1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.ux-lock .mobile-dock { visibility: hidden }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  body.has-mobile-dock .md-item,
+  body.has-mobile-dock .md-glyph { transition: none }
+}

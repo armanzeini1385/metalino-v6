@@ -1,0 +1,1655 @@
+{
+  "before_policies": {
+    "ls_ad_campaigns": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_ad_campaigns"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "(ls_is_vendor_member(vendor_id) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "(ls_is_vendor_member(vendor_id) OR ls_is_admin())",
+        "policy_name": "ls campaigns member"
+      }
+    ],
+    "ls_addresses": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_addresses"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "((user_id = auth.uid()) OR ls_is_admin())",
+        "policy_name": "ls addresses own"
+      }
+    ],
+    "ls_ai_conversations": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_ai_conversations"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "((user_id = auth.uid()) OR ls_is_admin())",
+        "policy_name": "ls ai conversations own"
+      }
+    ],
+    "ls_ai_messages": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_ai_messages"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_ai_conversations c\n  WHERE ((c.id = ls_ai_messages.conversation_id) AND ((c.user_id = auth.uid()) OR ls_is_admin()))))",
+        "command": "ALL",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_ai_conversations c\n  WHERE ((c.id = ls_ai_messages.conversation_id) AND ((c.user_id = auth.uid()) OR ls_is_admin()))))",
+        "policy_name": "ls ai messages access"
+      }
+    ],
+    "ls_audit_logs": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_audit_logs"
+      }
+    ],
+    "ls_cart_items": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_cart_items"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((EXISTS ( SELECT 1\n   FROM ls_carts c\n  WHERE ((c.id = ls_cart_items.cart_id) AND (c.user_id = auth.uid())))) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "((EXISTS ( SELECT 1\n   FROM ls_carts c\n  WHERE ((c.id = ls_cart_items.cart_id) AND (c.user_id = auth.uid())))) OR ls_is_admin())",
+        "policy_name": "ls cart items own"
+      }
+    ],
+    "ls_carts": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_carts"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "((user_id = auth.uid()) OR ls_is_admin())",
+        "policy_name": "ls carts own"
+      }
+    ],
+    "ls_categories": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_categories"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "using": "(is_active = true)",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls categories public read"
+      }
+    ],
+    "ls_contact_requests": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls contact requests admin read"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "UPDATE",
+        "with_check": "ls_is_admin()",
+        "policy_name": "ls contact requests admin update"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(((length(TRIM(BOTH FROM full_name)) >= 2) AND (length(TRIM(BOTH FROM full_name)) <= 160)) AND ((length(TRIM(BOTH FROM phone)) >= 7) AND (length(TRIM(BOTH FROM phone)) <= 40)) AND ((length(TRIM(BOTH FROM topic)) >= 2) AND (length(TRIM(BOTH FROM topic)) <= 100)) AND (COALESCE(length(message), 0) <= 5000))",
+        "policy_name": "ls contact requests insert public"
+      }
+    ],
+    "ls_customer_profiles": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_customer_profiles"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "((user_id = auth.uid()) OR ls_is_admin())",
+        "policy_name": "ls customer profiles own"
+      }
+    ],
+    "ls_inventory": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_inventory"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND (p.status = 'active'::ls_product_status))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls inventory public active products read"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_admin() OR (EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND ls_is_vendor_member(p.vendor_id)))))",
+        "command": "ALL",
+        "with_check": "(ls_is_admin() OR (EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND ls_is_vendor_member(p.vendor_id)))))",
+        "policy_name": "ls inventory vendor manage own"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_inventory.product_id) AND (ls_is_vendor_member(p.vendor_id) OR ls_is_admin()))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls inventory vendor read"
+      }
+    ],
+    "ls_knowledge_chunks": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_knowledge_chunks"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_knowledge_sources s\n  WHERE ((s.id = ls_knowledge_chunks.source_id) AND ((COALESCE(((s.metadata ->> 'published'::text))::boolean, false) = true) OR ls_is_admin()))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls chunks published"
+      }
+    ],
+    "ls_knowledge_sources": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_knowledge_sources"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((COALESCE(((metadata ->> 'published'::text))::boolean, false) = true) OR ls_is_admin())",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls knowledge published"
+      }
+    ],
+    "ls_notifications": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_notifications"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "((user_id = auth.uid()) OR ls_is_admin())",
+        "policy_name": "ls notifications own"
+      }
+    ],
+    "ls_order_items": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_order_items"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_orders o\n  WHERE ((o.id = ls_order_items.order_id) AND ((o.customer_id = auth.uid()) OR ls_is_admin() OR ((o.vendor_id IS NOT NULL) AND ls_is_vendor_member(o.vendor_id))))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls order items select related"
+      }
+    ],
+    "ls_order_status_history": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_order_status_history"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_orders o\n  WHERE ((o.id = ls_order_status_history.order_id) AND ((o.customer_id = auth.uid()) OR ls_is_admin() OR ((o.vendor_id IS NOT NULL) AND ls_is_vendor_member(o.vendor_id))))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls order history select related"
+      }
+    ],
+    "ls_orders": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_orders"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((customer_id = auth.uid()) OR ls_is_admin() OR ((vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id)))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls orders select related"
+      }
+    ],
+    "ls_product_images": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_product_images"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND ((p.status = 'active'::ls_product_status) OR ls_is_admin() OR ls_is_vendor_member(p.vendor_id)))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls images public read"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND (p.status = 'draft'::ls_product_status) AND ls_is_vendor_member(p.vendor_id))))",
+        "policy_name": "ls vendor images insert own product"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND ls_is_vendor_member(p.vendor_id))))",
+        "command": "UPDATE",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_images.product_id) AND ls_is_vendor_member(p.vendor_id))))",
+        "policy_name": "ls vendor images update own product"
+      }
+    ],
+    "ls_product_prices": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_product_prices"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "using": "(((valid_from <= now()) AND ((valid_to IS NULL) OR (valid_to > now()))) OR ls_is_admin() OR (EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_prices.product_id) AND ls_is_vendor_member(p.vendor_id)))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls prices public read"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_admin() OR (EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_prices.product_id) AND ls_is_vendor_member(p.vendor_id)))))",
+        "command": "ALL",
+        "with_check": "(ls_is_admin() OR (EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_prices.product_id) AND ls_is_vendor_member(p.vendor_id)))))",
+        "policy_name": "ls prices vendor manage own"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_products p\n  WHERE ((p.id = ls_product_prices.product_id) AND ls_is_vendor_member(p.vendor_id))))",
+        "policy_name": "ls vendor prices insert own product"
+      }
+    ],
+    "ls_products": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_products"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "using": "((status = 'active'::ls_product_status) OR ls_is_admin() OR ls_is_vendor_member(vendor_id))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls products public read"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_admin() OR ls_is_vendor_member(vendor_id))",
+        "command": "ALL",
+        "with_check": "(ls_is_admin() OR ls_is_vendor_member(vendor_id))",
+        "policy_name": "ls products vendor manage own"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "((status = 'draft'::ls_product_status) AND (vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id))",
+        "policy_name": "ls vendor products insert draft"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id) AND (status = 'draft'::ls_product_status))",
+        "command": "UPDATE",
+        "with_check": "((vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id) AND (status = 'draft'::ls_product_status))",
+        "policy_name": "ls vendor products update draft"
+      }
+    ],
+    "ls_profiles": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((id = auth.uid()) OR ls_is_admin())",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls profiles select own or admin"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((id = auth.uid()) OR ls_is_admin())",
+        "command": "UPDATE",
+        "with_check": "((id = auth.uid()) OR ls_is_admin())",
+        "policy_name": "ls profiles update own or admin"
+      }
+    ],
+    "ls_project_estimate_items": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_project_estimate_items"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_project_estimates e\n  WHERE ((e.id = ls_project_estimate_items.estimate_id) AND ((e.customer_id = auth.uid()) OR ls_is_admin()))))",
+        "command": "ALL",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_project_estimates e\n  WHERE ((e.id = ls_project_estimate_items.estimate_id) AND ((e.customer_id = auth.uid()) OR ls_is_admin()))))",
+        "policy_name": "ls estimate items access"
+      }
+    ],
+    "ls_project_estimates": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_project_estimates"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((customer_id = auth.uid()) OR ls_is_admin())",
+        "command": "ALL",
+        "with_check": "((customer_id = auth.uid()) OR ls_is_admin())",
+        "policy_name": "ls estimates own"
+      }
+    ],
+    "ls_quote_items": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_quote_items"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_items.quote_id) AND (q.customer_id = auth.uid()) AND (q.status = 'draft'::ls_quote_status))))",
+        "command": "DELETE",
+        "with_check": null,
+        "policy_name": "ls quote items delete own draft"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_items.quote_id) AND (q.customer_id = auth.uid()) AND (q.status = 'draft'::ls_quote_status))))",
+        "policy_name": "ls quote items insert own request"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_items.quote_id) AND ((q.customer_id = auth.uid()) OR ls_is_admin() OR ((q.status = 'submitted'::ls_quote_status) AND (((q.vendor_id IS NOT NULL) AND ls_is_vendor_member(q.vendor_id)) OR (EXISTS ( SELECT 1\n           FROM ls_quote_vendor_assignments a\n          WHERE ((a.quote_id = q.id) AND ls_is_vendor_member(a.vendor_id))))))))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls quote items select related"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_items.quote_id) AND (q.customer_id = auth.uid()) AND (q.status = 'draft'::ls_quote_status))))",
+        "command": "UPDATE",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_items.quote_id) AND (q.customer_id = auth.uid()) AND (q.status = 'draft'::ls_quote_status))))",
+        "policy_name": "ls quote items update own draft"
+      }
+    ],
+    "ls_quote_offer_items": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_quote_offer_items"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM ls_quote_offers o\n  WHERE ((o.id = ls_quote_offer_items.offer_id) AND ls_is_vendor_member(o.vendor_id) AND (o.status = 'draft'::text) AND ((ls_quote_offer_items.quote_item_id IS NULL) OR (EXISTS ( SELECT 1\n           FROM ls_quote_items qi\n          WHERE ((qi.id = ls_quote_offer_items.quote_item_id) AND (qi.quote_id = o.quote_id) AND ((ls_quote_offer_items.product_id IS NULL) OR (qi.product_id IS NULL) OR (qi.product_id = ls_quote_offer_items.product_id)))))))))",
+        "policy_name": "ls offer items insert own draft offer"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_quote_offers o\n  WHERE ((o.id = ls_quote_offer_items.offer_id) AND (ls_is_admin() OR ls_is_vendor_member(o.vendor_id) OR (EXISTS ( SELECT 1\n           FROM ls_quotes q\n          WHERE ((q.id = o.quote_id) AND (q.customer_id = auth.uid()))))))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls offer items select related"
+      }
+    ],
+    "ls_quote_offers": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_quote_offers"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "(ls_is_vendor_member(vendor_id) AND (status = ANY (ARRAY['draft'::text, 'submitted'::text])) AND (EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_offers.quote_id) AND (q.status = 'submitted'::ls_quote_status) AND ((q.vendor_id = ls_quote_offers.vendor_id) OR (EXISTS ( SELECT 1\n           FROM ls_quote_vendor_assignments a\n          WHERE ((a.quote_id = q.id) AND (a.vendor_id = ls_quote_offers.vendor_id)))))))))",
+        "policy_name": "ls offers insert assigned vendor"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_admin() OR ls_is_vendor_member(vendor_id) OR (EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_offers.quote_id) AND (q.customer_id = auth.uid())))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls offers select related"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_vendor_member(vendor_id) AND (status = 'draft'::text))",
+        "command": "UPDATE",
+        "with_check": "(ls_is_vendor_member(vendor_id) AND (status = ANY (ARRAY['draft'::text, 'submitted'::text])))",
+        "policy_name": "ls offers update own draft"
+      }
+    ],
+    "ls_quote_vendor_assignments": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "ls quote assignments admin all"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_admin() OR ls_is_vendor_member(vendor_id) OR (EXISTS ( SELECT 1\n   FROM ls_quotes q\n  WHERE ((q.id = ls_quote_vendor_assignments.quote_id) AND (q.customer_id = auth.uid())))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls quote assignments select related"
+      }
+    ],
+    "ls_quotes": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_quotes"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "((customer_id = auth.uid()) AND (status = 'draft'::ls_quote_status) AND ((vendor_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM ls_vendors v\n  WHERE ((v.id = ls_quotes.vendor_id) AND (v.status = 'active'::ls_vendor_status))))))",
+        "policy_name": "ls quotes customer insert own"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((customer_id = auth.uid()) OR ls_is_admin() OR ((status = 'submitted'::ls_quote_status) AND (((vendor_id IS NOT NULL) AND ls_is_vendor_member(vendor_id)) OR ls_quote_has_vendor_assignment(id))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls quotes customer select own"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((customer_id = auth.uid()) AND (status = 'draft'::ls_quote_status))",
+        "command": "UPDATE",
+        "with_check": "((customer_id = auth.uid()) AND (status = ANY (ARRAY['draft'::ls_quote_status, 'submitted'::ls_quote_status])))",
+        "policy_name": "ls quotes customer update draft"
+      }
+    ],
+    "ls_shipment_events": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_shipment_events"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM (ls_shipments s\n     JOIN ls_orders o ON ((o.id = s.order_id)))\n  WHERE ((s.id = ls_shipment_events.shipment_id) AND ((o.customer_id = auth.uid()) OR ls_is_admin() OR ((o.vendor_id IS NOT NULL) AND ls_is_vendor_member(o.vendor_id))))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls shipment events select related"
+      }
+    ],
+    "ls_shipments": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_shipments"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM ls_orders o\n  WHERE ((o.id = ls_shipments.order_id) AND ((o.customer_id = auth.uid()) OR ls_is_admin() OR ((o.vendor_id IS NOT NULL) AND ls_is_vendor_member(o.vendor_id))))))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls shipments select related"
+      }
+    ],
+    "ls_vendor_applications": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_vendor_applications"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": null,
+        "command": "INSERT",
+        "with_check": "((user_id = auth.uid()) AND (status = 'pending'::text) AND (reviewed_by IS NULL) AND (reviewed_at IS NULL))",
+        "policy_name": "ls vendor applications insert own"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls vendor applications read own"
+      }
+    ],
+    "ls_vendor_daily_metrics": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_vendor_daily_metrics"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "(ls_is_vendor_member(vendor_id) OR ls_is_admin())",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls vendor metrics member"
+      }
+    ],
+    "ls_vendor_leads": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_vendor_leads"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "(ls_is_vendor_member(vendor_id) OR ls_is_admin())",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls vendor leads member"
+      }
+    ],
+    "ls_vendor_users": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_vendor_users"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "((user_id = auth.uid()) OR ls_is_admin())",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls vendor users own"
+      }
+    ],
+    "ls_vendors": [
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "public"
+        ],
+        "using": "ls_is_admin()",
+        "command": "ALL",
+        "with_check": "ls_is_admin()",
+        "policy_name": "admin all ls_vendors"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "(ls_is_vendor_member(id) OR ls_is_admin())",
+        "command": "UPDATE",
+        "with_check": "(ls_is_vendor_member(id) OR ls_is_admin())",
+        "policy_name": "ls vendor profile update member"
+      },
+      {
+        "mode": "PERMISSIVE",
+        "roles": [
+          "anon",
+          "authenticated"
+        ],
+        "using": "((status = 'active'::ls_vendor_status) OR ls_is_admin() OR ls_is_vendor_member(id))",
+        "command": "SELECT",
+        "with_check": null,
+        "policy_name": "ls vendors public read"
+      }
+    ]
+  },
+  "before_grants": [
+    {
+      "schema_name": "public",
+      "table_name": "ls_ad_campaigns",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_ad_campaigns",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_addresses",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_addresses",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_ai_conversations",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_ai_conversations",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_ai_messages",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_ai_messages",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_audit_logs",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_audit_logs",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_cart_items",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_cart_items",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_carts",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_carts",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_categories",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_categories",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_contact_requests",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"INSERT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_contact_requests",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_customer_profiles",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_customer_profiles",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_inventory",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_inventory",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_knowledge_chunks",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_knowledge_chunks",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_knowledge_sources",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_knowledge_sources",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_notifications",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_notifications",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_order_items",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_order_items",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_order_status_history",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_order_status_history",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_orders",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_orders",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_product_images",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_product_images",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_product_prices",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_product_prices",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_products",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_products",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_profiles",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_profiles",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[\"full_name:UPDATE\",\"phone:UPDATE\",\"avatar_url:UPDATE\"]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_project_estimate_items",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_project_estimate_items",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_project_estimates",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_project_estimates",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_items",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_items",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"SELECT\"]",
+      "column_only_privileges": "[\"quote_id:INSERT\",\"product_id:INSERT\",\"product_id:UPDATE\",\"requested_quantity:INSERT\",\"requested_quantity:UPDATE\",\"notes:INSERT\",\"notes:UPDATE\"]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_offer_items",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_offer_items",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\"]",
+      "column_only_privileges": "[\"quote_item_id:UPDATE\",\"product_id:UPDATE\",\"quantity:UPDATE\",\"unit:UPDATE\",\"unit_price:UPDATE\"]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_offers",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_offers",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\"]",
+      "column_only_privileges": "[\"status:UPDATE\",\"total_amount:UPDATE\",\"currency:UPDATE\",\"delivery_days:UPDATE\",\"valid_until:UPDATE\",\"notes:UPDATE\",\"updated_at:UPDATE\"]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_vendor_assignments",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quote_vendor_assignments",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quotes",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_quotes",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"SELECT\"]",
+      "column_only_privileges": "[\"customer_id:INSERT\",\"vendor_id:INSERT\",\"status:UPDATE\",\"notes:INSERT\",\"notes:UPDATE\"]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_shipment_events",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_shipment_events",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_shipments",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_shipments",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_applications",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_applications",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_daily_metrics",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_daily_metrics",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_leads",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_leads",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\",\"UPDATE\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_users",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendor_users",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendors",
+      "db_role": "anon",
+      "schema_usage": "true",
+      "table_privileges": "[\"SELECT\"]",
+      "column_only_privileges": "[]"
+    },
+    {
+      "schema_name": "public",
+      "table_name": "ls_vendors",
+      "db_role": "authenticated",
+      "schema_usage": "true",
+      "table_privileges": "[\"DELETE\",\"INSERT\",\"SELECT\"]",
+      "column_only_privileges": "[\"name:UPDATE\",\"city:UPDATE\",\"description:UPDATE\"]"
+    }
+  ],
+  "before_rpc": [
+    {
+      "function_schema": "public",
+      "function_name": "ls_accept_quote_offer",
+      "arguments": "p_offer_id uuid",
+      "return_type": "uuid",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_admin_approve_vendor",
+      "arguments": "p_vendor_id uuid",
+      "return_type": "boolean",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_bootstrap_profile",
+      "arguments": "",
+      "return_type": "trigger",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_guard_profile_role",
+      "arguments": "",
+      "return_type": "trigger",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_is_admin",
+      "arguments": "",
+      "return_type": "boolean",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "false",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_is_vendor_member",
+      "arguments": "target_vendor uuid",
+      "return_type": "boolean",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "false",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_my_vendor_application",
+      "arguments": "",
+      "return_type": "TABLE(id uuid, name text, city text, status text, verified boolean, created_at timestamp with time zone)",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_quote_has_vendor_assignment",
+      "arguments": "target_quote_id uuid",
+      "return_type": "boolean",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_request_vendor_account",
+      "arguments": "p_name text, p_city text, p_description text",
+      "return_type": "uuid",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_submit_quote",
+      "arguments": "p_notes text, p_vendor_ids uuid[]",
+      "return_type": "uuid",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_touch_updated_at",
+      "arguments": "",
+      "return_type": "trigger",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY INVOKER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    },
+    {
+      "function_schema": "public",
+      "function_name": "ls_update_order_status",
+      "arguments": "p_order_id uuid, p_status ls_order_status, p_note text",
+      "return_type": "boolean",
+      "function_owner": "postgres",
+      "security_mode": "SECURITY DEFINER",
+      "anon_can_execute": "true",
+      "authenticated_can_execute": "true"
+    }
+  ]
+}
