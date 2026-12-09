@@ -29,6 +29,21 @@ insert into public.ls_content_channels_071 (channel, display_name, enabled, cred
   ('aparat', 'آپارات', false, 'APARAT_TOKEN', 'انتشار رسمی آپارات نیازمند مجوز شریک و تنظیم APARAT_UPLOAD_URL و APARAT_TOKEN در Secrets تابع content-publish است.')
 on conflict (channel) do nothing;
 
+-- مجوزهای نقش مدیر برای استودیوی محتوا؛ سوپرادمین طبق تابع مجوز از قبل دسترسی کامل دارد.
+insert into public.ls_role_permissions_053 (role, module_key, action, allowed) values
+  ('admin', 'marketing.content', 'view', true),
+  ('admin', 'marketing.content', 'create', true),
+  ('admin', 'marketing.content', 'edit', true),
+  ('admin', 'marketing.content', 'publish', true)
+on conflict (role, module_key, action) do nothing;
+
+-- نقش عملیات: ساخت، ویرایش و انتشار پیش‌نویس‌های خودش؛ مشاهده از پیش‌فرض ثبت ماژول برقرار است.
+insert into public.ls_role_permissions_053 (role, module_key, action, allowed) values
+  ('operations', 'marketing.content', 'create', true),
+  ('operations', 'marketing.content', 'edit', true),
+  ('operations', 'marketing.content', 'publish', true)
+on conflict (role, module_key, action) do nothing;
+
 create table if not exists public.ls_content_jobs_071 (
   id uuid primary key default gen_random_uuid(),
   workspace text not null default 'content_seo'
@@ -160,6 +175,9 @@ begin
   if v_channel = 'youtube' and v_title is not null and char_length(v_title) > 100 then
     raise exception 'YouTube title must not exceed 100 characters';
   end if;
+  if v_channel = 'blog' and v_summary is not null and char_length(v_summary) > 320 then
+    raise exception 'Blog summary must not exceed 320 characters';
+  end if;
   if v_key is not null and char_length(v_key) not between 8 and 120 then raise exception 'Invalid idempotency key'; end if;
 
   select role::text into v_role from public.ls_profiles where id = auth.uid();
@@ -246,6 +264,9 @@ begin
        or v_job.body is null or char_length(v_job.body) < 20
        or v_job.summary is null or char_length(v_job.summary) < 10 then
       raise exception 'CONTENT_INCOMPLETE: مقالهٔ وبلاگ نیازمند عنوان، متن (حداقل ۲۰ نویسه) و خلاصه (حداقل ۱۰ نویسه) است.';
+    end if;
+    if char_length(v_job.summary) > 320 then
+      raise exception 'CONTENT_INCOMPLETE: خلاصهٔ وبلاگ برای سئو باید حداکثر ۳۲۰ نویسه باشد.';
     end if;
     if v_job.content_id is not null then
       update public.ls_workspace_content_046
@@ -344,7 +365,12 @@ as $$
 declare
   v_url text := nullif(btrim(coalesce(p_url, '')), '');
 begin
-  if current_user <> 'postgres' and coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+  if current_user <> 'postgres'
+     and coalesce(
+       nullif(current_setting('request.jwt.claim.role', true), ''),
+       nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'role',
+       ''
+     ) <> 'service_role' then
     raise exception 'Content publish callback requires the server service role';
   end if;
   if p_status not in ('published', 'failed') then raise exception 'Invalid publish status'; end if;

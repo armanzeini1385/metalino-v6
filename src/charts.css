@@ -1,0 +1,131 @@
+/* سیستم نمودار و جدول عددی — الگوی کیوان، با رنگ‌ها و فونت متالینو */
+.ch-card {
+  --ch-track: color-mix(in srgb, var(--color-forest-900) 12%, transparent);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  padding: 1rem 1.05rem 1.1rem;
+  border-radius: 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-paper) 96%, var(--brand-primary) 4%), var(--color-paper));
+  box-shadow: 0 10px 30px -22px rgb(7 40 30 / .5);
+}
+
+.ch-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.ch-title { font-size: .95rem; font-weight: 800; color: var(--color-forest-950); }
+.ch-hint { margin: 0; font-size: .76rem; line-height: 1.6; color: var(--color-mute); }
+.ch-badge {
+  font-size: .68rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
+  color: var(--color-forest-900); border: 1px solid color-mix(in srgb, var(--brand-primary) 22%, transparent);
+  white-space: nowrap;
+}
+.ch-badge[data-tone="warn"] { background: color-mix(in srgb, var(--brand-accent) 16%, transparent); color: #7a4a06; border-color: color-mix(in srgb, var(--brand-accent) 34%, transparent); }
+.ch-badge[data-tone="bad"] { background: color-mix(in srgb, #c0453c 12%, transparent); color: #8d2f28; border-color: color-mix(in srgb, #c0453c 28%, transparent); }
+
+.ch-body { min-width: 0; }
+.ch-plot { direction: ltr; width: 100%; overflow: hidden; }
+/* بوم نمودار هرگز بزرگ‌تر از اندازهٔ طراحی‌شده کشیده نمی‌شود؛ فقط در ظرف‌های باریک جمع می‌شود. */
+.ch-svg { display: block; width: auto; max-width: 100%; height: auto; margin-inline: auto; }
+
+.ch-grid { stroke: color-mix(in srgb, var(--color-line) 78%, transparent); stroke-width: 1; stroke-dasharray: 3 5; }
+.ch-axis { stroke: color-mix(in srgb, var(--color-ink-2) 32%, transparent); stroke-width: 1; }
+.ch-tick { fill: var(--color-mute); font-size: 11px; font-weight: 700; font-family: inherit; }
+.ch-series .ch-line { stroke: var(--ch-stroke); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.ch-series .ch-fill { opacity: .9; }
+.ch-series .ch-dot { fill: var(--color-paper); stroke: var(--ch-stroke); stroke-width: 2; }
+.ch-bar { opacity: .92; }
+.ch-bar:hover { opacity: 1; }
+
+.ch-donut { direction: ltr; display: grid; place-items: center; }
+.ch-donut svg { max-width: 100%; height: auto; }
+.ch-slice { transition: stroke-dasharray .6s cubic-bezier(.22, 1, .36, 1); }
+.ch-donut-value { fill: var(--color-forest-950); font-size: 20px; font-weight: 900; }
+.ch-donut-label { fill: var(--color-mute); font-size: 10px; font-weight: 700; }
+
+.ch-ring { display: flex; align-items: center; gap: .7rem; }
+.ch-ring svg { direction: ltr; flex: none; }
+.ch-ring-value { fill: var(--color-forest-950); font-size: 15px; font-weight: 900; }
+.ch-ring-copy { display: grid; gap: .1rem; }
+.ch-ring-copy b { font-size: .82rem; color: var(--color-forest-950); }
+.ch-ring-copy small { font-size: .72rem; color: var(--color-mute); }
+
+.ch-compare { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.ch-compare-row { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(4rem, 3fr) auto; align-items: center; gap: .55rem; }
+.ch-compare-label { font-size: .76rem; font-weight: 700; color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-compare-track { display: block; height: .5rem; border-radius: 999px; background: color-mix(in srgb, var(--color-line) 55%, transparent); overflow: hidden; }
+.ch-compare-track i { display: block; height: 100%; border-radius: 999px; transition: width .55s cubic-bezier(.22, 1, .36, 1); }
+.ch-compare-value { font-size: .76rem; font-weight: 800; color: var(--color-forest-900); font-variant-numeric: tabular-nums; }
+
+.ch-spark { display: inline-block; vertical-align: middle; line-height: 0; }
+.ch-spark svg { display: block; width: 100%; max-width: 7rem; height: auto; }
+
+.ch-legend { display: flex; flex-wrap: wrap; gap: .35rem .85rem; }
+.ch-legend-item { display: inline-flex; align-items: center; gap: .35rem; font-size: .72rem; color: var(--color-ink-2); }
+.ch-legend-item i { width: .6rem; height: .6rem; border-radius: 3px; flex: none; }
+.ch-legend-item b { font-weight: 800; color: var(--color-forest-900); font-variant-numeric: tabular-nums; }
+
+.ch-foot { display: flex; flex-wrap: wrap; gap: .5rem .9rem; padding-top: .55rem; border-top: 1px dashed color-mix(in srgb, var(--color-line) 85%, transparent); font-size: .74rem; color: var(--color-mute); }
+.ch-foot b { color: var(--color-forest-900); font-variant-numeric: tabular-nums; }
+.ch-empty { margin: 0; padding: .8rem 0; font-size: .78rem; color: var(--color-mute); text-align: center; }
+
+.ch-table-wrap { overflow-x: auto; }
+.ch-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+.ch-table caption { text-align: start; font-size: .72rem; color: var(--color-mute); padding-bottom: .4rem; }
+.ch-table th {
+  text-align: start; font-weight: 800; font-size: .7rem; color: var(--color-mute);
+  padding: .45rem .55rem; border-bottom: 1px solid var(--color-line); white-space: nowrap;
+}
+.ch-table td { padding: .5rem .55rem; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 65%, transparent); color: var(--color-ink-2); }
+.ch-table tbody tr:hover { background: color-mix(in srgb, var(--brand-primary) 5%, transparent); }
+.ch-table .ch-num, .ch-table td.ch-num { text-align: end; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--color-forest-900); }
+.ch-table tfoot td { border-bottom: 0; border-top: 2px solid var(--color-line); font-weight: 800; color: var(--color-forest-950); background: color-mix(in srgb, var(--brand-primary) 6%, transparent); }
+
+/* شبکهٔ نمودارها در صفحات */
+.ch-grid-2 { display: grid; gap: .9rem; grid-template-columns: 1fr; }
+.ch-grid-3 { display: grid; gap: .9rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .ch-grid-2 { grid-template-columns: 1.45fr 1fr; }
+  .ch-grid-3 { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* پوستهٔ تیره */
+:root[data-theme="dark"] .ch-card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-paper) 92%, #000 8%), var(--color-paper));
+  border-color: color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+:root[data-theme="dark"] .ch-title, :root[data-theme="dark"] .ch-compare-value, :root[data-theme="dark"] .ch-ring-value, :root[data-theme="dark"] .ch-donut-value { color: var(--color-forest-100); fill: var(--color-forest-100); }
+:root[data-theme="dark"] .ch-hint, :root[data-theme="dark"] .ch-tick, :root[data-theme="dark"] .ch-empty { color: color-mix(in srgb, var(--color-forest-100) 62%, transparent); fill: color-mix(in srgb, var(--color-forest-100) 62%, transparent); }
+:root[data-theme="dark"] .ch-grid { stroke: color-mix(in srgb, var(--color-forest-100) 14%, transparent); }
+:root[data-theme="dark"] .ch-axis { stroke: color-mix(in srgb, var(--color-forest-100) 28%, transparent); }
+:root[data-theme="dark"] .ch-series .ch-dot { fill: var(--color-forest-950); }
+:root[data-theme="dark"] .ch-compare-track { background: color-mix(in srgb, var(--color-forest-100) 12%, transparent); }
+:root[data-theme="dark"] .ch-table th, :root[data-theme="dark"] .ch-table td { color: color-mix(in srgb, var(--color-forest-100) 82%, transparent); border-color: color-mix(in srgb, var(--color-forest-100) 14%, transparent); }
+:root[data-theme="dark"] .ch-table tfoot td { color: var(--color-forest-100); background: color-mix(in srgb, var(--brand-primary) 22%, transparent); }
+
+/* ردیف حلقه‌های درصدی */
+.ch-rings { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; align-items: center; justify-content: space-between; }
+.ch-rings .ch-ring { flex: 1 1 8.5rem; }
+
+/* بخش نمودار قیمت صفحهٔ اصلی */
+.pw { display: grid; gap: 1rem; margin-top: 1.25rem; padding: 1.05rem 1.1rem 1.2rem; border: 1px solid color-mix(in srgb, var(--color-line) 78%, transparent); border-radius: 1.35rem; background: linear-gradient(180deg, color-mix(in srgb, var(--color-paper) 96%, var(--brand-primary) 4%), var(--color-paper)); box-shadow: 0 12px 34px -26px rgb(7 40 30 / .6); }
+.pw-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem; }
+.pw-head h3 { margin: 0; color: var(--color-forest-950); font-size: 1.02rem; font-weight: 900; }
+.pw-head p { margin: .18rem 0 0; color: var(--color-mute); font-size: .74rem; line-height: 1.95; }
+.pw-select { display: grid; gap: .28rem; color: var(--color-mute); font-size: .68rem; font-weight: 800; }
+.pw-select select { min-width: 17rem; max-width: 100%; padding: .58rem .7rem; border: 1px solid var(--color-line); border-radius: .8rem; background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; }
+.pw-select select:focus-visible { outline: 2px solid var(--brand-accent, #f28c28); outline-offset: 1px; }
+.pw-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
+.pw-stat { display: grid; gap: .12rem; padding: .58rem .7rem; border: 1px solid color-mix(in srgb, var(--color-line) 72%, transparent); border-radius: .9rem; background: color-mix(in srgb, var(--brand-primary) 5%, var(--color-paper)); }
+.pw-stat span { color: var(--color-mute); font-size: .65rem; font-weight: 800; }
+.pw-stat b { color: var(--color-forest-950); font-size: .98rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.pw-stat small { color: var(--color-mute); font-size: .61rem; font-weight: 700; }
+@media (max-width: 520px) { .pw-select select { width: 100%; min-width: 0; } }
+
+/* راهنمای ستونی و زیرنویس نمودار در پنل‌ها */
+.ch-legend--col { flex-direction: column; gap: .3rem; margin-top: .5rem; }
+.ch-legend--col .ch-legend-item { justify-content: flex-start; width: 100%; }
+.ch-legend--col .ch-legend-item b { margin-inline-start: auto; }
+.dash-chart-sub { display: grid; gap: .35rem; margin-top: .9rem; padding-top: .75rem; border-top: 1px dashed color-mix(in srgb, var(--color-line) 80%, transparent); }
+.dash-chart-sub > b { color: var(--color-ink-2); font-size: .74rem; font-weight: 900; }

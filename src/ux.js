@@ -97,12 +97,14 @@ export function productCardUx(p, opts = {}) {
   const inCmp = s.compare.includes(p.id)
   const full = s.compare.length >= MAX_COMPARE && !inCmp
   const brand = p.brand ? `<span>${D.esc(p.brand)}</span>` : ''
+  const demo = D.demoProduct?.(p)
+  const demoBadge = demo ? '<span class="demo-tag">نمایشی</span>' : ''
   const cmp = opts.compare === false ? '' : `<label class="ux-compare${inCmp ? ' is-on' : ''}${full ? ' is-disabled' : ''}"><input type="checkbox" ${inCmp ? 'checked' : ''} ${full ? 'disabled' : ''} onchange="app.uxToggleCompare('${J(p.id)}')" aria-label="مقایسه ${D.esc(p.name)}"><span>${inCmp ? 'در مقایسه' : full ? 'ظرفیت پر' : 'مقایسه'}</span></label>`
   return `<article class="product-card ux-card" style="--ab-i:${Math.min(opts.index || 0, 8)}" data-pid="${D.esc(p.id)}">
     ${D.heart(p.id, D.fav.ids.has(p.id))}
     <button class="product-image" data-product-id="${J(p.id)}" aria-label="جزئیات ${D.esc(p.name)}" onclick="app.openProduct('${J(p.id)}')">${D.img(p.image, p.kind, p.name)}</button>
     <div class="product-body ux-card-body">
-      <span class="product-cat">${D.esc(p.cat)}</span>
+      <span class="product-cat">${D.esc(p.cat)}</span>${demoBadge}
       <h3><button class="ux-name" onclick="app.openProduct('${J(p.id)}')">${D.esc(p.name)}</button></h3>
       <p class="ux-spec">${D.esc(p.spec)}</p>
       <div class="ux-meta"><span>${D.icon('factory')}${D.esc(p.seller)}</span><span>${D.icon('pin')}${D.esc(warehouse(p))}</span>${brand}</div>
@@ -124,15 +126,16 @@ function emptyHtml(list) {
   }
   const what = s.query ? `برای «${D.esc(s.query)}»` : 'با این فیلترها'
   const rm = act.map(f => `<button class="secondary-button" onclick="app.uxClear('${f.key}')">حذف ${D.esc(f.label)}</button>`).join('')
-  return `<div class="ux-empty" role="status"><h3>${what} محصولی پیدا نشد</h3><p>جست‌وجو و فیلترهای شما حفظ شده‌اند. یکی را حذف کنید یا درخواست قیمت ثبت کنید.</p><div class="ux-empty-actions">${rm}${act.length > 1 ? `<button class="link-button" onclick="app.uxClearAll()">پاک‌کردن همه</button>` : ''}<button class="primary-button" onclick="app.uxRequestPrice()">درخواست قیمت${s.query ? ' برای این کالا' : ''}</button></div></div>`
+  return `<div class="ux-empty" role="status"><h3>${what} محصولی پیدا نشد</h3><p>جست‌وجو و فیلترهای شما حفظ شده‌اند. یکی را حذف کنید یا درخواست قیمت ثبت کنید.</p><div class="ux-empty-actions">${rm}${act.length > 1 ? `<button class="ux-clear-btn" onclick="app.uxClearAll()">${D.icon('close')}<span>پاک‌کردن همه</span></button>` : ''}<button class="primary-button" onclick="app.uxRequestPrice()">درخواست قیمت${s.query ? ' برای این کالا' : ''}</button></div></div>`
 }
 function resultsHtml() {
   const list = visibleProducts(), act = activeFilters(), total = D.getProducts().length
   const chips = act.length
-    ? `<ul class="ux-active" aria-label="فیلترهای فعال">${act.map(f => `<li><span>${D.esc(f.label)}</span><button onclick="app.uxClear('${f.key}')" aria-label="حذف ${D.esc(f.label)}">${D.icon('close')}</button></li>`).join('')}<li><button class="link-button" onclick="app.uxClearAll()">پاک‌کردن همه</button></li></ul>`
+    ? `<ul class="ux-active" aria-label="فیلترهای فعال">${act.map(f => `<li><span>${D.esc(f.label)}</span><button onclick="app.uxClear('${f.key}')" aria-label="حذف ${D.esc(f.label)}">${D.icon('close')}</button></li>`).join('')}<li class="ux-clear-all"><button type="button" class="ux-clear-btn" onclick="app.uxClearAll()">${D.icon('close')}<span>پاک‌کردن همه</span></button></li></ul>`
     : ''
   const note = D.state.sort === 'price' ? '<p class="ux-note">مرتب‌سازی قیمت فقط داخل هر واحد فروش انجام می‌شود؛ قیمت‌های با واحد متفاوت قابل مقایسهٔ مستقیم نیستند.</p>' : ''
-  return `<div class="ux-resultbar"><p id="uxCount" role="status" aria-live="polite">${total ? `${D.money(list.length)} محصول از ${D.money(total)}` : 'محصولی منتشر نشده است'}</p></div>${chips}${note}${list.length ? `<div class="product-grid ux-grid">${list.map((p, index) => productCardUx(p, { index })).join('')}</div>` : emptyHtml(list)}`
+  const demoNote = list.some(p => D.demoProduct?.(p)) ? '<p class="demo-note" role="note">محصولات با برچسب «نمایشی» دادهٔ آزمایشی دارند؛ قیمت و موجودی آن‌ها واقعی نیست.</p>' : ''
+  return `<div class="ux-resultbar"><p id="uxCount" role="status" aria-live="polite">${total ? `${D.money(list.length)} محصول از ${D.money(total)}` : 'محصولی منتشر نشده است'}</p></div>${demoNote}${chips}${note}${list.length ? `<div class="product-grid ux-grid">${list.map((p, index) => productCardUx(p, { index })).join('')}</div>` : emptyHtml(list)}`
 }
 
 /* ───────── compare tray ───────── */
@@ -140,7 +143,7 @@ function compareItems() { return D.state.compare.map(id => D.getProducts().find(
 function trayHtml() {
   const items = compareItems()
   if (!items.length) return ''
-  const names = items.map(p => `<li><span>${D.esc(p.name)}</span><button onclick="app.uxToggleCompare('${J(p.id)}')" aria-label="حذف ${D.esc(p.name)} از مقایسه">${D.icon('close')}</button></li>`).join('')
+  const names = items.map(p => `<li><span>${D.esc(p.name)}${D.demoProduct?.(p) ? ' <span class="demo-tag">نمایشی</span>' : ''}</span><button onclick="app.uxToggleCompare('${J(p.id)}')" aria-label="حذف ${D.esc(p.name)} از مقایسه">${D.icon('close')}</button></li>`).join('')
   return `<div class="ux-tray" role="region" aria-label="محصولات انتخاب‌شده برای مقایسه"><div class="ux-tray-info"><b>${D.money(items.length)} از ${D.money(MAX_COMPARE)} محصول برای مقایسه</b><ul>${names}</ul></div><div class="ux-tray-actions"><button class="primary-button" ${items.length < 2 ? 'disabled aria-disabled="true"' : ''} onclick="app.uxOpenCompare(this)">${items.length < 2 ? 'یک محصول دیگر انتخاب کنید' : 'مقایسهٔ پیشنهادها'}</button><button class="link-button" onclick="app.uxClearCompare()">پاک‌کردن</button></div></div>`
 }
 
@@ -230,6 +233,7 @@ function compareNotes(items) {
   const notes = []
   if (units.size > 1) notes.push('واحد فروش این محصولات یکسان نیست؛ بدون مبنای تبدیل معتبر، قیمت‌ها ارزان‌تر یا گران‌تر معرفی نمی‌شوند.')
   if (priced.length < items.length) notes.push('برای محصول بدون قیمت ثبت‌شده، باید استعلام بگیرید.')
+  if (items.some(p => D.demoProduct?.(p))) notes.push('ستون‌های دارای برچسب «نمایشی» دادهٔ آزمایشی دارند؛ قیمت و موجودی آن‌ها واقعی نیست و مبنای تصمیم خرید قرار نمی‌گیرد.')
   notes.push('هزینهٔ حمل، زمان تحویل و شرایط پرداخت در داده‌های محصول ثبت نشده‌اند؛ مبلغ نهایی تا تعیین حمل و شرایط توسط فروشنده محاسبه نمی‌شود.')
   return notes
 }
@@ -238,11 +242,12 @@ function compareHtml() {
   const sameUnit = new Set(items.map(p => p.unit)).size === 1
   const priced = items.filter(p => p.price > 0)
   const min = sameUnit && priced.length >= 2 ? Math.min(...priced.map(p => p.price)) : null
-  const th = items.map(p => `<th scope="col"><button class="ux-name" onclick="app.uxCompareOpen('${J(p.id)}')">${D.esc(p.name)}</button><small>${D.esc(p.cat)}</small><span class="ux-cmp-actions"><button class="primary-button" onclick="app.addToCart('${J(p.id)}')">${p.price > 0 ? 'افزودن به استعلام' : 'درخواست قیمت'}</button><button class="link-button" onclick="app.uxToggleCompare('${J(p.id)}')">حذف از مقایسه</button></span></th>`).join('')
+  const th = items.map(p => `<th scope="col"><button class="ux-name" onclick="app.uxCompareOpen('${J(p.id)}')">${D.esc(p.name)}</button><small>${D.esc(p.cat)}</small>${D.demoProduct?.(p) ? '<span class="demo-tag">نمایشی</span>' : ''}<span class="ux-cmp-actions"><button class="primary-button" onclick="app.addToCart('${J(p.id)}')">${p.price > 0 ? 'افزودن به استعلام' : 'درخواست قیمت'}</button><button class="link-button" onclick="app.uxToggleCompare('${J(p.id)}')">حذف از مقایسه</button></span></th>`).join('')
   const row = (label, fn, cls = '') => `<tr class="${cls}"><th scope="row">${label}</th>${items.map(p => `<td>${fn(p)}</td>`).join('')}</tr>`
   const na = t => `<span class="ux-na">${t}</span>`
   const body = [
     row('فروشنده', p => D.esc(p.seller)),
+    row('وضعیت داده', p => D.demoProduct?.(p) ? '<span class="demo-tag">نمایشی</span>' : '<span class="ux-na">واقعی</span>'),
     row('قیمت واحد', p => { const i = priceInfo(p); return i.kind === 'priced' ? `<b class="ux-num">${i.value}</b> <small>${D.esc(i.unit)}</small>${min !== null && p.price === min ? '<em class="ux-best">کمترین قیمت در این واحد</em>' : ''}` : na('قیمت ثبت نشده') }, 'ux-key'),
     row('واحد فروش', p => D.esc(salesUnit(p) || '—')),
     row('مقدار قابل‌تأمین', p => { const s = stockInfo(p); return `<span class="ux-stock ux-stock--${s.kind}">${D.icon(s.icon)}${D.esc(s.text)}</span>` }),

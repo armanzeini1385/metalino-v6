@@ -6,21 +6,30 @@
       "name": "Authorized Document Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "metalino-ai-document-ingest",
       "parameters": {
         "httpMethod": "POST",
         "path": "metalino-ai-document-ingest",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
+      }
+    },
+    {
+      "id": "metalino-ai-document-ingest-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
       }
     },
     {
@@ -28,7 +37,10 @@
       "name": "Validate Authorized Document",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
         "jsCode": "const incoming = $input.first().json;\nconst body = incoming.body ?? incoming;\nif (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A JSON object is required');\nconst allowed = new Set(['source_type', 'source_id', 'title', 'content', 'locale', 'visibility']);\nfor (const key of Object.keys(body)) if (!allowed.has(key)) throw new Error(`Unsupported field: ${key}`);\nif (!['manual', 'product', 'page', 'policy'].includes(body.source_type)) throw new Error('source_type is invalid');\nif (typeof body.source_id !== 'string' || body.source_id.trim().length < 1 || body.source_id.trim().length > 100) throw new Error('source_id must contain 1 to 100 characters');\nif (typeof body.title !== 'string' || body.title.trim().length < 3 || body.title.trim().length > 200) throw new Error('title must contain 3 to 200 characters');\nif (typeof body.content !== 'string' || body.content.trim().length < 100 || body.content.trim().length > 40000) throw new Error('content must contain 100 to 40000 characters');\nconst content = body.content.trim();\nconst normalized = content.split(String.fromCharCode(13)).join(String.fromCharCode(10));\nconst paragraphs = [];\nlet current = [];\nfor (const line of normalized.split(String.fromCharCode(10))) {\n  const trimmed = line.trim();\n  if (!trimmed) {\n    if (current.length) paragraphs.push(current.join(' '));\n    current = [];\n  } else {\n    current.push(trimmed);\n  }\n}\nif (current.length) paragraphs.push(current.join(' '));\nif (!paragraphs.length || paragraphs.length > 40) throw new Error('Document must contain 1 to 40 paragraphs');\nif (paragraphs.some(paragraph => paragraph.length > 4000)) throw new Error('Each paragraph must contain at most 4000 characters');\nconst locale = body.locale ?? 'fa';\nif (!['fa', 'ar', 'tr'].includes(locale)) throw new Error('locale must be fa, ar or tr');\nconst visibility = body.visibility ?? 'private';\nif (!['private', 'authenticated'].includes(visibility)) throw new Error('visibility must be private or authenticated');\nconst payload = { source_type: body.source_type, source_id: body.source_id.trim(), title: body.title.trim(), content, locale, visibility };\nif (new TextEncoder().encode(JSON.stringify(payload)).length > 60000) throw new Error('Document exceeds the safe gateway body limit');\nreturn [{ json: { payload } }];"
       }
@@ -38,19 +50,29 @@
       "name": "Ingest Through AI Gateway",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 0],
+      "position": [
+        720,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 3000,
       "onError": "stopWorkflow",
       "parameters": {
         "method": "POST",
-        "url": "https://YOUR-AI-GATEWAY.example/ai/documents",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/documents",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Authorized Document Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 120000,
           "response": {
@@ -60,12 +82,6 @@
             }
           }
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
       }
     },
     {
@@ -73,7 +89,10 @@
       "name": "Return Document Receipt",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [720, 0],
+      "position": [
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}"
@@ -82,13 +101,48 @@
   ],
   "connections": {
     "Authorized Document Webhook": {
-      "main": [[{ "node": "Validate Authorized Document", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate Authorized Document": {
-      "main": [[{ "node": "Ingest Through AI Gateway", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Ingest Through AI Gateway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Ingest Through AI Gateway": {
-      "main": [[{ "node": "Return Document Receipt", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Return Document Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Validate Authorized Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

@@ -38,10 +38,14 @@
 #uxCount:focus{outline:2px solid var(--ux-brand);outline-offset:3px}
 .ux-active{list-style:none;display:flex;flex-wrap:wrap;gap:.45rem;margin:.25rem 0 .9rem;padding:0;align-items:center}
 .ux-active li{display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--ux-line);background:var(--ux-surface);border-radius:999px;padding:.15rem .3rem .15rem .75rem;font-size:.82rem}
-.ux-active li button{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border:0;border-radius:50%;background:transparent;color:var(--ux-mute)}
-.ux-active li button:hover{background:var(--ux-soft)}
-.ux-active li button .icon{width:.9rem;height:.9rem}
+.ux-active li:not(.ux-clear-all) button{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border:0;border-radius:50%;background:transparent;color:var(--ux-mute)}
+.ux-active li:not(.ux-clear-all) button:hover{background:var(--ux-soft)}
+.ux-active li:not(.ux-clear-all) button .icon{width:.9rem;height:.9rem}
 .ux-active li:last-child{border:0;background:none;padding:0}
+.ux-clear-btn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.4rem;padding-inline:1rem;border:1px solid color-mix(in srgb,var(--ux-bad) 32%,var(--ux-line));border-radius:999px;background:color-mix(in srgb,var(--ux-bad) 7%,var(--ux-surface));color:var(--ux-bad);font:inherit;font-size:.84rem;font-weight:800;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.ux-clear-btn .icon{width:1rem;height:1rem}
+.ux-clear-btn:hover{background:color-mix(in srgb,var(--ux-bad) 14%,var(--ux-surface));border-color:color-mix(in srgb,var(--ux-bad) 55%,var(--ux-line))}
+@media(pointer:coarse){.ux-clear-btn{min-height:2.9rem}}
 .ux-note{margin:0 0 .8rem;padding:.6rem .8rem;border-inline-start:3px solid var(--ux-warn);background:var(--ux-soft);border-radius:.4rem;font-size:.84rem;line-height:1.8}
 
 /* cards */
@@ -49,6 +53,7 @@
 .ux-card{display:flex;flex-direction:column;background:var(--ux-surface);position:relative}
 .ux-card .product-image{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border:0;padding:0;background:var(--ux-soft)}
 .ux-card .product-image img{width:100%;height:100%;object-fit:contain}
+.ux-card .product-image img[data-real-photo]{object-fit:contain!important}
 .ux-card-body{display:flex;flex-direction:column;gap:.45rem;padding:.9rem 1rem 1rem;flex:1}
 .ux-card h3{margin:0;font-size:1.02rem;line-height:1.6}
 .ux-name{all:unset;cursor:pointer;font-weight:800;color:var(--ux-ink);line-height:1.6;padding-block:.4rem;margin-block:-.4rem}
@@ -72,12 +77,6 @@
 .ux-compare.is-on{border-style:solid;border-color:var(--ux-brand);background:var(--ux-soft);font-weight:700}
 .ux-compare.is-disabled{opacity:.6;cursor:not-allowed}
 .ux-card .heart,.ux-card [data-fav]{z-index:2}
-
-/* header: دکمهٔ منوی راست + ثبت‌نام فشرده در عرض‌های بسیار کم */
-.header-menu-button{display:inline-grid;place-items:center;min-width:2.75rem;min-height:2.75rem}
-@media(max-width:359px){
-  .header-signup{display:none!important}
-}
 
 /* empty */
 .ux-empty{display:grid;gap:.6rem;justify-items:center;text-align:center;padding:2.5rem 1rem;border:1px dashed var(--ux-line);border-radius:1rem;background:var(--ux-surface)}
@@ -136,11 +135,11 @@ body.ux-lock .theme-toggle,body.ux-lock .cart-dock,body.ux-lock .notif-toggle,bo
   .ux-card-actions{flex-direction:column;align-items:stretch}
   .ux-inquire{min-height:2.9rem;justify-content:center}
   .ux-compare{justify-content:center;min-height:2.9rem}
-  .ux-tray{left:5.3rem;right:.5rem;inset-inline:auto;bottom:.5rem;margin-inline:0}
+  .ux-tray{inset-inline:auto;left:.5rem;right:.5rem;bottom:.5rem;margin-inline:0}
 }
 @media(pointer:coarse){
   .ux-inquire,.ux-compare,.ux-filter-toggle,.ux-cats .chip{min-height:2.9rem}
-  .ux-active li button{width:2.4rem;height:2.4rem}
+  .ux-active li:not(.ux-clear-all) button{width:2.4rem;height:2.4rem}
   .ux-tray-info li button{width:2.4rem;height:2.4rem}
 }
 @media(max-width:360px){
@@ -149,17 +148,32 @@ body.ux-lock .theme-toggle,body.ux-lock .cart-dock,body.ux-lock .notif-toggle,bo
 }
 @media(prefers-reduced-motion:reduce){.ux-products *,.ux-modal *{transition:none!important;animation:none!important}}
 
-/* grouped panel nav */
-.ux-nav>div{display:flex;align-items:center;gap:.4rem 1.1rem;overflow-x:auto;scrollbar-width:thin;flex-wrap:nowrap}
-.ux-nav a{position:relative;display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;white-space:nowrap}
-.ux-nav .ux-back{font-weight:800;border-inline-end:1px solid var(--color-line,#d9d3c7);padding-inline-end:1rem}
-.ux-nav .ux-back .icon{width:1rem;height:1rem;transform:scaleX(-1)}
-.ux-nav-group{display:inline-flex;align-items:center;gap:.3rem;padding-inline-end:1rem;border-inline-end:1px solid var(--color-line,#d9d3c7);flex:0 0 auto}
-.ux-nav-group:last-child{border:0}
-.ux-nav-group>b{font-size:.7rem;font-weight:700;color:var(--color-mute,#6b756f);margin-inline-end:.2rem}
+/* موبایل: کارت سادهٔ افقی با تصویر شفاف محصول */
+@media(max-width:640px){
+  .ux-products .ux-grid{grid-template-columns:1fr;gap:.85rem}
+  .ux-card{flex-direction:row;align-items:stretch}
+  .ux-card .product-image{flex:0 0 8.2rem;width:8.2rem;height:8.2rem;aspect-ratio:auto;align-self:center;margin:.55rem;border:0;border-radius:1rem;padding:.4rem;background:color-mix(in srgb,var(--ux-soft) 55%,transparent)}
+  .ux-card .product-image img{width:100%;height:100%;object-fit:contain!important;object-position:center}
+  .ux-card .product-image img[data-real-photo]{object-fit:contain!important}
+  .ux-card-body{padding:.7rem .85rem .8rem;gap:.3rem;min-width:0}
+  .ux-card h3{font-size:.98rem;line-height:1.55}
+  .ux-spec{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ux-meta{font-size:.74rem;gap:.15rem .6rem}
+  .ux-price b{font-size:1.08rem}
+  .ux-card-actions{flex-direction:row;align-items:center;gap:.4rem;padding-top:.45rem}
+  .ux-inquire{flex:1 1 auto;min-height:2.6rem;padding-inline:.75rem;font-size:.82rem}
+  .ux-compare{min-height:2.6rem;padding-inline:.55rem;font-size:.78rem}
+}
+@media(max-width:360px){
+  .ux-card .product-image{flex-basis:7.2rem;width:7.2rem}
+  .ux-compare span{display:none}
+}
+:root:not([data-theme="dark"]) .ux-card .product-image{background:transparent}
+:root[data-theme="dark"] .ux-card .product-image{background:color-mix(in srgb,var(--ux-soft) 55%,transparent)}
+
 .ux-count{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;padding-inline:.3rem;border-radius:999px;background:#9a4f1c;color:#fff;font-size:.72rem;font-weight:800}
-.ux-who{display:none;font-weight:700;padding-inline:.5rem}
-@media(min-width:1024px){.ux-who{display:inline}}
+.ux-who{display:none;max-width:7.5rem;font-weight:700;padding-inline:.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1280px){.ux-who{display:inline}}
 
 .ux-mobile-panel{display:inline-flex;font-weight:800}
 .ux-mobile-panel a{white-space:nowrap}

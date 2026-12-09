@@ -384,7 +384,7 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
     }
     if (contentPanel) {
       contentPanel.hidden = tab !== 'content'
-      if (tab === 'content' && !contentMount) contentMount = mountContentStudio(contentPanel, { db, toast })
+      if (tab === 'content' && !contentMount) contentMount = mountContentStudio(contentPanel, { db, toast, role })
     }
     if (demoPanel) demoPanel.hidden = tab !== 'demo'
     if (tab === 'demo') {

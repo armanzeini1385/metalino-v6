@@ -11,3 +11,5 @@ supabase/.temp/
 supabase/.branches/
 *.log
 .DS_Store
+qa-shots/
+.tmp-tts/

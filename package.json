@@ -12,12 +12,14 @@
     "test:sql": "node tests/sql-workflows.mjs",
     "test:browser": "node tests/browser/verify.mjs",
     "integrations:worker": "node integrations/worker.mjs",
-    "ai:gateway": "node ai/server.mjs"
+    "ai:gateway": "node ai/server.mjs",
+    "ai:edge": "node ai/build-edge.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "leaflet": "^1.9.4",
     "lucide": "^0.468.0",
+    "msedge-tts": "^2.1.1",
     "three": "0.181.1",
     "vite": "^7.1.7"
   },

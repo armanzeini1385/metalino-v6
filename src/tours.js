@@ -28,7 +28,7 @@ const BELL = {
 }
 
 const PAGE_HERO = {
-  target: ['.page-hero', '.ux-pagehead'],
+  target: ['.pg-head', '.ux-pagehead'],
   title: 'بالای صفحه',
   body: 'عنوان، توضیح و دکمه‌های اصلی این صفحه در همین بخش قرار دارند.'
 }
@@ -82,7 +82,7 @@ export const TOURS = {
 
   market: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'تابلو بازار',
       body: 'این صفحه نمای عملیاتی قیمت و موجودی کالاهای ثبت‌شده است؛ برای مقایسهٔ سریع پیش از استعلام.'
     },
@@ -100,7 +100,7 @@ export const TOURS = {
 
   vendors: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'انتخاب تأمین‌کننده',
       body: 'فهرست فروشندگان تأییدشده با شهر و وضعیت؛ می‌توانید محصولات هر فروشنده را ببینید یا از او استعلام بگیرید.'
     },
@@ -187,7 +187,7 @@ export const TOURS = {
 
   rfq: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'درخواست قیمت',
       body: 'یک درخواست را برای چند فروشنده بفرستید و پیشنهادهای مستقل را کنار هم ببینید.'
     },
@@ -216,7 +216,7 @@ export const TOURS = {
 
   orders: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'پیگیری سفارش',
       body: 'سفارش‌های مرتبط با حساب شما با وضعیت فعلی نمایش داده می‌شوند.'
     },
@@ -240,7 +240,7 @@ export const TOURS = {
 
   customer: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'پنل خریدار',
       body: 'درخواست‌ها، پیشنهادها و سفارش‌های شما از این پنل مدیریت می‌شوند.'
     },
@@ -273,7 +273,7 @@ export const TOURS = {
 
   admin: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'مرکز مدیریت',
       body: 'آمار و اطلاعاتی که این حساب مجاز به دیدن آن است، در این صفحه جمع شده است.'
     },
@@ -292,7 +292,7 @@ export const TOURS = {
 
   inventory: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'مدیریت کالا',
       body: 'محصولات فروشگاه‌های مجاز را ثبت، ویرایش یا بایگانی کنید.'
     },
@@ -311,7 +311,7 @@ export const TOURS = {
 
   vendor: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'مرکز عملیات فروشندگی',
       body: 'درخواست‌های تخصیص‌یافته، پیشنهاد قیمت، سفارش‌ها و کالاهای فروشگاه از این پنل مدیریت می‌شوند.'
     },
@@ -371,7 +371,7 @@ export const TOURS = {
 
   operations: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'مرکز عملیات',
       body: 'سفارش‌ها، تاریخچه و اقدامات مجاز بر اساس نقش و مجوز حساب نمایش داده می‌شوند.'
     },
@@ -511,7 +511,7 @@ export const TOURS = {
 
   favorites: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'علاقه‌مندی‌ها',
       body: 'محصولاتی که ذخیره کرده‌اید در این صفحه جمع شده‌اند.'
     },
@@ -592,7 +592,7 @@ export const TOURS = {
 
   estimate: [
     {
-      target: '.page-hero',
+      target: '.pg-head',
       title: 'آماده‌سازی استعلام پروژه',
       body: 'نوع و مقیاس پروژه را ثبت می‌کنید تا چک‌لیستی از اقلام برای استعلام ساخته شود. این ابزار جای برآورد نهایی طراح را نمی‌گیرد.'
     },
@@ -645,11 +645,11 @@ export function genericTour(view, { loggedIn = false, title = '' } = {}) {
   if (view === 'notFound' || view === 'resetPassword') return null
   const steps = []
   if (loggedIn) steps.push(NAV)
-  const hero = document.querySelector('.page-hero, .ux-pagehead')
+  const hero = document.querySelector('.pg-head, .ux-pagehead')
   const heading = document.querySelector('main h1')
   if (hero) {
     steps.push({
-      target: ['.page-hero', '.ux-pagehead'],
+      target: ['.pg-head', '.ux-pagehead'],
       title: 'بالای صفحه',
       body: 'عنوان، توضیح و دکمه‌های اصلی این صفحه در همین بخش قرار دارند.'
     })

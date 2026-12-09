@@ -62,6 +62,8 @@ const CSS = `
 .guide-page .gp-empty{padding:1rem;text-align:center;font-size:.74rem;color:var(--color-mute)}
 @media(min-width:860px){.guide-page .gp-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}.guide-page .gp-hero{grid-template-columns:1.2fr .8fr;align-items:center}}
 .guide-dock{position:fixed;z-index:130;inset-inline-end:1.1rem;bottom:5.6rem;display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;direction:rtl;max-width:calc(100vw - 2rem)}
+body.dsk-active .guide-dock{bottom:1.1rem}
+body.dsk-active:has(.ux-tray) .guide-dock{bottom:4.6rem}
 .guide-dock .gd-launch{display:inline-flex;align-items:center;gap:.45rem;padding:.65rem .9rem;border-radius:999px;border:1px solid #2b8060;background:linear-gradient(145deg,#176448,#0d3e2d);color:#eafff3;font-size:.75rem;font-weight:900;box-shadow:0 8px 25px #073c2b45;cursor:pointer}
 .guide-dock .gd-launch small{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;padding:0 .3rem;border-radius:999px;background:#d7f4e5;color:#12563f;font-size:.66rem;font-weight:900}
 .guide-dock .gd-panel{width:min(23rem,calc(100vw - 2rem));max-height:min(34rem,70vh);overflow:auto;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface);box-shadow:0 18px 45px #073c2b45;padding:.9rem;display:grid;gap:.65rem}

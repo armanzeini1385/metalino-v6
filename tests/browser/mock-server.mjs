@@ -17,6 +17,7 @@ const ids = {
 const users = [
   { id: ids.customer, role: 'customer', email: 'customer.local@example.test', name: 'خریدار محلی' },
   { id: ids.vendor, role: 'vendor_owner', email: 'vendor.local@example.test', name: 'مالک فروشگاه محلی' },
+  { id: '99999999-9999-4999-8999-999999999999', role: 'vendor_staff', email: 'vendorstaff.local@example.test', name: 'کاربر فروشگاه محلی' },
   { id: ids.operations, role: 'operations', email: 'operations.local@example.test', name: 'عملیات محلی' },
   { id: ids.qc, role: 'qc', email: 'qc.local@example.test', name: 'کنترل کیفیت محلی' },
   { id: ids.support, role: 'support', email: 'support.local@example.test', name: 'پشتیبانی محلی' },
@@ -247,7 +248,8 @@ let notifications = [
 const control = {
   vendorFinanceMode: 'data', checkoutFailuresRemaining: 0, operationsError: false, purchasesError: false,
   largeOrders: false, largeDocumentOrders: false, documentFinalizeFailuresRemaining: 0,
-  documentFinalizeLoseResponseRemaining: 0, documentStorageUploadFailuresRemaining: 0
+  documentFinalizeLoseResponseRemaining: 0, documentStorageUploadFailuresRemaining: 0,
+  demoActive: false, demoProductIds: [], demoVendorIds: []
 };
 const rpcCalls = [];
 const restCalls = [];
@@ -632,6 +634,13 @@ function rpc(req, res, url, user, payload) {
   if (control.operationsError && fn === 'ls_operations_workspace_037') return error(res, 503, 'Mock operations service unavailable');
   if (control.purchasesError && fn === 'ls_checkout_config_036') return error(res, 503, 'Mock checkout service unavailable');
   switch (fn) {
+    case 'ls_demo_mode_070': return json(res, 200, { active: Boolean(control.demoActive) });
+    case 'ls_demo_public_072': return json(res, 200, {
+      active: Boolean(control.demoActive),
+      product_ids: control.demoActive ? clone(control.demoProductIds) : [],
+      vendor_ids: control.demoActive ? clone(control.demoVendorIds) : []
+    });
+    case 'ls_module_enabled_050': return json(res, 200, control.viewFlags?.[payload.p_key] !== false);
     case 'ls_list_modules_050': {
       if (!isAdminRole(user?.role)) return error(res, 403, 'Administrator access required');
       return json(res, 200, { modules: clone(moduleRegistry), can_manage: user.role === 'super_admin' });
@@ -737,6 +746,7 @@ function rpc(req, res, url, user, payload) {
       notifications.forEach(row => { if (row.recipient_id === user.id && !row.read_at) { row.read_at = now; changed++; } });
       return json(res, 200, changed);
     }
+    case 'ls_save_appearance_068':
     case 'ls_save_appearance_049': {
       if (!isAdminRole(user?.role)) return error(res, 403, 'Administrator access required');
       const colors = [payload.p_primary_color, payload.p_accent_color, payload.p_background_color];
@@ -745,6 +755,7 @@ function rpc(req, res, url, user, payload) {
       appearance.primary_color = colors[0].toUpperCase();
       appearance.accent_color = colors[1].toUpperCase();
       appearance.background_color = colors[2].toUpperCase();
+      if (fn === 'ls_save_appearance_068') appearance.tokens = clone(payload.p_tokens || {});
       appearance.updated_by = user.id;
       appearance.updated_at = new Date().toISOString();
       return json(res, 200, clone(appearance));
@@ -1377,6 +1388,10 @@ export function createMockServer() {
         primary_color: '#0B6B4F', accent_color: '#F28C28', background_color: '#FFFFFF', updated_by: null, updated_at: PAST
       });
       delete payload.resetAppearance;
+      if (payload.resetDemo) {
+        control.demoActive = false; control.demoProductIds = []; control.demoVendorIds = [];
+        delete payload.resetDemo;
+      }
       Object.assign(control, payload);
       return json(res, 200, control);
     }

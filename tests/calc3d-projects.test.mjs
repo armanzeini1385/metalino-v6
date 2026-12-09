@@ -13,7 +13,8 @@ import { BASE, ADMIN, CUSTOMER, OTHER } from './calc3dBase.mjs'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 const MIGRATIONS = join(ROOT, '..', 'supabase', 'migrations')
-const read = name => readFileSync(join(MIGRATIONS, name), 'utf8')
+const ROLLBACKS = join(ROOT, '..', 'supabase', 'rollback')
+const read = name => readFileSync(join(name.endsWith('_ROLLBACK.sql') ? ROLLBACKS : MIGRATIONS, name), 'utf8')
 
 const M065 = read('065_calc3d.sql')
 const M067 = read('067_calc3d_projects.sql')

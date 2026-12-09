@@ -6,21 +6,30 @@
       "name": "Explicit Execution Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "metalino-ai-approval-execute",
       "parameters": {
         "httpMethod": "POST",
         "path": "metalino-ai-approval-execute",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
+      }
+    },
+    {
+      "id": "metalino-ai-execute-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
       }
     },
     {
@@ -28,7 +37,10 @@
       "name": "Require Explicit Human Confirmation",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
         "jsCode": "const incoming = $input.first().json;\nconst body = incoming.body ?? incoming;\nif (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A JSON object is required');\nconst allowed = new Set(['approval_id', 'confirm_execution']);\nfor (const key of Object.keys(body)) if (!allowed.has(key)) throw new Error(`Unsupported field: ${key}`);\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nif (typeof body.approval_id !== 'string' || !uuid.test(body.approval_id)) throw new Error('approval_id must be a UUID');\nif (body.confirm_execution !== true) throw new Error('Explicit confirm_execution=true is required');\nreturn [{ json: { approval_id: body.approval_id, body: {} } }];"
       }
@@ -38,19 +50,29 @@
       "name": "Execute Previously Approved Action",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 0],
+      "position": [
+        720,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 3000,
       "onError": "stopWorkflow",
       "parameters": {
         "method": "POST",
-        "url": "={{ 'https://YOUR-AI-GATEWAY.example/ai/approvals/' + $json.approval_id + '/execute' }}",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/approvals/' + $json.approval_id + '/execute' }}",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Explicit Execution Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 60000,
           "response": {
@@ -60,12 +82,6 @@
             }
           }
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
       }
     },
     {
@@ -73,7 +89,10 @@
       "name": "Return Execution Receipt",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [720, 0],
+      "position": [
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}"
@@ -82,13 +101,48 @@
   ],
   "connections": {
     "Explicit Execution Webhook": {
-      "main": [[{ "node": "Require Explicit Human Confirmation", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Require Explicit Human Confirmation": {
-      "main": [[{ "node": "Execute Previously Approved Action", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Execute Previously Approved Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Execute Previously Approved Action": {
-      "main": [[{ "node": "Return Execution Receipt", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Return Execution Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Require Explicit Human Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

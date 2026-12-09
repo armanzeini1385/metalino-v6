@@ -114,6 +114,7 @@ const CSS = `
 .c3d-steps button.is-on{background:var(--color-forest-800);border-color:var(--color-forest-800);color:#fff}
 .c3d-steps button.is-on b{background:rgba(255,255,255,.22);color:#fff}
 .c3d-layout{display:grid;gap:.9rem;margin-bottom:.9rem;align-items:start}
+.c3d-layout>*,.c3d-grid2>*{min-width:0}
 @media(min-width:980px){.c3d-layout{grid-template-columns:minmax(0,1.15fr) minmax(20rem,.85fr)}}
 .c3d-stage{position:relative;border:1px solid var(--color-line);border-radius:1rem;background:linear-gradient(180deg,#fbf8ef,#efe9da);min-height:21rem;overflow:hidden}
 .c3d-stage:fullscreen{width:100vw;height:100vh;max-width:none;border:0;border-radius:0}
@@ -160,7 +161,7 @@ const CSS = `
 .c3d-dims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
 .c3d-dims[hidden],.c3d-mix[hidden],.c3d-field[hidden]{display:none}
 .c3d-status{margin:0;font-size:.68rem;color:var(--color-mute);line-height:1.8;min-height:1.2rem}
-.c3d-card{padding:1rem;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface);margin-bottom:.9rem}
+.c3d-card{min-width:0;padding:1rem;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface);margin-bottom:.9rem}
 .c3d-card h3{margin:0 0 .7rem;font-size:.86rem;font-weight:900;color:var(--color-forest-950);display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
 .c3d-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.55rem;margin-bottom:.9rem}
 .c3d-stat{padding:.7rem .75rem;border:1px solid var(--color-line);border-radius:.9rem;background:var(--t-surface)}

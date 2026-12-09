@@ -60,6 +60,15 @@ test('grounding rejects invented citations and unsupported claims without eviden
   assert.throws(() => validateProviderEnvelope({ type: 'final', output: output('buyer', { citations: [{ chunk_id: 'cccccccc-1111-4111-8111-111111111111' }] }) }, { agent: 'buyer', locale: 'fa', retrieval }), /not present/)
   assert.throws(() => validateProviderEnvelope({ type: 'final', output: output('buyer', { citations: [] }) }, { agent: 'buyer', locale: 'fa', retrieval }), /requires retrieved evidence/)
   assert.equal(validateProviderEnvelope({ type: 'final', output: output('buyer', { grounding: 'insufficient_context', citations: [] }) }, { agent: 'buyer', locale: 'fa', retrieval: [] }).output.grounding, 'insufficient_context')
+  assert.throws(() => validateProviderEnvelope({ type: 'final', output: output('buyer', { citations: [] }) }, { agent: 'buyer', locale: 'fa', retrieval: [], toolResults: [] }), /requires retrieved evidence/)
+  assert.equal(validateProviderEnvelope({ type: 'final', output: output('buyer', { citations: [] }) }, { agent: 'buyer', locale: 'fa', retrieval: [], toolResults: [{ id: 'tc-1', tool: 'catalog.search', ok: true, result: [{ price: 418000 }] }] }).output.grounding, 'supported')
+  const productId = 'a9729932-a858-4710-96fc-6d27983cf9ec'
+  const echoedId = { type: 'final', output: output('buyer', { citations: [{ chunk_id: productId }] }) }
+  const toolBacked = { agent: 'buyer', locale: 'fa', retrieval: [], toolResults: [{ id: 'tc-1', tool: 'catalog.search', ok: true, result: [{ id: productId, price: 418000 }] }] }
+  assert.deepEqual(validateProviderEnvelope(echoedId, toolBacked).output.citations, [])
+  assert.equal(validateProviderEnvelope(echoedId, toolBacked).output.grounding, 'supported')
+  assert.throws(() => validateProviderEnvelope(echoedId, { agent: 'buyer', locale: 'fa', retrieval, toolResults: [] }), /not present/)
+  assert.throws(() => validateProviderEnvelope(echoedId, { ...toolBacked, toolResults: [{ id: 'tc-1', tool: 'catalog.search', ok: false, error_code: 'tool_unavailable' }] }), /not present/)
 })
 
 test('document chunking is deterministic, bounded and rejects oversized paragraphs', () => {

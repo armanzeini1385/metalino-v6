@@ -6,21 +6,30 @@
       "name": "Human Decision Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "metalino-ai-approval-decision",
       "parameters": {
         "httpMethod": "POST",
         "path": "metalino-ai-approval-decision",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
+      }
+    },
+    {
+      "id": "metalino-ai-decision-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
       }
     },
     {
@@ -28,7 +37,10 @@
       "name": "Validate Human Decision",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
         "jsCode": "const incoming = $input.first().json;\nconst body = incoming.body ?? incoming;\nif (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A JSON object is required');\nconst allowed = new Set(['approval_id', 'decision', 'note']);\nfor (const key of Object.keys(body)) if (!allowed.has(key)) throw new Error(`Unsupported field: ${key}`);\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nif (typeof body.approval_id !== 'string' || !uuid.test(body.approval_id)) throw new Error('approval_id must be a UUID');\nif (!['approve', 'reject'].includes(body.decision)) throw new Error('decision must be approve or reject');\nif (typeof body.note !== 'string' || body.note.trim().length < 5 || body.note.trim().length > 1000) throw new Error('note must contain 5 to 1000 characters');\nreturn [{ json: { approval_id: body.approval_id, body: { decision: body.decision, note: body.note.trim() } } }];"
       }
@@ -38,19 +50,29 @@
       "name": "Record Decision Only",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 0],
+      "position": [
+        720,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 2000,
       "onError": "stopWorkflow",
       "parameters": {
         "method": "POST",
-        "url": "={{ 'https://YOUR-AI-GATEWAY.example/ai/approvals/' + $json.approval_id + '/decision' }}",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/approvals/' + $json.approval_id + '/decision' }}",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Human Decision Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 30000,
           "response": {
@@ -60,12 +82,6 @@
             }
           }
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
       }
     },
     {
@@ -73,7 +89,10 @@
       "name": "Return Decision Receipt",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [720, 0],
+      "position": [
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}"
@@ -82,13 +101,48 @@
   ],
   "connections": {
     "Human Decision Webhook": {
-      "main": [[{ "node": "Validate Human Decision", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate Human Decision": {
-      "main": [[{ "node": "Record Decision Only", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Record Decision Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Record Decision Only": {
-      "main": [[{ "node": "Return Decision Receipt", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Return Decision Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Validate Human Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

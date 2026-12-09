@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = name => fs.readFileSync(path.join(ROOT, 'supabase/migrations', name), 'utf8')
-const ROLLBACK = fs.readFileSync(path.join(ROOT, 'supabase/migrations', '052_audit_search_ROLLBACK.sql'), 'utf8')
+const ROLLBACK = fs.readFileSync(path.join(ROOT, 'supabase/rollback', '052_audit_search_ROLLBACK.sql'), 'utf8')
 
 const ids = {
   admin: '11111111-1111-4111-8111-111111111111',

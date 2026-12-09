@@ -6,21 +6,30 @@
       "name": "Authenticated Chat Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "metalino-ai-chat",
       "parameters": {
         "httpMethod": "POST",
         "path": "metalino-ai-chat",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
+      }
+    },
+    {
+      "id": "metalino-ai-chat-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
       }
     },
     {
@@ -28,7 +37,10 @@
       "name": "Validate Chat Contract",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
         "jsCode": "const incoming = $input.first().json;\nconst body = incoming.body ?? incoming;\nif (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A JSON object is required');\nconst allowed = new Set(['message', 'agent', 'locale', 'conversation_id', 'idempotency_key', 'title']);\nfor (const key of Object.keys(body)) if (!allowed.has(key)) throw new Error(`Unsupported field: ${key}`);\nif (typeof body.message !== 'string' || body.message.trim().length < 2 || body.message.trim().length > 12000) throw new Error('message must contain 2 to 12000 characters');\nconst agents = new Set(['orchestrator', 'buyer', 'procurement', 'market_intelligence', 'seller', 'finance', 'logistics', 'support', 'seo_content', 'business_intelligence', 'quality_compliance']);\nif (!agents.has(body.agent)) throw new Error('agent is invalid');\nconst locale = body.locale ?? 'fa';\nif (!['fa', 'ar', 'tr'].includes(locale)) throw new Error('locale must be fa, ar or tr');\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nif (body.conversation_id != null && !uuid.test(body.conversation_id)) throw new Error('conversation_id must be a UUID or null');\nif (typeof body.idempotency_key !== 'string' || !/^[A-Za-z0-9_-]{16,100}$/.test(body.idempotency_key)) throw new Error('idempotency_key must contain 16 to 100 safe characters');\nif (body.title != null && (typeof body.title !== 'string' || body.title.trim().length > 120)) throw new Error('title must contain at most 120 characters');\nconst payload = { message: body.message.trim(), agent: body.agent, locale, conversation_id: body.conversation_id ?? null, idempotency_key: body.idempotency_key };\nif (body.title != null && body.title.trim()) payload.title = body.title.trim();\nif (new TextEncoder().encode(JSON.stringify(payload)).length > 60000) throw new Error('Request exceeds the safe gateway body limit');\nreturn [{ json: { payload } }];"
       }
@@ -38,19 +50,29 @@
       "name": "Call AI Gateway Chat",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 0],
+      "position": [
+        720,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 2000,
       "onError": "stopWorkflow",
       "parameters": {
         "method": "POST",
-        "url": "https://YOUR-AI-GATEWAY.example/ai/chat",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/chat",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Authenticated Chat Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 120000,
           "response": {
@@ -60,12 +82,6 @@
             }
           }
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
       }
     },
     {
@@ -73,7 +89,10 @@
       "name": "Return AI Result",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [720, 0],
+      "position": [
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}"
@@ -82,13 +101,48 @@
   ],
   "connections": {
     "Authenticated Chat Webhook": {
-      "main": [[{ "node": "Validate Chat Contract", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate Chat Contract": {
-      "main": [[{ "node": "Call AI Gateway Chat", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Call AI Gateway Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Call AI Gateway Chat": {
-      "main": [[{ "node": "Return AI Result", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Return AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Validate Chat Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

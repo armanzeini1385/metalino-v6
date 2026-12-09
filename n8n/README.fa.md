@@ -1,6 +1,6 @@
 # ورک‌فلوی‌های n8n متالینو
 
-این پوشه شامل دو ورک‌فلوی payment/logistics و ده ورک‌فلوی هوش مصنوعی است. همه عمداً `active: false` هستند تا فقط پس از تنظیم Credential و آزمون staging فعال شوند.
+این پوشه شامل دو ورک‌فلوی payment/logistics و ده ورک‌فلوی هوش مصنوعی است. فایل‌های این پوشه همه با `active: false` نگه داشته می‌شوند تا ورودیِ Git امن بماند. در instance فعلی، ده ورک‌فلوی هوش مصنوعی در تاریخ ۲۰۲۶-۱۲-۰۷ منتشر و فعال شدند؛ دو ورک‌فلوی سازه‌یار هنوز وارد instance نشده‌اند و همان‌طور غیرفعال‌اند.
 
 - `sazeyar-trusted-event-intake.json`: یک Webhook داخلی با Header Auth، اعتبارسنجی قرارداد و ارسال به inbox سرور.
 - `sazeyar-webhook-worker.json`: Schedule هر دقیقه برای پردازش batch با lease و retry.
@@ -58,7 +58,7 @@ Webhook ورک‌فلوی intake یک JSON object با این ساختار می�
 node --test tests/n8n-workflows.test.mjs tests/n8n-ai-workflows.test.mjs tests/integration-server.test.mjs
 ```
 
-این آزمون ساختار JSON، نبود Secret ثابت، مسیرهای داخلی، Credential reference و retry را بررسی می‌کند؛ اتصال واقعی n8n یا Provider را تأیید نمی‌کند.
+این آزمون ساختار JSON، نبود Secret ثابت، مسیرهای داخلی، عبور هدر توکن از node ورودی به node درخواست، نبود هرگونه اعتبارنامه در ده ورک‌فلوی هوش مصنوعی و retry محدود را بررسی می‌کند؛ اتصال واقعی n8n یا Provider را تأیید نمی‌کند.
 
 ## ورک‌فلوی‌های هوش مصنوعی متالینو
 
@@ -94,9 +94,11 @@ n8n در این مجموعه فقط لایهٔ انتقال است. احراز �
 | Metalino AI — Human Approval Decision | `rCySY28dNWOErLOg` | https://zvkfctks-n8n-eu.iranserver.app/workflow/rCySY28dNWOErLOg |
 | Metalino AI — Separate Approval Execution | `FpNB5xyshQteG2vh` | https://zvkfctks-n8n-eu.iranserver.app/workflow/FpNB5xyshQteG2vh |
 
-این نسخه‌ها Draft امن نیستند تا زمانی که Credential و نشانی gateway تنظیم نشوند: ارجاع Credential ناموجود در SDK ذخیره نشده و n8n برای Webhookها فعلاً «No credentials required» گزارش می‌کند. فعال‌سازی پیش از تکمیل این دو مورد ممنوع است.
+نشانی gateway در همهٔ ده ورک‌فلوی همین instance در تاریخ ۲۰۲۶-۱۲-۰۳ به تابع لبهٔ مستقرشده تنظیم شد. در تاریخ ۲۰۲۶-۱۲-۰۷ مدل احراز هویت از «توکن ثابت مشترک» به «عبور توکن فراخوان» تغییر کرد: این ده ورک‌فلو دیگر هیچ اعتبارنامه‌ای (Credential) مصرف نمی‌کنند و هیچ توکن ثابتی در آن‌ها نیست.
 
 ### پیش‌نیاز سرور
+
+مسیر فعلی استقرار، تابع لبهٔ Supabase با نام `ai-gateway` در پروژهٔ زنده است (نسخهٔ ۳، ۲۰۲۶-۱۲-۰۴، شامل پشتیبانی از `AI_MODEL`): `https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway`. اگر روی محیط دیگری gateway مستقل Node اجرا می‌کنید، بخش زیر آن مسیر را مستند می‌کند.
 
 1. migrationهای قبلی و `047_ai_gateway.sql` در staging اعمال و آزمون شده باشند.
 2. gateway روی HTTPS از یک reverse proxy اجرا شود؛ bind پیش‌فرض `127.0.0.1` را برای دسترسی شبکه تغییر ندهید مگر اینکه TLS و کنترل شبکه آماده باشد.
@@ -108,34 +110,62 @@ node --env-file=ai/.env ai/server.mjs
 
 دستور `npm run ai:gateway` فایل `.env` را خودکار بارگذاری نمی‌کند؛ در production متغیرها را از secret manager یا process manager امن تزریق کنید.
 
+3.1. برای مدل واقعی، این Secretها را فقط در داشبورد Supabase (Edge Functions → Secrets) و با حساب مالک پروژه ثبت کنید؛ هرگز در فایل، JSON ورک‌فلو یا Git نوشته نشوند:
+
+- `AI_PROVIDER` = `openai-compatible`
+- `AI_BASE_URL` = `https://api.openai.com/v1`
+- `AI_API_KEY` = کلید ارائه‌دهنده (فقط در داشبورد)
+- `AI_MODEL` = `gpt-4o-mini` (نام مدل ثبت‌شده در دیتابیس تغییر نمی‌کند؛ همین متغیر مدل ارسالی به ارائه‌دهنده را تعیین می‌کند)
+- اختیاری `AI_EMBEDDING_MODEL` = `text-embedding-3-small` (برای بازیابی برداری؛ وگرنه بازیابی متنی انجام می‌شود)
+- `AI_ALLOWED_ORIGINS` = فهرست دقیق مبدأهای مجاز با کاما، مثل `http://127.0.0.1:5174,http://localhost:5174`؛ تا تنظیم نشود، درخواست مرورگر با پاسخ پیش‌پرواز ۴۰۳ رد می‌شود.
+
+تا وقتی `AI_PROVIDER` تنظیم نشود، تابع عمداً روی ارائه‌دهندهٔ محلی قراردادگرا (`local`) می‌ماند و `/health` مقدار `provider: local` برمی‌گرداند.
+
 4. سلامت را پیش از اتصال n8n بررسی کنید:
 
 ```bash
-curl https://YOUR-AI-GATEWAY.example/health
+curl -H "Authorization: Bearer <publishable-key>" https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/health
 ```
 
-### ساخت Credential
+### مدل احراز هویت ده ورک‌فلوی هوش مصنوعی: عبور توکن فراخوان
 
-در n8n 2.45.5 ابتدا از منوی **Credentials → New Credential → Header Auth** Credential را به‌صورت دستی بسازید و سپس در nodeها انتخاب کنید. n8n هشدار `PLAIN_GENERIC_AUTH` می‌دهد اگر HTTP Request بخواهد Credential عمومی جدید را از داخل node بسازد؛ ساخت Credential از منوی Credentials و انتخاب همان Credential موجود این هشدار را برای اتصال واقعی برطرف می‌کند.
+از ۲۰۲۶-۱۲-۰۷ این ده ورک‌فلو توکن ثابت مشترک ندارند. زنجیره بدین صورت است:
 
-- **Name**: `Metalino AI acting user bearer token`
-- **Header Name**: `authorization`
-- **Header Value**: `Bearer <short-lived-supabase-user-access-token>`
+1. node `Webhook` با `authentication: none` باز است؛ درِ n8n روی یک توکن مشترک بسته نمی‌شود، چون آن توکن هم‌زمان هم برای همه یکسان است و هم ساعتی منقضی می‌شود.
+2. node `Require Caller Bearer` بی‌درنگ درخواستی را که هدر `Authorization` آن یک توکن `Bearer` واقعی نباشد رد می‌کند (خطای workflow و پاسخ ۵۰۰؛ هیچ درخواستی به Supabase نمی‌رود). این همان fail-closed است.
+3. node `HTTP Request` همان هدر `Authorization` را از خروجی `Webhook` به تابع لبهٔ `ai-gateway` می‌فرستد: `={{ $('نام Webhook').first().json.headers.authorization }}`.
+4. مرز اصلی همان‌جا می‌ماند: پلتفرم Supabase با `verify_jwt: true` امضای توکن را می‌سنجد و gateway هویت را از `/auth/v1/user` می‌گیرد؛ RLS تصمیم می‌گیرد چه داده‌ای دیده می‌شود. n8n فقط لایهٔ انتقال است.
 
 قواعد امنیتی:
 
-- توکن باید access token کوتاه‌مدت همان کاربر انسانی باشد و فقط در Credential Store محافظت‌شدهٔ n8n نگهداری شود؛ هرگز در JSON ورک‌فلو، کد، لاگ یا گفتگو قرار نگیرد.
+- هیچ `service_role`، anon key، کلید ارائه‌دهنده، رمز عبور یا توکن کاربری در JSON ورک‌فلو، node یا لاگ نوشته نمی‌شود؛ تنها چیزی که عبور می‌کند توکن خودِ فراخوان است.
+- فراخوان باید با هویت خودش توکن بیاورد (کاربر انسانی یا سرویس احرازشدهٔ سمت سرور). توکن هر کاربر فقط داده‌های همان کاربر را می‌بیند.
+- توکن در دادهٔ اجرای n8n (هدر ورودی Webhook) ذخیره می‌شود. پیش از استفادهٔ گسترده، در تنظیمات instance گزینهٔ execution data masking/locking را روشن کنید و اجرای قدیمی را پاک کنید.
+- اعتبارنامهٔ قدیمی `Metalino AI acting user bearer token` (شناسهٔ `WxcGNhzjMq99piya`) دیگر از هیچ nodeای مصرف نمی‌شود؛ چون `authentication: none` است، اثری بر درخواست ندارد و مالک می‌تواند از منوی Credentials آن را حذف کند.
+- پیام گفتگو و متن سند می‌تواند محرمانه باشد؛ دسترسی به Executionها را فقط برای تیم مورد اعتماد نگه دارید.
+
+### ساخت اعتبارنامه (تنها دو ورک‌فلوی سازه‌یار)
+
+ده ورک‌فلوی هوش مصنوعی از این بخش خارج شده‌اند و توکن ثابت نمی‌خواهند؛ فقط دو ورک‌فلوی سازه‌یار اعتبارنامهٔ Header Auth می‌سازند. در n8n 2.45.5 اگر اعتبارنامه‌ای لازم بود، نخست از منوی **Credentials → New Credential → Header Auth** آن را دستی بسازید و سپس در node انتخاب کنید؛ ساخت اعتبارنامه از منوی Credentials هشدار `PLAIN_GENERIC_AUTH` را برطرف می‌کند.
+
+- **Name**: `Sazeyar integration worker token` (فقط برای دو ورک‌فلوی سازه‌یار؛ ده ورک‌فلوی هوش مصنوعی هیچ اعتبارنامه‌ای نمی‌خواهند)
+- **Header Name**: `authorization`
+- **Header Value**: `Bearer <INTEGRATION_WORKER_TOKEN>`
+
+قواعد امنیتی:
+
+- توکن worker فقط در Credential Store محافظت‌شدهٔ n8n نگهداری شود؛ هرگز در JSON ورک‌فلو، کد، لاگ یا گفتگو قرار نگیرد.
 - `service_role`، anon key، رمز Supabase، refresh token و کلید provider جایگزین این توکن نیستند.
 - هر اپراتور باید با هویت خودش اقدام کند؛ استفاده از توکن یک مدیر برای همهٔ کاربران مجاز نیست.
-- Supabase access token منقضی می‌شود. این نسخه refresh token خودکار ندارد؛ پیش از انقضا Credential را به‌روزرسانی کنید یا از یک broker احرازشدهٔ سمت سرور استفاده کنید. تا آماره نشود، این ورک‌فلوی‌ها برای staging و اجرای انسانی آماده‌اند، نه یک سامانهٔ production چندکاربرهٔ خودکار.
+- در مدل «عبور توکن فراخوان» هیچ توکنی برای تازه‌سازی یا جایگزینی در n8n ذخیره نمی‌شود؛ توکن به‌صورت زنده از فراخوان می‌آید و با همان عمر کوتاه اعتبار دارد. اگر فراخوانی سمت سرور نیاز دارید، همان سرویس باید توکن کاربر را همراه درخواست بفرستد.
 - Credential و Executionها را فقط برای تیم مورد اعتماد نگه دارید؛ پیام گفتگو و متن سند می‌توانند محرمانه باشند.
 
 ### Import و اتصال
 
 1. در instance فعلی، ده ورک‌فلو از جدول بالا را باز کنید؛ دوباره Import نکنید تا نسخهٔ تکراری ساخته نشود. برای instance دیگر، هر ده فایل `metalino-ai-*.json` را از **Workflows → Import from File** وارد کنید.
-2. در همهٔ nodeهای `Webhook` و `HTTP Request`، Credential `Metalino AI acting user bearer token` را انتخاب کنید. شناسهٔ `REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID` فقط placeholder است.
-3. در nodeهای `HTTP Request`، `https://YOUR-AI-GATEWAY.example` را با نشانی HTTPS واقعی gateway بدون مسیر اضافی جایگزین کنید.
-4. ورک‌فلویها را غیرفعال نگه دارید. تا وقتی Credential Webhook انتخاب نشده، n8n هدر `authorization` را بررسی نمی‌کند؛ فعال‌سازی در این حالت ممنوع است.
+2. هیچ nodeای از این ده ورک‌فلو اعتبارنامه نمی‌خواهد؛ node `Require Caller Bearer` مستقیماً پس از `Webhook` می‌آید و `HTTP Request` هدر `Authorization` را از همان `Webhook` برمی‌دارد. شناسهٔ قدیمی `REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID` از فایل‌ها حذف شده است.
+3. نشانی همهٔ nodeهای `HTTP Request` در instance فعلی از قبل به `https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway` تنظیم شده است؛ فقط بررسی کنید مسیرها پیشوند تکراری نداشته باشند.
+4. در instance فعلی هر ده ورک‌فلو منتشر و فعال‌اند؛ مسیر production با همان توکن فراخوان کار می‌کند و درخواست بی‌توکن در node `Require Caller Bearer` رد می‌شود. اگر instance تازه‌ای می‌سازید، تا پایان همین فهرست فعال‌سازی را عقب بیندازید.
 5. ابتدا `catalog` را اجرا کنید؛ پاسخ باید agentهای مجاز همان حساب را برگرداند. سپس یک گفتگوی ساختگی با `idempotency_key` جدید بسازید و run را از ورک‌فلوی وضعیت بخوانید.
 6. تصمیم و اجرا را با یک approval ساختگی آزمایش کنید. پس از موفقیت staging و تأیید جداگانهٔ مالک، فقط ورک‌فلوی موردنیاز را **Active** کنید.
 
@@ -193,7 +223,7 @@ curl https://YOUR-AI-GATEWAY.example/health
 
 ### وضعیت تأیید
 
-آزمون‌های محلی ساختار JSON، اتصال nodeها، Credential reference، نبود Secret ثابت، retry محدود، قرارداد ورودی و جدایی تصمیم/اجرا را بررسی می‌کنند. ساخت ده ورک‌فلو در n8n واقعی و غیرفعال‌بودن آن‌ها تأیید شده است؛ اجرای واقعی Webhook، اتصال Supabase live، provider/embedding واقعی، تازه‌سازی توکن و اجرای production تأیید نشده‌اند. علت اجرا نشدن، نبود Credential و نشانی gateway واقعی است.
+آزمون‌های محلی ساختار JSON، اتصال nodeها، نبود هرگونه Secret ثابت، نبود هر اعتبارنامه در ده ورک‌فلوی هوش مصنوعی، حضور node نگهبان، عبور هدر توکن، retry محدود، قرارداد ورودی و جدایی تصمیم/اجرا را بررسی می‌کنند. ساخت ده ورک‌فلو در n8n واقعی، انتشار و فعال‌بودنشان و نشانی gateway در همهٔ nodeها به تابع لبهٔ مستقرشده (نسخهٔ ۳) تأیید شده است. رفتار زندهٔ مسیر production آزموده شد: درخواست بدون توکن در همان node نگهبان رد می‌شود و هیچ درخواستی به بیرون نمی‌رود؛ درخواست با توکن آزمایشی تا تابع لبه می‌رسد و از Supabase پاسخ ۴۰۱ می‌گیرد، یعنی هدر واقعاً عبور داده می‌شود و مرز احراز هویت همان‌جاست. آنچه تأیید نشده: پاسخ موفق با توکن واقعی یک کاربر (نیازمند ورود مالک با همان هویت) و ثبت Secretهای ارائه‌دهنده؛ تا وقتی `AI_PROVIDER` ثبت نشود، مدل واقعی روشن نیست و ارائه‌دهندهٔ محلیِ قراردادگرا پاسخ می‌دهد.
 
 ```bash
 node --test tests/n8n-workflows.test.mjs tests/n8n-ai-workflows.test.mjs tests/ai-gateway.test.mjs

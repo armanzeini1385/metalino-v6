@@ -44,7 +44,7 @@
 1. در داشبورد Supabase پروژهٔ موردنظر را باز کنید.
 2. پیش از اجرای migration روی پروژهٔ واقعی، از داشبورد **Database → Backups** یک backup بگیرید یا نسخهٔ پایدار فعلی را با ابزار پشتیبان‌گیری تیم خود نگه دارید.
 3. به **SQL Editor → New query** بروید.
-4. برای دیتابیس کاملاً خالی، فقط فایل‌های ۰۰۱ تا ۰۴۹ فهرست زیر را به همین ترتیب، یک‌به‌یک، در SQL Editor اجرا کنید. چهار فایل آخر با timestamp برای اصلاح افزایشی یک clone از دیتابیس live فعلی‌اند و بخشی از نصب خالی نیستند. برای هر فایل، کل محتوای فایل محلی را کپی کنید، **Run** را بزنید و تا پایان موفق منتظر بمانید:
+4. برای دیتابیس کاملاً خالی، فایل‌ها را به **ترتیب وابستگی** زیر اجرا کنید (نه فقط ترتیب عددی نام فایل): ابتدا ۰۰۱ تا ۰۴۹ یک‌به‌یک؛ سپس `20261128140000_documents_live_remediation.sql`؛ سپس `20261129120000_superadmin_access.sql`؛ سپس `050`، `050a` و `051` تا `071` (با `063a` در جای خودش پس از `063`). سه فایل `20261128121528`، `20261128123840` و `20261128132442` فقط برای clone دیتابیس زنده‌اند و روی نصب خالی نباید اجرا شوند. فهرست کامل زیر مرجع همهٔ فایل‌ها به ترتیب عددی است و بررسی آمادگی همان را می‌سنجد. برای هر فایل، کل محتوای فایل محلی را کپی کنید، **Run** را بزنید و تا پایان موفق منتظر بمانید. این ترتیب وابستگی روی PostgreSQL موقت با `npm run test:sql` آزمایش شده است.
 
    ```text
    supabase/migrations/001_luckysteel_core.sql
@@ -94,6 +94,31 @@
    supabase/migrations/047_ai_gateway.sql
    supabase/migrations/048_catalog_visibility_hardening.sql
    supabase/migrations/049_appearance_settings.sql
+   supabase/migrations/050_module_registry.sql
+   supabase/migrations/050a_super_admin_enum_bootstrap.sql
+   supabase/migrations/051_settings_versions.sql
+   supabase/migrations/052_audit_search.sql
+   supabase/migrations/053_rbac_matrix.sql
+   supabase/migrations/054_notification_center.sql
+   supabase/migrations/055_notification_producers.sql
+   supabase/migrations/056_rbac_enforcement.sql
+   supabase/migrations/057_enterprise_platform.sql
+   supabase/migrations/058_enterprise_hr_legal_promo.sql
+   supabase/migrations/059_logistics_carriers.sql
+   supabase/migrations/060_crm.sql
+   supabase/migrations/061_guide.sql
+   supabase/migrations/062_daily_reports.sql
+   supabase/migrations/063_intl_dashboard.sql
+   supabase/migrations/063a_legacy_support_crm_loyalty_tables.sql
+   supabase/migrations/064_support_tickets.sql
+   supabase/migrations/065_calc3d.sql
+   supabase/migrations/066_calc3d_crm_source.sql
+   supabase/migrations/067_calc3d_projects.sql
+   supabase/migrations/068_ui_tokens.sql
+   supabase/migrations/069_home_sections.sql
+   supabase/migrations/070_demo_seed.sql
+   supabase/migrations/071_content_publishing.sql
+   supabase/migrations/072_demo_public_manifest.sql
    supabase/migrations/20261128121528_finance_live_remediation.sql
    supabase/migrations/20261128123840_fulfillment_live_remediation.sql
    supabase/migrations/20261128132442_security_live_remediation.sql
@@ -135,6 +160,35 @@
 **اثر و rollback فایل ۰۴۷:** جدول‌های افزایشی مدل، کارشناس، گفتگو، پیام، اجرا، Approval، سند/chunk، بودجه و Audit اضافه می‌شوند؛ Credential مدل در دیتابیس ذخیره نمی‌شود. RLS مالکیت کاربر، RPCهای server-only، lease/idempotency، سقف روزانه و اعتبارسنجی خروجی/استناد مرز واقعی دسترسی‌اند. rollback عمداً fail-closed است تا Approval، بودجه و شاهد اجرا حذف نشوند. پیش از live backup تازه بگیرید، در staging خروجی نامعتبر، دسترسی کارشناس، بودجه، منقضی‌شدن Approval و ابطال اجرا را آزمایش کنید و مدل واقعی را فقط با Secret سمت سرور ثبت کنید.
 
 **اثر و rollback فایل ۰۴۹:** فقط جدول تک‌رکورد `ls_appearance_settings_049`، policy خواندن عمومی و RPC ذخیرهٔ مدیر اضافه می‌شود. هیچ جدول تجاری، مالی، سفارش، Auth یا Storage تغییر نمی‌کند؛ دسترسی مستقیم نوشتن برای Clients بسته است و رنگ‌های نامعتبر یا ذخیرهٔ غیرمدیر رد می‌شوند. Audit قبلی/بعدی نگه داشته می‌شود. rollback فقط همین جدول و RPC را حذف می‌کند و Audit را حفظ می‌کند. پیش از live، در staging خواندن عمومی، رد حساب غیرمدیر، رد رنگ نامعتبر، ذخیرهٔ مدیر و بازگشت به رنگ‌های پیش‌فرض را آزمایش کنید.
+
+### migrationهای ۰۵۰ تا ۰۷۱ و ۰۶۳a
+
+- `050` رجیستری ماژول‌ها و پرچم قابلیت را با یک جدول، شش ستون افزایشی روی `ls_feature_flags` و سه RPC مدیر ارشد اضافه می‌کند. خواندن رجیستری فقط برای مدیر است و نوشتن مستقیم بسته است.
+- `050a` مقدار `super_admin` را در enum نقش‌ها تضمین می‌کند، چون ۰۵۵ در مقایسهٔ enum به آن تکیه دارد. روی دیتابیس زنده این مقدار از قبل وجود دارد و فایل no-op است؛ روی نصب تازه پیش‌نیاز بازسازی را برمی‌گرداند.
+- `051` تاریخچه نسخه‌دار تنظیمات ظاهر را با یک جدول فقط-افزودنی، trigger ثبت نسخه و دو RPC اضافه می‌کند؛ بازگردانی فقط برای مدیر ارشد و همراه Audit است.
+- `052` برای جست‌وجوی صفحه‌بندی‌شدهٔ Audit Log دو index و یک RPC فقط-خواندنی اضافه می‌کند و به داده یا policy موجود دست نمی‌زند.
+- `053` ماتریس override دسترسی‌ها، resolver مجوز و دو RPC مدیر ارشد را اضافه می‌کند؛ دسترسی پایه همچنان از رجیستری ۰۵۰ می‌آید و override فقط انحراف را ثبت می‌کند.
+- `054` صندوق اعلان هر کاربر را با یک جدول، emitter فقط-سرویس و سه RPC سلف-سرویس اضافه می‌کند.
+- `055` هشت trigger تولید اعلان را روی سفارش، پرداخت، سند و پیشنهاد قیمت وصل می‌کند؛ خطای اعلان فقط هشدار است و تراکنش تجاری را برنمی‌گرداند.
+- `056` RPCهای تجاری موجود را با `ls_has_permission_053` محافظت می‌کند: بدنهٔ قبلی با نام `_pre056` نگه داشته می‌شود و فراخوانی مستقیم آن از Clients بسته است.
+- `057` تنظیمات پلتفرم (رابط دوگانه، سازندهٔ فرود، خط لولهٔ سفارش) و کنترل قابلیت را با دو جدول، trigger نسخه و پنج RPC اضافه می‌کند؛ فقط سه کلید غیرحساس عمومی خوانده می‌شوند.
+- `058` سازمان، نیروی انسانی، KPI، مخزن حقوقی و تخفیف را با هفت جدول فقط-RPC اضافه می‌کند؛ همهٔ نوشتن‌ها نقش‌دار و Audit شده‌اند.
+- `059` رجیستری باربری، مسیر و کرایه، بازبینی، سند، مقایسهٔ عمومی و برآورد کرایه را اضافه می‌کند.
+- `060` ماژول CRM (سرنخ، فعالیت، فیلد سفارشی، بخش‌بندی) را با جدول‌های فقط-RPC اضافه می‌کند.
+- `061` راهنمای شروع و مسیر آموزش نقش‌ها را اضافه می‌کند.
+- `062` گزارش روزانه و گزارش تماس تلفنی را با دو جدول فقط-RPC و هفت RPC اضافه می‌کند؛ همهٔ نوشتن‌ها نقش‌دار و Audit شده‌اند.
+- `063` داشبورد بین‌المللی فقط-خواندنی را از دادهٔ واقعی CRM، سفارش و پیشنهاد اضافه می‌کند؛ تبدیل ارز یا دادهٔ ساختگی ندارد.
+- `063a` ساختار زندهٔ سیزده جدول قدیمی پشتیبانی/CRM/وفاداری (`ls_tickets`، `ls_ticket_messages`، `ls_crm_*`، `ls_commission_rules`، `ls_credit_score_rules`، `ls_loyalty_*`، `ls_product_specs`، `ls_vendor_applications`) را که ۰۶۰/۰۶۴/۰۷۰ به آن‌ها تکیه دارند، برای بازسازی کامل از مخزن ثبت می‌کند. این فایل افزودنی و idempotent است؛ روی دیتابیس زنده فقط وجود آن‌ها را تأیید می‌کند و هیچ ردیف یا شیء موجود را تغییر نمی‌دهد. rollback آن تا زمانی که هیچ ردیفی در این جدول‌ها نباشد اجرا نمی‌شود.
+- `064` میز تیکت پشتیبانی با SLA را بدون تغییر در جدول‌های تیکت و پیام اضافه می‌کند: یازده RPC نقش‌دار، اعتبارسنجی سمت سرور و Audit.
+- `065` ماشین‌حساب سه‌بعدی را با جدول ضرایب، RPCهای محافظ و یک policy خواندن فایل نقشه در Storage اضافه می‌کند و برآوردها را در جدول موجود ذخیره می‌کند.
+- `066` منبع `calculator3d` را به CHECK منبع سرنخ CRM اضافه می‌کند؛ rollback آن تا زمانی که سرنخ با این منبع وجود دارد اجرا نمی‌شود.
+- `067` بدنهٔ پنج تابع ماشین‌حساب ۰۶۵ را برای پروژه/تعداد ساختمان/واحد/نما ارتقا می‌دهد؛ هیچ جدول، index، policy یا ردیفی تغییر نمی‌کند.
+- `068` توکن‌های طراحی را با یک ستون jsonb، RPC ذخیرهٔ ۰۶۸ و بازگردانی نسخه‌ای اضافه می‌کند؛ سطح خواندن عمومی تغییری نمی‌کند.
+- `069` ترتیب و نمایش بخش‌های صفحهٔ اصلی را به‌عنوان تنظیم نسخه‌دار اضافه می‌کند؛ ذخیره از مسیر مدیر ارشد ۰۵۷ و نسخه‌دار ۰۵۱ است.
+- `070` زیرساخت دادهٔ نمایشی قابل پاک‌سازی را با دو جدول دفتری و پنج تابع اضافه می‌کند. هیچ ردیف نمایشی هنگام migration ساخته نمی‌شود؛ seed و purge فقط با نقش `super_admin` (و purge با عبارت دقیق) اجرا می‌شوند و هر ردیف ساخته‌شده در manifest ثبت می‌شود.
+- `071` استودیوی تولید و انتشار محتوا را با کانال، کار هر کانال، صف انتشار سمت سرور، رسانهٔ خصوصی و باکت `content-media` اضافه می‌کند.
+
+rollbackهای ۰۵۰ تا ۰۷۱ و ۰۶۳a در `supabase/rollback` هستند و مانند بقیه فقط پس از backup و تأیید صریح اجرا می‌شوند. فایل‌های `*_ROLLBACK.sql` نباید در انتشار اولیه اجرا شوند.
 
 **اثر و rollback اصلاح مدارک:** فایل `20261128140000_documents_live_remediation.sql` ثبت مدارک را به فایل واقعی باکت خصوصی، مالک، MIME و حجم گره می‌زند؛ درج مستقیم Clients را می‌بندد، Audit وضعیت قبلی را اضافه می‌کند و خواندن/حذف Storage را محدود می‌کند. هیچ مدرک، رویداد یا فایل موجودی حذف یا بازنویسی نمی‌شود. جزئیات و rollback اختصاصی در `DOCUMENT_LIVE_REMEDIATION.fa.md` و `artifacts/live-documents-rollback-2026-11-28.sql` آمده است. پیش از live، فرانت جدید باید مستقر شده باشد؛ اجرای کامل Auth/PostgREST/Storage در staging همچنان الزامی است.
 

@@ -8,59 +8,59 @@ export const APPROVAL_TOOLS = Object.freeze(['rfq.create', 'task.create', 'conte
 
 export const AGENTS = Object.freeze({
   orchestrator: {
-    code: 'orchestrator', title: 'هماهنگ‌کننده', access: 'authenticated', workspace: null,
+    code: 'orchestrator', title: 'هماهنگ\u200cکننده', access: 'authenticated', workspace: null,
     tools: ['catalog.search', 'price.history', 'workspace.dashboard', 'order.summary', 'vendor.summary'],
-    purpose: 'مسیر درخواست را تشخیص می‌دهد و در صورت نیاز به کارشناس مناسب ارجاع می‌دهد.'
+    purpose: 'مسیر درخواست را تشخیص می\u200cدهد و در صورت نیاز به کارشناس مناسب ارجاع می\u200cدهد.'
   },
   buyer: {
     code: 'buyer', title: 'مشاور خرید', access: 'authenticated', workspace: null,
     tools: ['catalog.search', 'price.history', 'rfq.create'],
-    purpose: 'کاتالوگ و قیمت واقعی را برای تصمیم خرید بررسی و پیش‌نویس استعلام را پیشنهاد می‌کند.'
+    purpose: 'کاتالوگ و قیمت واقعی را برای تصمیم خرید بررسی و پیش\u200cنویس استعلام را پیشنهاد می\u200cکند.'
   },
   procurement: {
     code: 'procurement', title: 'تدارکات', access: 'authenticated', workspace: 'procurement',
     tools: ['catalog.search', 'workspace.dashboard', 'task.create'],
-    purpose: 'استعلام‌ها و صف تدارکات را تحلیل و کار پیگیری را با تأیید انسانی ثبت می‌کند.'
+    purpose: 'استعلام\u200cها و صف تدارکات را تحلیل و کار پیگیری را با تأیید انسانی ثبت می\u200cکند.'
   },
   market_intelligence: {
     code: 'market_intelligence', title: 'هوش بازار', access: 'authenticated', workspace: null,
     tools: ['catalog.search', 'price.history'],
-    purpose: 'تنها بر پایهٔ محصول، فروشنده و تاریخچهٔ قیمت ثبت‌شده تحلیل بازار ارائه می‌کند.'
+    purpose: 'تنها بر پایهٔ محصول، فروشنده و تاریخچهٔ قیمت ثبت\u200cشده تحلیل بازار ارائه می\u200cکند.'
   },
   seller: {
     code: 'seller', title: 'مشاور فروشنده', access: 'vendor', workspace: null,
     tools: ['catalog.search', 'price.history', 'vendor.summary'],
-    purpose: 'نمای فروشندهٔ مجاز و کاتالوگ واقعی را برای تصمیم‌های فروش خلاصه می‌کند.'
+    purpose: 'نمای فروشندهٔ مجاز و کاتالوگ واقعی را برای تصمیم\u200cهای فروش خلاصه می\u200cکند.'
   },
   finance: {
     code: 'finance', title: 'تحلیل مالی', access: 'workspace', workspace: 'accounting',
     tools: ['workspace.dashboard'],
-    purpose: 'رکوردهای محدود حسابداری را تحلیل می‌کند و هیچ پرداخت، بازگشت وجه یا تسویه‌ای را تأیید نمی‌کند.'
+    purpose: 'رکوردهای محدود حسابداری را تحلیل می\u200cکند و هیچ پرداخت، بازگشت وجه یا تسویه\u200cای را تأیید نمی\u200cکند.'
   },
   logistics: {
     code: 'logistics', title: 'لجستیک', access: 'workspace', workspace: 'logistics',
     tools: ['workspace.dashboard', 'order.summary'],
-    purpose: 'محموله‌های مجاز را بررسی می‌کند و وضعیت سفارش یا ارسال را تغییر نمی‌دهد.'
+    purpose: 'محموله\u200cهای مجاز را بررسی می\u200cکند و وضعیت سفارش یا ارسال را تغییر نمی\u200cدهد.'
   },
   support: {
     code: 'support', title: 'پشتیبانی', access: 'workspace', workspace: 'support',
     tools: ['workspace.dashboard', 'order.summary'],
-    purpose: 'یادداشت‌های داخلی مجاز را خلاصه و مسیر پیگیری را پیشنهاد می‌کند.'
+    purpose: 'یادداشت\u200cهای داخلی مجاز را خلاصه و مسیر پیگیری را پیشنهاد می\u200cکند.'
   },
   seo_content: {
     code: 'seo_content', title: 'محتوا و سئو', access: 'workspace', workspace: 'content_seo',
     tools: ['workspace.dashboard', 'content.publish'],
-    purpose: 'محتوا و سئو را با منابع مجاز پیش‌نویس می‌کند؛ انتشار نیازمند تأیید انسانی و بازبینی ترجمه است.'
+    purpose: 'محتوا و سئو را با منابع مجاز پیش\u200cنویس می\u200cکند؛ انتشار نیازمند تأیید انسانی و بازبینی ترجمه است.'
   },
   business_intelligence: {
-    code: 'business_intelligence', title: 'هوش کسب‌وکار', access: 'workspace', workspace: 'business',
+    code: 'business_intelligence', title: 'هوش کسب\u200cوکار', access: 'workspace', workspace: 'business',
     tools: ['workspace.dashboard'],
-    purpose: 'شاخص‌های محدود کسب‌وکار را گزارش می‌کند و داده‌ای خارج از دسترسی کاربر نمی‌خواند.'
+    purpose: 'شاخص\u200cهای محدود کسب\u200cوکار را گزارش می\u200cکند و داده\u200cای خارج از دسترسی کاربر نمی\u200cخواند.'
   },
   quality_compliance: {
     code: 'quality_compliance', title: 'کیفیت و انطباق', access: 'qc', workspace: null,
     tools: ['catalog.search', 'order.summary'],
-    purpose: 'نقاط بررسی کیفیت و انطباق را از سفارش و کاتالوگ مجاز استخراج می‌کند.'
+    purpose: 'نقاط بررسی کیفیت و انطباق را از سفارش و کاتالوگ مجاز استخراج می\u200cکند.'
   }
 })
 
@@ -160,11 +160,16 @@ export function validateProviderEnvelope(value, { agent, locale, retrieval, tool
     return { type: 'tool_calls', toolCalls: validateToolCalls(envelope.tool_calls, agent) }
   }
   if (envelope.type !== 'final') fail('provider envelope type is invalid')
-  const output = validateAgentOutput(envelope.output, { agent, locale })
+  let output = validateAgentOutput(envelope.output, { agent, locale })
   const retrieved = new Set(retrieval.map(item => item.chunk_id))
-  if (output.citations.some(citation => !retrieved.has(citation.chunk_id))) fail('citation is not present in retrieved context')
+  if (output.citations.some(citation => !retrieved.has(citation.chunk_id))) {
+    // With nothing retrieved there is no document to cite, so a cited id is the model echoing an
+    // identifier out of a successful read-tool payload. Keep the tool-backed answer and drop the citation.
+    const payloadNoise = !retrieval.length && toolResults.some(item => item.ok)
+    if (!payloadNoise) fail('citation is not present in retrieved context')
+    output = { ...output, citations: [] }
+  }
   if (output.grounding === 'supported' && !output.citations.length && !toolResults.length) fail('supported output requires retrieved evidence')
-  if (!retrieval.length && output.grounding === 'supported') fail('supported output cannot cite an empty retrieval set')
   return { type: 'final', output }
 }
 

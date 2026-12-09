@@ -1,4 +1,5 @@
 import { aiGatewayUrl } from './supabaseClient.js'
+import { resolveGatewayBase } from './aiGatewayBase.js'
 import { localeDirection, normalizeLocale } from './locales/index.js'
 import { esc, faDate, faNumber } from './uiKit.js'
 
@@ -47,26 +48,7 @@ function ensureStyles() {
 }
 
 function gatewayBase() {
-  if (!aiGatewayUrl) {
-    const error = new Error(ERROR_LABELS.gateway_not_configured)
-    error.code = 'gateway_not_configured'
-    throw error
-  }
-  try {
-    const url = new URL(aiGatewayUrl)
-    const local = ['127.0.0.1', 'localhost', '::1'].includes(url.hostname)
-    if (!['https:', 'http:'].includes(url.protocol) || (url.protocol === 'http:' && !local) || url.pathname.replace(/\/+$/, '')) {
-      const error = new Error(ERROR_LABELS.invalid_gateway_url)
-      error.code = 'invalid_gateway_url'
-      throw error
-    }
-    return url.origin
-  } catch (cause) {
-    if (cause.code === 'invalid_gateway_url') throw cause
-    const error = new Error(ERROR_LABELS.invalid_gateway_url)
-    error.code = 'invalid_gateway_url'
-    throw error
-  }
+  return resolveGatewayBase(aiGatewayUrl)
 }
 
 function errorMessage(error) {

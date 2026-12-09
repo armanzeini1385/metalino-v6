@@ -47,25 +47,49 @@ test('Metalino AI workflow imports are inactive, resolvable and credential refer
     }
     const webhook = data.nodes.find(node => node.type === 'n8n-nodes-base.webhook')
     const http = request(data)
-    assert.equal(webhook.parameters.authentication, 'genericAuth')
-    assert.equal(webhook.parameters.genericAuthType, 'httpHeaderAuth')
+    assert.equal(webhook.parameters.authentication, 'none', `${file} must not gate callers with a static token`)
+    assert.equal(webhook.parameters.genericAuthType, undefined, `${file} webhook must not reference a generic credential`)
+    assert.equal(webhook.credentials, undefined, `${file} webhook must hold no credential`)
     assert.equal(webhook.parameters.responseMode, 'responseNode')
-    assert.equal(http.parameters.authentication, 'genericAuth')
-    assert.equal(http.parameters.genericAuthType, 'httpHeaderAuth')
-    assert.equal(http.credentials.httpHeaderAuth.id, 'REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID')
-    assert.equal(webhook.credentials.httpHeaderAuth.id, http.credentials.httpHeaderAuth.id)
-    assert.match(http.parameters.url, /^=\{\{ .*\}\}$|^https:\/\/YOUR-AI-GATEWAY\.example\//)
+    assert.equal(http.parameters.authentication, undefined, `${file} gateway call must not reference a credential`)
+    assert.equal(http.parameters.genericAuthType, undefined, `${file} gateway call must not select a generic credential type`)
+    assert.equal(http.credentials, undefined, `${file} gateway call must hold no credential`)
+    assert.equal(http.parameters.sendHeaders, true, `${file} must forward the caller authorization header`)
+    assert.equal(http.parameters.headerParameters.parameters.length, 1, `${file} must forward exactly one header`)
+    const forwarded = http.parameters.headerParameters.parameters[0]
+    assert.equal(forwarded.name, 'Authorization', `${file} must forward the Authorization header`)
+    assert.equal(forwarded.value, `={{ $('${webhook.name}').first().json.headers.authorization }}`, `${file} must read the bearer token from its own webhook`)
+    assert.match(http.parameters.url, /^=\{\{ .*\}\}$|^https:\/\/rdbutldpcxrdjhderowv\.supabase\.co\/functions\/v1\/ai-gateway\//)
+    assert(http.parameters.url.includes('https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway'), `${file} must target the deployed ai-gateway function`)
     assert.equal(http.retryOnFail, true)
     assert(http.maxTries >= 1 && http.maxTries <= 3, `${file} retries must be bounded`)
     assert(http.waitBetweenTries >= 1000, `${file} retry delay must be bounded`)
     assert(data.nodes.some(node => node.type === 'n8n-nodes-base.respondToWebhook'))
     for (const node of data.nodes) {
-      if (node.credentials?.httpHeaderAuth) assert.match(node.credentials.httpHeaderAuth.id, /^REPLACE_WITH_/)
+      assert.equal(node.credentials, undefined, `${file} node ${node.name} must not bind any credential`)
       if (node.type === 'n8n-nodes-base.code') assert.doesNotThrow(() => new Function(node.parameters.jsCode), `${file} has invalid Code-node JavaScript`)
     }
     const serialized = JSON.stringify(data)
-    assert.doesNotMatch(serialized, /service_role|AI_API_KEY|AI_SERVICE_ROLE_KEY|SUPABASE_SERVICE|password/i)
+    assert.doesNotMatch(serialized, /service_role|AI_API_KEY|AI_SERVICE_ROLE_KEY|SUPABASE_SERVICE|password|httpHeaderAuth|REPLACE_WITH_/i)
     assert.doesNotMatch(serialized, /Bearer [A-Za-z0-9_-]{20,}/)
+  }
+})
+
+test('every Metalino AI workflow fails closed unless the caller supplies a bearer token', () => {
+  const token = 'eyJhbGciOi.abcdefghijklmnopqrstuvwxyz.0123456789'
+  for (const { file, data } of workflows) {
+    const webhook = data.nodes.find(node => node.type === 'n8n-nodes-base.webhook')
+    const guard = code(data, 'Require Caller Bearer')
+    assert(guard, `${file} is missing the caller bearer guard`)
+    assert.equal(data.connections[webhook.name].main[0][0].node, 'Require Caller Bearer', `${file} must guard the request before anything else runs`)
+    const next = data.connections['Require Caller Bearer'].main[0][0].node
+    assert(data.nodes.some(node => node.name === next && node.type !== 'n8n-nodes-base.respondToWebhook'), `${file} guard must continue the request chain`)
+    const incoming = { headers: { authorization: `Bearer ${token}` }, body: { message: 'x' }, query: { limit: '5' } }
+    assert.deepEqual(runCode(data, 'Require Caller Bearer', incoming)[0].json, incoming, `${file} guard must pass the webhook payload through untouched`)
+    assert.throws(() => runCode(data, 'Require Caller Bearer', { headers: {} }), /caller bearer token is required/, `${file} must reject an anonymous caller`)
+    assert.throws(() => runCode(data, 'Require Caller Bearer', { headers: { authorization: `Basic ${token}` } }), /caller bearer token is required/, `${file} must reject a non-bearer scheme`)
+    assert.throws(() => runCode(data, 'Require Caller Bearer', { headers: { authorization: 'Bearer tiny' } }), /caller bearer token is required/, `${file} must reject a truncated token`)
+    assert.throws(() => runCode(data, 'Require Caller Bearer', {}), /caller bearer token is required/, `${file} must reject a request without headers`)
   }
 })
 

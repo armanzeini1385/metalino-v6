@@ -6,7 +6,9 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const read = name => fs.readFileSync(path.join(ROOT, 'supabase/migrations', name), 'utf8')
+const MIGRATIONS = path.join(ROOT, 'supabase/migrations')
+const ROLLBACKS = path.join(ROOT, 'supabase/rollback')
+const read = name => fs.readFileSync(path.join(name.endsWith('_ROLLBACK.sql') ? ROLLBACKS : MIGRATIONS, name), 'utf8')
 const MIGRATION = read('071_content_publishing.sql')
 const ROLLBACK = read('071_content_publishing_ROLLBACK.sql')
 
@@ -50,6 +52,18 @@ create table public.ls_audit_logs(
 );
 create table public.ls_workspaces_046(code text primary key);
 insert into public.ls_workspaces_046(code) values ('content_seo');
+
+create table public.ls_module_registry_050(key text primary key, permission text[] not null default '{}');
+insert into public.ls_module_registry_050(key, permission) values ('marketing.content', array['admin','super_admin','operations']);
+create table public.ls_role_permissions_053(
+  role text not null,
+  module_key text not null references public.ls_module_registry_050(key) on delete cascade,
+  action text not null,
+  allowed boolean not null,
+  updated_by uuid,
+  updated_at timestamptz not null default now(),
+  primary key (role, module_key, action)
+);
 
 create table public.ls_workspace_content_046(
   id uuid primary key default gen_random_uuid(),
@@ -137,6 +151,10 @@ test('071 seeds four channels with only blog enabled', async () => {
   assert.equal(byChannel.linkedin.credential_ref, 'LINKEDIN_ACCESS_TOKEN')
   assert.equal(byChannel.youtube.credential_ref, 'YOUTUBE_OAUTH_REFRESH_TOKEN')
   assert.equal(byChannel.aparat.credential_ref, 'APARAT_TOKEN')
+  const perms = await db.query("select action from public.ls_role_permissions_053 where role = 'admin' and module_key = 'marketing.content' order by action")
+  assert.deepEqual(perms.rows.map(row => row.action), ['create', 'edit', 'publish', 'view'])
+  const opsPerms = await db.query("select action from public.ls_role_permissions_053 where role = 'operations' and module_key = 'marketing.content' order by action")
+  assert.deepEqual(opsPerms.rows.map(row => row.action), ['create', 'edit', 'publish'])
   await db.close()
 })
 
@@ -230,6 +248,20 @@ test('blog publish rejects incomplete articles', async () => {
   await asUser(db, ids.operations)
   const job = await save(db, blogPayload({ body: '', summary: '' }))
   await assert.rejects(() => queue(db, job.id), /CONTENT_INCOMPLETE/)
+  await db.close()
+})
+
+test('blog summary is limited to the SEO description length', async () => {
+  const db = await createDb()
+  await asUser(db, ids.operations)
+  await assert.rejects(() => save(db, blogPayload({ summary: 'م'.repeat(321) })), /320/)
+  await asPostgres(db)
+  const legacy = await db.query(
+    "insert into public.ls_content_jobs_071 (channel, topic, title, body, summary, created_by) values ('blog', 'موضوع قدیمی', 'عنوان قدیمی مقاله', 'متن کافی برای آزمون رکورد قدیمی با خلاصهٔ بلند.', $1, $2) returning id",
+    ['م'.repeat(321), ids.operations]
+  )
+  await asUser(db, ids.operations)
+  await assert.rejects(() => queue(db, legacy.rows[0].id), /۳۲۰/)
   await db.close()
 })
 

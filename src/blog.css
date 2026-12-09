@@ -1,0 +1,26 @@
+/* blog.css — وبلاگ متالینو */
+.blog-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))}
+.blog-grid--page{max-width:80rem;margin:0 auto}
+.blog-card{display:flex;flex-direction:column;background:var(--t-surface);border:1px solid var(--color-line);border-radius:1rem;overflow:hidden;box-shadow:var(--shadow-card,0 1px 2px rgb(17 50 39/.05))}
+.blog-card-art{display:block;position:relative;aspect-ratio:16/10;background:var(--color-paper-2);overflow:hidden}
+.blog-card-art img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.blog-card:hover .blog-card-art img{transform:scale(1.04)}
+.blog-card-date{position:absolute;inset-block-start:.7rem;inset-inline-end:.7rem;background:rgb(4 28 19/.72);color:#fff;font-size:.72rem;font-weight:700;padding:.2rem .6rem;border-radius:999px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.blog-card-body{display:grid;gap:.45rem;padding:1rem 1.05rem 1.1rem;align-content:start;flex:1}
+.blog-card-body h3{margin:0;font-size:1.02rem;line-height:1.7}
+.blog-card-body h3 a{color:var(--color-ink);text-decoration:none}
+.blog-card-body h3 a:hover{text-decoration:underline}
+.blog-card-body p{margin:0;color:var(--color-mute);font-size:.86rem;line-height:1.9}
+.blog-card-meta{color:var(--color-mute);font-size:.78rem}
+.blog-article{max-width:46rem;margin:0 auto;display:grid;gap:1rem;line-height:2.1;color:var(--color-ink)}
+.blog-article-cover{margin:0;border-radius:1rem;overflow:hidden;aspect-ratio:16/8;background:var(--color-paper-2)}
+.blog-article-cover img{width:100%;height:100%;object-fit:cover}
+.blog-article p{margin:0;font-size:.95rem}
+.blog-article-meta{color:var(--color-mute);font-size:.82rem}
+.blog-article-cta{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;padding:1rem 1.1rem;border-radius:.9rem;background:var(--color-paper-2);margin-top:.5rem}
+.blog-article-cta p{margin:0;font-size:.88rem}
+@media(max-width:640px){
+  .blog-grid{grid-template-columns:1fr}
+  .blog-card-art{aspect-ratio:16/9}
+  .blog-article-cover{aspect-ratio:16/9;border-radius:.85rem}
+}

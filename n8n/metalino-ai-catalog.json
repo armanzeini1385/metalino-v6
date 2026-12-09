@@ -6,21 +6,30 @@
       "name": "Authenticated Catalog Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "metalino-ai-catalog",
       "parameters": {
         "httpMethod": "GET",
         "path": "metalino-ai-catalog",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
+      }
+    },
+    {
+      "id": "metalino-ai-catalog-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
       }
     },
     {
@@ -28,16 +37,26 @@
       "name": "Read Allowed Agent Catalog",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [240, 0],
+      "position": [
+        480,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "onError": "stopWorkflow",
       "parameters": {
         "method": "GET",
-        "url": "https://YOUR-AI-GATEWAY.example/ai/catalog",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/catalog",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Authenticated Catalog Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 30000,
           "response": {
@@ -47,12 +66,6 @@
             }
           }
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
       }
     },
     {
@@ -60,7 +73,10 @@
       "name": "Return Agent Catalog",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [480, 0],
+      "position": [
+        720,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}"
@@ -69,10 +85,37 @@
   ],
   "connections": {
     "Authenticated Catalog Webhook": {
-      "main": [[{ "node": "Read Allowed Agent Catalog", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Read Allowed Agent Catalog": {
-      "main": [[{ "node": "Return Agent Catalog", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Return Agent Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Read Allowed Agent Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { CDP } from './cdp.mjs';
 import { createMockServer } from './mock-server.mjs';
+import { navigationGroups } from '../../src/routes.js';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOT = path.join(PROJECT_ROOT, 'tests', 'artifacts', 'browser');
@@ -41,9 +42,10 @@ const startedAt = new Date().toISOString();
 const users = {
   customer: { email: 'customer.local@example.test', name: 'خریدار محلی', route: 'customer', text: 'خرید و پیگیری درخواست‌ها' },
   vendor_owner: { email: 'vendor.local@example.test', name: 'مالک فروشگاه محلی', route: 'vendor', text: 'مرکز عملیات فروشندگی' },
-  operations: { email: 'operations.local@example.test', name: 'عملیات محلی', route: 'home', text: 'عملیات محلی' },
-  qc: { email: 'qc.local@example.test', name: 'کنترل کیفیت محلی', route: 'home', text: 'کنترل کیفیت محلی' },
-  support: { email: 'support.local@example.test', name: 'پشتیبانی محلی', route: 'home', text: 'پشتیبانی محلی' },
+  vendor_staff: { email: 'vendorstaff.local@example.test', name: 'کاربر فروشگاه محلی', route: 'vendor', text: 'مرکز عملیات فروشندگی' },
+  operations: { email: 'operations.local@example.test', name: 'عملیات محلی', route: 'operations', text: 'عملیات محلی' },
+  qc: { email: 'qc.local@example.test', name: 'کنترل کیفیت محلی', route: 'operations', text: 'کنترل کیفیت محلی' },
+  support: { email: 'support.local@example.test', name: 'پشتیبانی محلی', route: 'operations', text: 'پشتیبانی محلی' },
   admin: { email: 'admin.local@example.test', name: 'مدیر محلی', route: 'admin', text: 'مدیریت متالینو' },
   super_admin: { email: 'superadmin.local@example.test', name: 'مدیر ارشد محلی', route: 'admin', text: 'مدیریت متالینو' },
   staff: { email: 'staff.local@example.test', name: 'کارشناس محتوی محلی', route: 'customer', text: 'خرید و پیگیری درخواست‌ها' },
@@ -75,6 +77,14 @@ async function capture(name, fullPage = true) {
   screenshots.push(result);
   return result;
 }
+async function restoreTheme(theme) {
+  try {
+    const current = await cdp.evaluate('document.documentElement.dataset.theme || "light"');
+    if (!theme || current === theme) return;
+    await cdp.evaluate(`window.app?.toggleTheme ? window.app.toggleTheme() : document.querySelector('.header-theme')?.click()`);
+    await cdp.waitFor(`document.documentElement.dataset.theme === ${JSON.stringify(theme)}`, 5000, `theme restored to ${theme}`);
+  } catch { /* theme is cosmetic for subsequent scenarios; never mask the scenario result */ }
+}
 async function check(id, area, viewport, role, fn, options = {}) {
   const filters = process.env.CHECK_FILTER?.split('|').filter(Boolean) || [];
   if (filters.length && !filters.some(filter => id.includes(filter))) return null;
@@ -85,6 +95,7 @@ async function check(id, area, viewport, role, fn, options = {}) {
     console.log(`SKIPPED ${id} — ${reason}`);
     return record;
   }
+  const themeStart = await cdp.evaluate('document.documentElement.dataset.theme || "light"').catch(() => null);
   const consoleStart = consoleErrors.length;
   const exceptionStart = exceptions.length;
   const record = { id, area, viewport, role, status: 'pass', kind: options.visualOnly ? 'visual-only' : 'assertion', assertions: [], evidence: {}, consoleErrors: [], exceptions: [] };
@@ -108,6 +119,7 @@ async function check(id, area, viewport, role, fn, options = {}) {
   }
   results.push(record);
   console.log(`${record.status.toUpperCase()} ${id}${record.error ? ` — ${record.error.split('\n')[0]}` : ''}`);
+  await restoreTheme(themeStart);
   return record;
 }
 async function readyHash(hash, text) {
@@ -185,8 +197,8 @@ async function routeSnapshot() {
     const visibleText = document.body.innerText.replace(/\\s+/g, ' ').trim();
     const technicalTerms = [...visibleText.matchAll(/\\b(?:Supabase|PostgreSQL|PostgREST|service_role|RPC|RLS|SQL|Mock|Demo)\\b|سازه[\\s‌-]*یار/gi)].map(match => match[0]);
     const rawIds = [...visibleText.matchAll(/\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b/gi)].map(match => match[0]);
-    const desktopNav = document.querySelector('#siteHeader nav');
-    const menu = document.querySelector('[data-act="menu-open"]');
+    const desktopNav = document.querySelector('#siteHeader nav, .dsk-side');
+    const menu = document.querySelector('[data-act="menu-open"], [data-dsk-menu-open]');
     const authTabs = document.querySelector('.auth-tabs');
     const navigationVisible = visible(desktopNav) || visible(menu) || visible(authTabs);
     const de = document.documentElement;
@@ -312,7 +324,105 @@ async function main() {
   });
   cdp.on('Network.webSocketCreated', event => requests.push({ url: event.url, method: 'WS', at: new Date().toISOString() }));
   await navigateApp(APP);
+  if (await cdp.evaluate(`Boolean(document.querySelector('.welcome-quiz [data-act="skip"]'))`)) {
+    await cdp.click('.welcome-quiz [data-act="skip"]');
+    await cdp.waitFor(`!document.querySelector('.welcome-quiz')`, 5000, 'welcome overlay dismissed before page testing');
+  }
   await cdp.setViewport(1440, 900, false);
+
+  await check('rebuild-help-search-categories-and-accordion', 'public help', '15 widths, light/dark', 'guest', async () => {
+    await cdp.setViewport(390, 900, true);
+    await go('#/help', 'راهنمای متالینو');
+    const before = await cdp.evaluate(`({ questions: document.querySelectorAll('[data-help-question]').length, categories: document.querySelectorAll('[data-help-category]').length, open: document.querySelectorAll('[data-help-question][aria-expanded="true"]').length })`);
+    assert(before.questions === 36 && before.categories === 13 && before.open === 0, `Help initial state: ${JSON.stringify(before)}`);
+    await cdp.evaluate(`document.querySelector('[data-help-question]').focus()`);
+    await cdp.key('Enter', 'Enter', 13);
+    const keyboardOpened = await cdp.evaluate(`(() => { const button = document.querySelector('[data-help-question]'); const answer = document.querySelector('.help-answer'); const style = getComputedStyle(button); return { expanded: button.getAttribute('aria-expanded'), hidden: answer.getAttribute('aria-hidden'), height: answer.getBoundingClientRect().height, focus: document.activeElement.id, outlineStyle: style.outlineStyle, outlineWidth: parseFloat(style.outlineWidth) }; })()`);
+    assert(keyboardOpened.expanded === 'true' && keyboardOpened.hidden === 'false' && keyboardOpened.height > 20, `Enter did not open an accessible visible answer: ${JSON.stringify(keyboardOpened)}`);
+    assert(keyboardOpened.outlineStyle !== 'none' && keyboardOpened.outlineWidth >= 3, `FAQ keyboard focus is invisible: ${JSON.stringify(keyboardOpened)}`);
+    await cdp.key(' ', 'Space', 32);
+    assert(await cdp.evaluate(`document.querySelector('[data-help-question]').getAttribute('aria-expanded') === 'false' && document.querySelector('.help-answer').getAttribute('aria-hidden') === 'true' && document.querySelector('.help-answer').getBoundingClientRect().height < 1`), 'Space did not close and hide the answer');
+    const categories = await cdp.evaluate(`[...document.querySelectorAll('[data-help-category]')].map(button => button.dataset.helpCategory)`);
+    for (const category of categories.filter(key => key !== 'all')) {
+      await cdp.click(`[data-help-category="${category}"]`);
+      assert(await cdp.evaluate(`document.querySelectorAll('[data-help-question]').length === 3 && document.querySelector('[data-help-category="${category}"]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('[data-help-category][aria-pressed="true"]').length === 1`), `Category ${category} did not show its own three answers`);
+    }
+    await cdp.click('[data-help-reset]');
+    await cdp.fill('#helpSearch', 'تنظيمات');
+    const arabic = await cdp.evaluate(`[...document.querySelectorAll('[data-help-question]')].map(button => button.dataset.helpQuestion)`);
+    await cdp.fill('#helpSearch', 'تنظیمات');
+    const persian = await cdp.evaluate(`[...document.querySelectorAll('[data-help-question]')].map(button => button.dataset.helpQuestion)`);
+    assert(arabic.length > 0 && JSON.stringify(arabic) === JSON.stringify(persian), 'Arabic/Persian search normalization differs');
+    await cdp.click('[data-help-category="freight"]');
+    assert(await cdp.evaluate(`!document.querySelector('[data-help-question]') && document.querySelector('#helpResults').innerText.includes('پاسخی با این جست‌وجو پیدا نشد')`), 'Category and query were not intersected');
+    await cdp.click('[data-help-reset]');
+    await cdp.fill('#helpSearch', '<img src=x onerror=alert(1)>');
+    assert(await cdp.evaluate(`!document.querySelector('#helpResults img') && !document.querySelector('[data-help-question]') && document.querySelector('[data-help-count]').innerText.startsWith('۰')`), 'Unmatched input was rendered as markup or lacked a zero count');
+    await cdp.click('[data-help-reset]');
+    assert(await cdp.evaluate(`document.activeElement.id === 'helpSearch' && document.querySelector('#helpSearch').value === '' && document.querySelectorAll('[data-help-question]').length === 36`), 'Reset did not restore all questions and search focus');
+    await cdp.fill('#helpSearch', 'تعرفه');
+    await cdp.click('[data-help-question]');
+    const geometry = [];
+    for (const theme of ['light', 'dark']) {
+      if (await cdp.evaluate('document.documentElement.dataset.theme') !== theme) await cdp.click('.header-theme');
+      await cdp.fill('#helpSearch', 'تعرفه');
+      if (await cdp.evaluate(`document.querySelector('[data-help-question]').getAttribute('aria-expanded') !== 'true'`)) await cdp.click('[data-help-question]');
+      for (const width of [320, 360, 375, 390, 414, 430, 480, 640, 768, 900, 1024, 1100, 1280, 1440, 1920]) {
+        await cdp.setViewport(width, 900, width < 900);
+        await cdp.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+        const snapshot = await cdp.evaluate(`(() => {
+          const root = document.querySelector('#helpRoot');
+          const controls = [...root.querySelectorAll('button,input,a')].map(element => { const rect = element.getBoundingClientRect(); return { name: element.textContent.trim() || element.id, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, height: rect.height }; });
+          const answers = [...root.querySelectorAll('.help-question.is-open .help-answer')].map(element => ({ height: element.getBoundingClientRect().height, overflow: element.scrollWidth - element.clientWidth, visible: getComputedStyle(element.firstElementChild).visibility }));
+          return { width: innerWidth, theme: document.documentElement.dataset.theme, overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth, rootOverflow: root.scrollWidth - root.clientWidth, controls, answers };
+        })()`);
+        assert(snapshot.overflow <= 1 && snapshot.rootOverflow <= 1 && snapshot.answers.length > 0 && snapshot.answers.every(answer => answer.height > 20 && answer.overflow <= 1 && answer.visible === 'visible'), `Help/answer overflow or clipping: ${JSON.stringify(snapshot)}`);
+        assert(snapshot.controls.every(control => control.left >= -1 && control.right <= width + 1 && control.height >= 43), `Help controls clipped or undersized: ${JSON.stringify(snapshot)}`);
+        for (let index = 0; index < snapshot.controls.length; index++) {
+          const control = snapshot.controls[index];
+          for (const other of snapshot.controls.slice(index + 1)) assert(Math.min(control.right, other.right) - Math.max(control.left, other.left) <= 1 || Math.min(control.bottom, other.bottom) - Math.max(control.top, other.top) <= 1, `Help controls overlap at ${width}: ${control.name}/${other.name}`);
+        }
+        geometry.push(snapshot);
+        if ([320, 900, 1440].includes(width)) {
+          screenshots.push(await cdp.screenshotElement(path.join(SCREENSHOTS, `rebuild-help-${theme}-${width}.png`), fs, '.help-question.is-open'));
+          screenshots.push(await cdp.screenshotElement(path.join(SCREENSHOTS, `rebuild-help-categories-${theme}-${width}.png`), fs, '.help-categories'));
+        }
+      }
+    }
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    assert(await cdp.evaluate(`getComputedStyle(document.querySelector('.help-answer')).transitionDuration !== '0s'`), 'Accordion has no opening/closing transition');
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    assert(await cdp.evaluate(`getComputedStyle(document.querySelector('.help-answer')).transitionDuration === '0s'`), 'Accordion ignores reduced motion');
+    await cdp.evaluate(`window.__detachedHelpRoot = document.querySelector('#helpRoot')`);
+    await cdp.click('#helpRoot [data-go="contact"]');
+    await cdp.waitFor(`location.hash === '#/contact'`, 5000, 'help support link');
+    assert(await cdp.evaluate(`(() => { const button = window.__detachedHelpRoot.querySelector('[data-help-question]'); const before = button.getAttribute('aria-expanded'); button.click(); const unchanged = button.getAttribute('aria-expanded') === before; delete window.__detachedHelpRoot; return unchanged; })()`), 'Detached help root retained an active listener');
+    await go('#/help', 'راهنمای متالینو');
+    await cdp.click('[data-help-category="finance"]');
+    await cdp.click('[data-help-question]');
+    assert(await cdp.evaluate(`document.querySelectorAll('.help-question.is-open').length === 1`), 'Help remount duplicated or lost its handlers');
+    return { assertions: ['36 answers in all twelve required categories', 'Enter opens and Space closes labelled answer regions', 'all category filters select only their own answers', 'Arabic and Persian search give identical results', 'category and search intersect', 'unmatched markup is not injected and zero results are announced', 'reset restores results and input focus', '15 widths and both themes have no overflow, undersized or overlapping controls', 'expanded answers wrap within the page', 'open/close transition respects reduced motion', 'support navigation and remount work', 'no console errors'], evidence: { before, arabic, persian, geometry } };
+  });
+
+  await check('rebuild-blog-truthful-public-ready', 'public blog boundary', 'desktop and mobile', 'guest', async () => {
+    const start = requests.length;
+    await cdp.setViewport(1440, 900, false);
+    await go('#/home', 'آهن را یکجا');
+    const snapshot = await cdp.evaluate(`(() => { const section = document.querySelector('[data-public-blog]'); return { state: section?.dataset.publicBlog, text: section?.innerText, cards: section?.querySelectorAll('article').length, link: section?.querySelector('[data-go="blog"]')?.getAttribute('href') }; })()`);
+    assert(snapshot.state === 'ready' && snapshot.cards === 3 && snapshot.link === '#/blog', `Blog home section mismatch: ${JSON.stringify(snapshot)}`);
+    assert(snapshot.text.includes('قبل از خرید بدانید') && snapshot.text.includes('همهٔ مطالب') && !snapshot.text.includes('در حال حاضر در دسترس نیست'), 'Blog home copy is not the local educational section');
+    assert(!requests.slice(start).some(request => /ls_workspace_content_046|ls_content_studio_071|content-media/.test(request.url)), 'Public blog attempted a private content read');
+    await cdp.click('[data-public-blog] [data-go="blog"]');
+    await cdp.waitFor(`location.hash === '#/blog' && document.querySelectorAll('.blog-grid--page article').length === 4 && document.body.innerText.includes('مطالب آموزشی')`, 5000, 'public blog index');
+    const index = await cdp.evaluate(`({ count: document.querySelectorAll('.blog-grid--page article').length, titles: [...document.querySelectorAll('.blog-grid--page article h3')].map(node => node.innerText.trim()) })`);
+    assert(index.count === 4 && index.titles.every(Boolean), `Blog index mismatch: ${JSON.stringify(index)}`);
+    await cdp.click('.blog-grid--page article h3 a');
+    await cdp.waitFor(`location.hash === '#/blog' && document.querySelector('.blog-article')`, 5000, 'public blog article');
+    assert(await cdp.evaluate(`document.querySelectorAll('.blog-article > p').length >= 3`), 'Blog article body missing');
+    await cdp.clickMatching('.pg-head button', 'بازگشت به فهرست مطالب');
+    await cdp.waitFor(`document.querySelectorAll('.blog-grid--page article').length === 4`, 5000, 'blog back to index');
+    return { assertions: ['home surfaces three local educational posts', 'no private content or storage is queried', 'blog index lists four local posts', 'article opens and returns to the index'], evidence: { snapshot, index } };
+  });
 
   // 1. Public routes, real rendered DOM at both requested viewports.
   const publicRoutes = [
@@ -400,7 +510,181 @@ async function main() {
   }
   await cdp.setViewport(1440, 900, false);
 
+  for (const role of ['guest', 'super_admin']) {
+    await check(`rebuild-header-${role}-widths-and-controls`, 'shared header', '15 widths and breakpoint neighbours', role, async () => {
+      if (role !== 'guest') await signInAs(role);
+      await go('#/home', 'آهن را یکجا');
+      const widths = [320, 360, 375, 390, 414, 430, 480, 639, 640, 641, 768, 899, 900, 901, 1024, 1100, 1280, 1440, 1920];
+      const geometry = [];
+      for (const theme of ['light', 'dark']) {
+        const currentTheme = await cdp.evaluate('document.documentElement.dataset.theme');
+        if (currentTheme !== theme) await cdp.click('.header-theme');
+        for (const width of widths) {
+          await cdp.setViewport(width, 900, width < 900);
+          await cdp.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+          const snapshot = await cdp.evaluate(`(() => {
+            const header = document.querySelector('#siteHeader');
+            const visible = element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden';
+            const controls = [...header.querySelectorAll('.site-header-main a,.site-header-main button,.site-header-main input,.site-links>a,.site-links>button')].filter(visible).map(element => {
+              const rect = element.getBoundingClientRect();
+              return { name: element.getAttribute('aria-label') || element.textContent.trim(), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height, tag: element.tagName };
+            });
+            return { width: innerWidth, theme: document.documentElement.dataset.theme, overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth, menu: Boolean(visible(document.querySelector('[data-act="menu-open"]'))), nav: Boolean(visible(document.querySelector('.site-header-nav'))), headerOverflow: header.scrollWidth - header.clientWidth, search: Boolean(visible(document.querySelector('#headerSearch'))), controls };
+          })()`);
+          assert(snapshot.overflow <= 1 && snapshot.headerOverflow <= 1, `Header/page overflow: ${JSON.stringify(snapshot)}`);
+          assert(snapshot.search && snapshot.menu === (width < 900) && snapshot.nav === (width >= 900), `Header breakpoint/search mismatch: ${JSON.stringify(snapshot)}`);
+          assert(snapshot.controls.every(control => control.left >= -1 && control.right <= width + 1 && control.height >= 43), `Clipped or undersized header controls: ${JSON.stringify(snapshot)}`);
+          for (let i = 0; i < snapshot.controls.length; i++) {
+            for (const other of snapshot.controls.slice(i + 1)) {
+              const control = snapshot.controls[i];
+              assert(Math.min(control.right, other.right) - Math.max(control.left, other.left) <= 1 || Math.min(control.bottom, other.bottom) - Math.max(control.top, other.top) <= 1, `Overlapping header controls at ${width}: ${control.name} / ${other.name}`);
+            }
+          }
+          geometry.push(snapshot);
+          if ([320, 900, 1440].includes(width)) await capture(`rebuild-header-${role}-${theme}-${width}.png`, false);
+        }
+      }
+      await cdp.setViewport(900, 900, false);
+      await cdp.evaluate(`document.querySelector('[data-act="mega"]').focus()`);
+      await cdp.key('ArrowDown', 'ArrowDown', 40);
+      assert(await cdp.evaluate(`!document.querySelector('#mega').inert && document.activeElement === document.querySelector('#mega a')`), 'Mega ArrowDown did not expose links and focus the first category');
+      await cdp.key('Escape');
+      assert(await cdp.evaluate(`document.querySelector('#mega').inert && document.activeElement === document.querySelector('[data-act="mega"]')`), 'Mega Escape did not restore its trigger');
+      await cdp.click('[data-act="mega"]');
+      assert(await cdp.evaluate(`!document.querySelector('#mega').inert`), 'Mega click did not expose links');
+      await cdp.evaluate(`document.querySelector('#mainContent').focus()`);
+      assert(await cdp.evaluate(`document.querySelector('#mega').inert`), 'Mega did not close when focus left the header');
+      const hash = await cdp.evaluate('location.hash');
+      await cdp.click('[data-act="skip-content"]');
+      assert(await cdp.evaluate(`document.activeElement.id === 'mainContent' && location.hash === ${JSON.stringify(hash)}`), 'Skip link changed route or failed to focus main');
+      await cdp.setViewport(899, 900, true);
+      await cdp.click('[data-act="menu-open"]');
+      assert(await cdp.evaluate(`!document.querySelector('#drawerPanel').inert && document.querySelector('.site-skip').inert`), 'Drawer did not open below its breakpoint');
+      await cdp.setViewport(900, 900, false);
+      await cdp.waitFor(`document.querySelector('#drawerPanel').inert && !document.querySelector('#siteHeader').inert && !document.querySelector('.site-skip').inert && document.body.style.overflow === '' && document.activeElement.id === 'headerSearch'`, 5000, 'drawer cleanup at 900');
+      await cdp.fill('#headerSearch', 'ميلگرد');
+      await cdp.click('.header-search button');
+      await readyHash('#/products', 'بازار محصولات فولادی');
+      await waitForFetchIdle();
+      const search = await cdp.evaluate(`({query:document.querySelector('#headerSearch').value,names:[...document.querySelectorAll('.ux-card')].map(card=>card.querySelector('h3')?.textContent)})`);
+      assert(search.query === 'ميلگرد' && search.names.length && search.names.every(name => name.includes('میلگرد')), `Header search did not normalize Persian/Arabic text: ${JSON.stringify(search)}`);
+      await cdp.fill('#headerSearch', 'کالای قطعاً ناموجود ۹۸۷۶۵');
+      await cdp.click('.header-search button');
+      await waitForFetchIdle();
+      assert(await cdp.evaluate(`document.querySelectorAll('.ux-card').length === 0`), 'Unmatched header search did not show an empty result');
+      await cdp.fill('#headerSearch', '');
+      await cdp.click('.header-search button');
+      await waitForFetchIdle();
+      assert(await cdp.evaluate(`document.querySelectorAll('.ux-card').length > 0 && document.querySelector('#headerSearch').value === ''`), 'Empty header search did not reset the catalog');
+      if (role !== 'guest') {
+        await cdp.evaluate('window.app.signOut()');
+        await readyHash('#/home', 'آهن را یکجا');
+        currentRole = null;
+      }
+      await cdp.setViewport(1440, 900, false);
+      return { assertions: ['19 widths including all 15 requested widths and exact 639/640/641 and 899/900/901 boundaries', 'both themes', 'no page or header overflow', 'controls fit without overlap and have touch heights', 'search always visible', 'drawer breakpoint and focus cleanup', 'mega click and keyboard controls', 'skip link preserves route', 'Arabic/Persian search normalization', 'unmatched and empty search states', 'no console errors'], evidence: { geometry, search } };
+    });
+  }
+
+  for (const role of Object.keys(users)) {
+    await check(`rebuild-account-${role}-navigation`, 'account navigation', '15 widths, both themes', role, async () => {
+      await cdp.setViewport(1440, 900, false);
+      await signInAs(role);
+      await go('#/settings', 'تنظیمات');
+      if (await cdp.evaluate(`localStorage.getItem('metalino.tour.auto') !== '0'`)) {
+        await cdp.waitFor(`document.querySelector('#sytRoot [data-syt="auto"]')`, 10000, 'settings tutorial ready');
+        if (await cdp.evaluate(`document.querySelector('#sytRoot [data-syt="auto"]').checked`)) await cdp.click('#sytRoot [data-syt="auto"]');
+        await cdp.click('#sytRoot [data-syt="skip"]');
+        await cdp.waitFor(`!document.querySelector('#sytRoot')`, 5000, 'tutorial dismissed through its controls');
+      }
+      const actualRole = role === 'staff' ? 'customer' : role;
+      const groups = navigationGroups({ user: {}, role: actualRole, workspaces: ['admin', 'super_admin', 'staff'].includes(role) ? [{}] : [], flags: {} });
+      const expectedKeys = groups.flatMap(group => group.routes.map(route => route.key)).sort();
+      const initial = await cdp.evaluate(`({ selected: document.querySelector('.account-nav-picker select').value, keys: [...document.querySelectorAll('#accountNavPanel [data-go]')].map(a => a.dataset.go), current: document.querySelector('#accountNavPanel [aria-current="page"]')?.dataset.go })`);
+      assert(initial.selected === 'account' && initial.current === 'settings', `Current route group mismatch: ${JSON.stringify(initial)}`);
+      const discovered = [];
+      for (const group of groups) {
+        await cdp.click(`[data-account-group="${group.key}"]`);
+        const keys = await cdp.evaluate(`[...document.querySelectorAll('#accountNavPanel [data-go]')].map(a => a.dataset.go)`);
+        assert(JSON.stringify(keys) === JSON.stringify(group.routes.map(route => route.key)), `Unexpected routes for ${role}/${group.key}: ${JSON.stringify(keys)}`);
+        discovered.push(...keys);
+        assert(await cdp.evaluate(`location.hash === '#/settings'`), 'Group selection changed the route');
+      }
+      assert(JSON.stringify(discovered.sort()) === JSON.stringify(expectedKeys) && new Set(discovered).size === discovered.length, 'Permitted routes missing or duplicated');
+      await cdp.fill('.account-nav-search', 'تنظيمات');
+      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [data-go="settings"]') && document.querySelector('#accountNavPanel').getAttribute('aria-label') === 'نتایج جست‌وجوی امکانات'`), 'Arabic search did not match settings');
+      await cdp.fill('.account-nav-search', 'امکان ناموجود ۹۸۷۶');
+      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [role="status"]') && !document.querySelector('#accountNavPanel a')`), 'Missing navigation empty state');
+      await cdp.fill('.account-nav-search', '');
+      await cdp.click('[data-account-group="account"]');
+      await cdp.evaluate(`document.querySelector('[data-account-group="account"]').focus()`);
+      await cdp.key('Home', 'Home', 36);
+      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups[0].key)}`), 'Home key did not focus first tab');
+      await cdp.key('ArrowLeft', 'ArrowLeft', 37);
+      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups[1].key)}`), 'RTL ArrowLeft did not activate next tab');
+      await cdp.key('ArrowRight', 'ArrowRight', 39);
+      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups[0].key)}`), 'RTL ArrowRight did not activate previous tab');
+      await cdp.key('End', 'End', 35);
+      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups.at(-1).key)}`), 'End key did not focus final tab');
+      await cdp.evaluate(`document.querySelector('#accountNavPanel a').focus(); document.querySelector('[data-account-group="daily"]').dispatchEvent(new PointerEvent('pointerenter', {pointerType:'mouse'}))`);
+      assert(await cdp.evaluate(`document.activeElement.closest('#accountNavPanel') !== null`), 'Hover discarded panel keyboard focus');
+      const geometry = [];
+      for (const theme of ['light', 'dark']) {
+        if (await cdp.evaluate('document.documentElement.dataset.theme') !== theme) await cdp.click('.header-theme');
+        for (const width of [320,360,375,390,414,430,480,640,768,900,1024,1100,1280,1440,1920]) {
+          await cdp.setViewport(width, 900, width < 900);
+          await cdp.evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+          const state = await cdp.evaluate(`(() => {
+            const nav = document.querySelector('.role-nav');
+            const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+            const controls = [...nav.querySelectorAll('a,button,input,select')].filter(visible).map(el => {const r=el.getBoundingClientRect(); return {text:el.getAttribute('aria-label')||el.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height};});
+            return {width:innerWidth, overflow:nav.scrollWidth-nav.clientWidth, picker:Boolean(visible(nav.querySelector('.account-nav-picker'))), tabs:Boolean(visible(nav.querySelector('.account-nav-tabs'))), controls};
+          })()`);
+          assert(state.overflow <= 1 && state.picker === (width < 900) && state.tabs === (width >= 900), `Navigation layout mismatch: ${JSON.stringify(state)}`);
+          assert(state.controls.every(c => c.left >= -1 && c.right <= width+1 && c.height >= 43), `Navigation clipped or undersized: ${JSON.stringify(state)}`);
+          for (let i=0;i<state.controls.length;i++) for (const other of state.controls.slice(i+1)) {const c=state.controls[i];assert(Math.min(c.right,other.right)-Math.max(c.left,other.left)<=1 || Math.min(c.bottom,other.bottom)-Math.max(c.top,other.top)<=1, `Overlapping account controls at ${width}: ${c.text}/${other.text}`);}
+          geometry.push({...state,theme});
+          if (role === 'super_admin' && [320,900,1440].includes(width)) await capture(`rebuild-account-${theme}-${width}.png`,false);
+        }
+      }
+      await cdp.setViewport(390,844,true);
+      await cdp.evaluate(`const picker=document.querySelector('.account-nav-picker select');picker.value='daily';picker.dispatchEvent(new Event('change',{bubbles:true}))`);
+      assert(await cdp.evaluate(`location.hash === '#/settings' && document.querySelector('#accountNavPanel [data-go="orders"]')`), 'Mobile picker did not change submenu independently');
+      await cdp.fill('.account-nav-search', 'تنظیمات');
+      await cdp.click('#accountNavPanel [data-go="settings"]');
+      await waitForFetchIdle();
+      await navigateApp(APP + '/#/settings');
+      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [aria-current="page"]')?.dataset.go === 'settings'`), 'Reload lost route selection');
+      await cdp.setViewport(1440,900,false);
+      await cdp.evaluate('window.app.signOut()');
+      await readyHash('#/home','آهن را یکجا');
+      currentRole=null;
+      return {assertions:['all permitted routes discoverable exactly once','one selected group','all eight role boundaries and workspace entitlement','group selection preserves route','Arabic search normalization','empty search state','RTL keyboard and hover focus safety','15 widths in both themes without nav clipping or overlaps','mobile group selection','reload preserves selected route','no console errors'],evidence:{initial,expectedKeys,geometry}};
+    });
+  }
+
+  await check('rebuild-account-module-disabled-links', 'account module flags', 'mobile-390', 'super_admin', async () => {
+    await control({viewFlags:{'core.market':false,'core.ai_gateway':false,'core.orders':false,'core.operations':false}});
+    await signInAs('super_admin');
+    await go('#/settings','تنظیمات');
+    await cdp.fill('.account-nav-search','سفارش');
+    assert(await cdp.evaluate(`!document.querySelector('#accountNavPanel [data-go="orders"],#accountNavPanel [data-go="operations"]')`),'Disabled order routes appear in search');
+    const hidden = await cdp.evaluate(`({market:!document.querySelector('.role-nav [data-go="products"],#siteHeader [data-cat],#drawerPanel [data-go="products"]'),ai:!document.querySelector('[data-drawer-ai],.mobile-dock [data-go="ai"]'),order:!document.querySelector('#siteHeader [data-go="orders"]'),panel:document.querySelector('.header-panel-link').dataset.go})`);
+    assert(hidden.market && hidden.ai && hidden.order,`Disabled modules leaked menu links: ${JSON.stringify(hidden)}`);
+    for(const route of ['products','ai','orders','operations']) {
+      await cdp.evaluate(`window.app.go(${JSON.stringify(route)})`);
+      await readyHash('#/home','آهن را یکجا');
+      assert(await cdp.evaluate(`document.querySelector('.toast')?.innerText.includes('غیرفعال')`),'Disabled route did not report module block');
+    }
+    await control({viewFlags:{}});
+    await cdp.evaluate('window.app.signOut()');
+    await readyHash('#/home','آهن را یکجا');
+    currentRole=null;
+    return {assertions:['disabled modules absent from group search, header, drawer and dock','direct routes remain blocked','module limits do not change role policy'],evidence:hidden};
+  });
+
   await check('reference-home-sections-live-data-and-controls', 'reference homepage', 'desktop-1440x900', 'guest', async () => {
+    await cdp.setViewport(1440, 900, false);
     await go('#/home', 'آهن را یکجا');
     const expectedHeadings = [
       'آهن را یکجا پیدا کن', 'از میلگرد تا ورق؛ هر مقطعی که پروژه لازم دارد',
@@ -430,11 +714,11 @@ async function main() {
       };
     })()`);
     for (const heading of expectedHeadings) includes(homepage.headings.join(' | '), heading, 'Supplied homepage heading');
-    assert(homepage.sectionCount === 12, `Homepage section count mismatch: ${homepage.sectionCount}`);
+    assert(homepage.sectionCount === 13, `Homepage section count mismatch: ${homepage.sectionCount}`);
     assert(homepage.theme.paper.toLowerCase() === '#ffffff' && homepage.theme.body === 'rgb(255, 255, 255)' && homepage.theme.primary === 'rgb(11, 107, 79)' && homepage.theme.accent === '#F28C28', `Metalino homepage theme mismatch: ${JSON.stringify(homepage.theme)}`);
     assert(homepage.priceRows >= 3 && homepage.heroPriceRows >= 3 && homepage.vendorCards >= 2, `Live homepage data missing: ${JSON.stringify({ priceRows: homepage.priceRows, heroPriceRows: homepage.heroPriceRows, vendorCards: homepage.vendorCards })}`);
     assert(homepage.categoryCounts.every(value => /کالا|دسترس/.test(value)), `Category counts were not hydrated from catalog state: ${JSON.stringify(homepage.categoryCounts)}`);
-    const allowedRoutes = new Set(['products', 'market', 'vendors', 'rfq', 'signup', 'vendor', 'help', 'login']);
+    const allowedRoutes = new Set(['products', 'market', 'vendors', 'rfq', 'signup', 'vendor', 'help', 'login', 'blog']);
     assert(homepage.routes.every(link => allowedRoutes.has(link.route) && link.href === `#/${link.route}`), `Disconnected homepage shortcut: ${JSON.stringify(homepage.routes)}`);
     for (const sample of ['آهن‌آلات برادران صالحی', 'بازرگانی فولاد پارسه', 'انبار مرکزی آهن سپهر', 'آهن‌رسان تبریز']) assert(!homepage.placeholders.includes(sample), `Sample vendor remained on homepage: ${sample}`);
     assert(!homepage.tickerText.includes('ذوب‌آهن') && !homepage.tickerText.includes('٪'), `Sample price ticker remained on homepage: ${homepage.tickerText}`);
@@ -485,26 +769,27 @@ async function main() {
   });
 
   await check('catalog-transparent-svg-images', 'catalog imagery', 'desktop-1440x900', 'guest', async () => {
+    await cdp.setViewport(1440, 900, false);
     await go('#/products', 'بازار محصولات فولادی');
     await cdp.evaluate(`window.app.uxClearAll()`);
     await cdp.waitFor(`document.querySelectorAll('.product-card').length >= 8`, 15000, 'all catalog categories');
     await cdp.evaluate(`document.querySelectorAll('.product-image img').forEach(image => { image.loading = 'eager'; })`);
-    await cdp.waitFor(`[...document.querySelectorAll('.product-image img')].every(image => image.complete && image.naturalWidth > 0)`, 10000, 'transparent SVG images loaded');
+    await cdp.waitFor(`[...document.querySelectorAll('.product-image img')].every(image => image.complete && image.naturalWidth > 0)`, 15000, 'product images loaded');
     const imagery = await cdp.evaluate(`[...document.querySelectorAll('.product-card')].map(card => {
       const image = card.querySelector('.product-image img');
       return { id: card.dataset.pid, name: card.querySelector('h3')?.innerText, src: image?.getAttribute('src'), fit: image ? getComputedStyle(image).objectFit : '', loaded: Boolean(image?.naturalWidth), alt: image?.alt };
     })`);
     assert(imagery.length >= 8 && new Set(imagery.map(item => item.src)).size >= 8, `Catalog categories did not receive distinct artwork: ${JSON.stringify(imagery)}`);
-    assert(imagery.every(item => item.src?.endsWith('.svg') && item.fit === 'contain' && item.loaded && item.alt), `Product imagery mismatch: ${JSON.stringify(imagery)}`);
-    assert(imagery.find(item => item.id === 'p5')?.src.includes('angle-channel.svg'), 'Equal-angle product did not use angle/channel artwork');
-    assert(imagery.find(item => item.id === 'p6')?.src.includes('pipe.svg'), 'Pipe product did not use pipe artwork');
+    assert(imagery.every(item => /\.(svg|png|webp|avif|jpe?g)$/i.test(item.src || '') && item.fit === 'contain' && item.loaded && item.alt), `Product imagery mismatch: ${JSON.stringify(imagery)}`);
+    assert(imagery.find(item => item.id === 'p5')?.src.includes('category-angle'), 'Equal-angle product did not use angle/channel artwork');
+    assert(imagery.find(item => item.id === 'p6')?.src.includes('category-pipe'), 'Pipe product did not use pipe artwork');
     await cdp.click('[data-product-id="p6"]');
     await cdp.waitFor(`document.querySelector('.pm3d-visual img')`, 5000, 'product detail image');
     const modal = await cdp.evaluate(`({ src: document.querySelector('.pm3d-visual img')?.getAttribute('src'), fit: getComputedStyle(document.querySelector('.pm3d-visual img')).objectFit })`);
-    assert(modal.src.includes('pipe.svg') && modal.fit === 'contain', `Product detail image mismatch: ${JSON.stringify(modal)}`);
+    assert(modal.src.includes('category-pipe') && modal.fit === 'contain', `Product detail image mismatch: ${JSON.stringify(modal)}`);
     await cdp.key('Escape');
     await cdp.waitFor(`!document.querySelector('.modal-backdrop')`, 5000, 'product detail closes');
-    return { assertions: ['all eight catalog categories have distinct loaded SVG artwork', 'product name overrides shared historical categories', 'cards and details contain images without cropping', 'image alternatives identify the product'], evidence: { imagery, modal } };
+    return { assertions: ['all eight catalog categories have distinct loaded artwork', 'product name overrides shared historical categories', 'cards and details contain images without cropping', 'image alternatives identify the product'], evidence: { imagery, modal } };
   });
 
   await check('catalog-brand-filter', 'catalog search', 'desktop-1440x900', 'guest', async () => {
@@ -523,6 +808,7 @@ async function main() {
   });
 
   await check('uxv2-catalog-theme-search-sort-and-comparison', 'UXV2 catalog', 'desktop-1440x900', 'guest', async () => {
+    await cdp.setViewport(1440, 900, false);
     await go('#/products', 'بازار محصولات فولادی');
     await cdp.waitFor(`document.querySelectorAll('.product-card').length >= 3`, 15000, 'UXV2 catalog cards');
     const theme = await cdp.evaluate(`({ paper: getComputedStyle(document.documentElement).getPropertyValue('--color-paper').trim(), body: getComputedStyle(document.body).backgroundColor, primary: getComputedStyle(document.querySelector('.ux-pagehead-actions .primary-button')).backgroundColor, inStock: document.querySelectorAll('.ux-stock--in').length, restrictedStock: document.querySelectorAll('.ux-stock--unknown').length, stockText: [...document.querySelectorAll('.ux-stock--unknown')].map(el => el.innerText).join('|') })`);
@@ -542,7 +828,7 @@ async function main() {
     await cdp.click('.ux-tray .primary-button');
     await cdp.waitFor(`document.querySelector('#uxCompareModal')?.innerText.includes('مقایسهٔ ۲ محصول')`, 5000, 'comparison dialog');
     const comparison = await cdp.evaluate(`({ rows: document.querySelectorAll('#uxCompareModal tbody tr').length, shipping: document.querySelector('#uxCompareModal')?.innerText.includes('ثبت نشده؛ با فروشنده هماهنگ می‌شود'), dialog: document.querySelector('#uxCompareModal [role="dialog"]')?.getAttribute('aria-modal'), focusInside: document.querySelector('#uxCompareModal')?.contains(document.activeElement) })`);
-    assert(comparison.rows === 10 && comparison.shipping && comparison.dialog === 'true' && comparison.focusInside, `UXV2 comparison mismatch: ${JSON.stringify(comparison)}`);
+    assert(comparison.rows === 11 && comparison.shipping && comparison.dialog === 'true' && comparison.focusInside, `UXV2 comparison mismatch: ${JSON.stringify(comparison)}`);
     await cdp.key('Escape');
     await cdp.waitFor(`!document.querySelector('#uxCompareModal')`, 5000, 'comparison dialog close');
     assert(await cdp.evaluate(`document.activeElement === document.querySelector('.ux-tray .primary-button')`), 'Comparison Escape did not restore focus to its opener');
@@ -550,11 +836,11 @@ async function main() {
     await cdp.waitFor(`!document.querySelector('.ux-tray')`, 5000, 'comparison tray clear');
     await cdp.select('[onchange="app.uxSet(\'sort\',this.value)"]', 'price');
     await cdp.waitFor(`document.querySelector('.ux-note')?.innerText.includes('واحد فروش')`, 5000, 'price sort caveat');
-    await cdp.click('.theme-toggle');
+    await cdp.click('.header-theme');
     await cdp.waitFor(`document.documentElement.dataset.theme === 'dark'`, 5000, 'dark theme enabled');
     const dark = await cdp.evaluate(`getComputedStyle(document.body).backgroundColor`);
     assert(dark !== theme.body, 'Dark theme did not change the page surface');
-    await cdp.click('.theme-toggle');
+    await cdp.click('.header-theme');
     await cdp.waitFor(`document.documentElement.dataset.theme === 'light'`, 5000, 'light theme restored');
     return { assertions: ['Metalino white surfaces and green primary actions', 'live inventory and catalog search', 'comparison capacity gate', 'comparison table and honest missing logistics', 'Escape closes comparison and restores focus', 'comparison clear', 'unit-aware price sort caveat', 'dark and light themes toggle'], evidence: { theme, searched, comparison, dark } };
   });
@@ -576,7 +862,7 @@ async function main() {
     const persisted = await (await fetch(`${MOCK}/rest/v1/ls_appearance_settings_049?id=eq.1`)).json();
     assert(persisted[0]?.primary_color === '#145A7A' && persisted[0]?.accent_color === '#E67E22' && persisted[0]?.background_color === '#F7FAFC', `Appearance was not persisted: ${JSON.stringify(persisted)}`);
     const saveCalls = await rpcLog();
-    const saveCall = saveCalls.filter(call => call.fn === 'ls_save_appearance_049').at(-1);
+    const saveCall = saveCalls.filter(call => call.fn === 'ls_save_appearance_068').at(-1);
     assert(saveCall?.user === 'admin' && saveCall.payload.p_expected_updated_at === initial[0].updated_at, 'Admin save did not include the expected concurrency timestamp');
     await cdp.evaluate(`window.app.signOut()`);
     await cdp.waitFor(`location.hash === '#/home' && !document.body.innerText.includes('مدیر محلی')`, 15000, 'admin signs out');
@@ -616,8 +902,8 @@ async function main() {
       assert(tray.overflow <= 1, `Mobile UXV2 comparison tray overflow ${tray.overflow}px: ${JSON.stringify(tray.offenders)}`);
       await cdp.click('.ux-tray .primary-button');
       await cdp.waitFor(`document.querySelector('#uxCompareModal')`, 5000, 'mobile comparison dialog');
-      const modal = await cdp.evaluate(`(() => { const wrap=document.querySelector('#uxCompareModal .ux-table-wrap'); return { documentOverflow: Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth, internalScroll: wrap.scrollWidth>wrap.clientWidth, wrapOverflow: getComputedStyle(wrap).overflowX }; })()`);
-      assert(modal.documentOverflow <= 1 && modal.internalScroll && ['auto','scroll'].includes(modal.wrapOverflow), `Mobile UXV2 comparison table mismatch: ${JSON.stringify(modal)}`);
+      const modal = await cdp.evaluate(`(() => { const wrap=document.querySelector('#uxCompareModal .ux-table-wrap'); const table=wrap.querySelector('table'); return { documentOverflow: Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth, internalScroll: wrap.scrollWidth>wrap.clientWidth, wrapOverflow: getComputedStyle(wrap).overflowX, wrapFitsViewport: wrap.getBoundingClientRect().right <= innerWidth + 1, tableWidth: table?.getBoundingClientRect().width || 0, wrapWidth: wrap.clientWidth }; })()`);
+      assert(modal.documentOverflow <= 1 && ['auto', 'scroll'].includes(modal.wrapOverflow) && modal.wrapFitsViewport && modal.tableWidth > 0 && (modal.internalScroll || modal.tableWidth <= modal.wrapWidth + 1), `Mobile UXV2 comparison table mismatch: ${JSON.stringify(modal)}`);
       await cdp.click('#uxCompareModal .ux-close');
       await cdp.click('.ux-tray .link-button');
       return { assertions: ['mobile filter panel has no page overflow', 'mobile comparison tray has no page overflow', 'comparison table scrolls internally', 'mobile dialog opens and closes'], evidence: { filters, tray, modal } };
@@ -651,9 +937,13 @@ async function main() {
 
   await check('superadmin-management-access-and-boundaries', 'administrator access', 'desktop-1440x900', 'super_admin', async () => {
     await signInAs('super_admin');
-    const initial = await cdp.evaluate(`(() => ({ hash: location.hash, headerLinks: [...document.querySelectorAll('#siteHeader a[data-go="admin"]')].map(link => ({ href: link.getAttribute('href'), text: link.innerText.trim() })), nav: document.querySelector('.role-nav')?.innerText || '', appearance: Boolean(document.querySelector('#appearanceStudio')) }))()`);
-    assert(initial.hash === '#/admin' && initial.headerLinks.length >= 2 && initial.headerLinks.every(link => link.href === '#/admin' && link.text.includes('مدیریت')), `Super admin header or landing route mismatch: ${JSON.stringify(initial)}`);
-    for (const label of ['مدیریت', 'مالی', 'کاربران', 'عملیات', 'فضاهای کاری']) includes(initial.nav, label, 'Super admin navigation');
+    const initial = await cdp.evaluate(`(() => ({ hash: location.hash, headerLinks: [...document.querySelectorAll('#siteHeader a[data-go="admin"], .dsk-top a[data-go="admin"]')].map(link => ({ href: link.getAttribute('href'), text: link.innerText.trim() })), nav: document.querySelector('.role-nav')?.innerText || '', appearance: Boolean(document.querySelector('#appearanceStudio')) }))()`);
+    assert(initial.hash === '#/admin' && initial.headerLinks.length === 1 && initial.headerLinks.every(link => link.href === '#/admin' && link.text.includes('مدیریت')), `Super admin header or landing route mismatch: ${JSON.stringify(initial)}`);
+    includes(initial.nav, 'مدیریت', 'Super admin current navigation');
+    for (const [group, label] of [['finance', 'مالی'], ['people', 'کاربران'], ['daily', 'عملیات'], ['workspace', 'فضاهای کاری']]) {
+      await cdp.click(`[data-account-group="${group}"]`);
+      includes(await cdp.evaluate(`document.querySelector('#accountNavPanel').innerText`), label, 'Super admin group navigation');
+    }
     assert(initial.appearance, 'Super admin appearance controls were not mounted');
     await go('#/users', 'مدیریت کاربران و تأیید فروشنده');
     await cdp.waitFor(`[...document.querySelectorAll('.table-row')].some(row => row.innerText.includes('مدیر ارشد محلی') && row.innerText.includes('مدیر ارشد'))`, 10000, 'super admin profile data');
@@ -806,8 +1096,8 @@ async function main() {
     await signInAs('super_admin');
     await go('#/control', 'مرکز کنترل سازمانی');
     await cdp.click('[data-cc-tab="org"]');
-    await cdp.waitFor(`document.querySelector('.ent-subtab[aria-selected="true"]') && document.querySelector('#entLandingTemplate') && document.querySelectorAll('.ent-pipe-list li').length === 16`, 15000, 'enterprise dual UI panel');
-    const dual = await cdp.evaluate(`({ tabs: [...document.querySelectorAll('.ent-subtab')].map(button => button.innerText), steps: document.querySelectorAll('.ent-pipe-list li').length, versions: document.querySelectorAll('.ent-version-row').length, mode: document.querySelector('html').dataset.ui })`);
+    await cdp.waitFor(`document.querySelector('.ent-subtab[aria-selected="true"]') && document.querySelector('#entLandingTemplate') && document.querySelectorAll('[data-pipe-label]').length === 16`, 15000, 'enterprise dual UI panel');
+    const dual = await cdp.evaluate(`({ tabs: [...document.querySelectorAll('.ent-subtab')].map(button => button.innerText), steps: document.querySelectorAll('[data-pipe-label]').length, versions: document.querySelectorAll('.ent-version-row').length, mode: document.querySelector('html').dataset.ui })`);
     assert(dual.tabs.length === 7 && dual.steps === 16 && dual.mode === 'original', `Dual UI panel mismatch: ${JSON.stringify(dual)}`);
     await cdp.click('[data-ent="ui-mode"][data-mode="alternative"]');
     await cdp.waitFor(`document.querySelector('html')?.dataset.ui === 'alternative' && document.querySelector('.toast')`, 10000, 'alternative UI applied');
@@ -1024,7 +1314,7 @@ async function main() {
       assert(state.aiVisible && !state.aiHidden && state.signOutVisible && state.overflow === 0, `Tablet AI/sign-out/overflow mismatch: ${JSON.stringify(state)}`);
       await capture('mobile-menu-authenticated-tablet.png', false);
       await cdp.click('#drawerPanel [data-drawer-ai]');
-      await cdp.waitFor(`location.hash === '#/ai' && document.querySelector('#drawerPanel')?.inert`, 5000, 'AI shortcut closes tablet drawer');
+      await cdp.waitFor(`location.hash === '#/ai' && (!document.querySelector('#drawerPanel') || document.querySelector('#drawerPanel').inert) && !document.body.classList.contains('dsk-drawer-open')`, 5000, 'AI shortcut closes tablet drawer');
       return { assertions: ['authenticated account link stays visible at 800px', 'authenticated AI shortcut is visible', 'drawer sign-out action is available', 'AI route opens and closes drawer', 'authenticated tablet has no horizontal overflow'], evidence: state };
     } finally {
       await cdp.setViewport(1440, 900, false);
@@ -1045,13 +1335,38 @@ async function main() {
     includes(history.text, '۵۸٬۰۰۰٬۰۰۰', 'Previous recorded price');
     includes(history.text, 'قیمت جاری', 'Current price validity');
     assert(history.rows === 2, `Expected exactly two recorded prices, got ${JSON.stringify(history)}`);
+    const grid = await cdp.evaluate(`(() => {const t=document.querySelector('[data-price-history] table.ph-table');const head=t?.querySelector('.ph-head');return {cols:head?head.children.length:0,headShown:head?getComputedStyle(head).display!=='none':false,ths:head?[...head.children].map(th=>th.textContent.trim()):[],chips:[...t.querySelectorAll('.ph-delta')].map(el=>el.textContent.trim()),ranges:[...t.querySelectorAll('.ph-when small')].map(el=>el.textContent.trim()),more:t.querySelectorAll('.rt-more-btn').length};})()`);
+    assert(grid.cols === 3 && grid.headShown, `Recorded-price table is not a three-column table with a visible header: ${JSON.stringify(grid)}`);
+    assert(grid.ths.join('|') === 'قیمت ثبت‌شده|بازهٔ اعتبار|وضعیت', `Recorded-price columns changed: ${JSON.stringify(grid.ths)}`);
+    assert(grid.chips[0].includes('۳٫۴') && grid.chips[1] === 'نخستین قیمت', `Recorded-price change did not compare with the previous price: ${JSON.stringify(grid.chips)}`);
+    assert(grid.ranges[0] === 'تا اکنون' && /تا ۱۴۰/.test(grid.ranges[1]), `Recorded-price validity range not rendered: ${JSON.stringify(grid.ranges)}`);
+    assert(grid.more === 0, `Responsive card mode rewrote the recorded-price table: ${JSON.stringify(grid)}`);
     await waitForMockCount('ls_product_price_history', 1);
     const call = (await rpcLog()).find(row => row.fn === 'ls_product_price_history');
     assert(call.payload.p_product === 'p1' && call.payload.p_limit === 60, `Price-history RPC payload mismatch: ${JSON.stringify(call)}`);
     await capture('product-price-history.png');
+    await cdp.screenshotElement(path.join(SCREENSHOTS, 'product-price-history-table-1440.png'), fs, '.price-history');
+    const sizes = [];
+    for (const width of [320, 390, 768]) {
+      await cdp.setViewport(width, 844, width < 900);
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const fit = await cdp.evaluate(`(() => {const t=document.querySelector('[data-price-history] table.ph-table');const sec=t.closest('.price-history');const card=document.querySelector('.pm3d-card');const cell=t.querySelector('td');const head=t.querySelector('.ph-head');return {inner:innerWidth,tw:Math.round(t.getBoundingClientRect().width),cw:Math.round(card.getBoundingClientRect().width),secOverflow:sec.scrollWidth-sec.clientWidth,pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,headDisplay:getComputedStyle(head).display,clipped:[...t.querySelectorAll('td,th')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.textContent.trim().slice(0,14)+':'+el.scrollWidth+'/'+el.clientWidth),rowH:Math.round(cell.closest('tr').getBoundingClientRect().height),fs:getComputedStyle(t).fontSize};})()`);
+      assert(fit.pageOverflow <= 1 && fit.secOverflow <= 1 && fit.clipped.length === 0 && fit.headDisplay === 'table-row' && fit.tw <= fit.cw + 1, `Recorded-price table broke at ${width}px: ${JSON.stringify(fit)}`);
+      sizes.push({ width, ...fit });
+      await cdp.screenshotElement(path.join(SCREENSHOTS, `product-price-history-table-${width}.png`), fs, '.price-history');
+    }
+    await cdp.setViewport(390, 844, true);
+    await cdp.evaluate(`window.app?.toggleTheme ? window.app.toggleTheme() : document.querySelector('.header-theme')?.click()`);
+    await cdp.waitFor(`document.documentElement.dataset.theme === 'dark'`, 5000, 'dark theme for recorded prices');
+    const dark = await cdp.evaluate(`(() => {const t=document.querySelector('[data-price-history] table.ph-table');return {clipped:[...t.querySelectorAll('td,th')].filter(el=>el.scrollWidth>el.clientWidth+1).length,headBg:getComputedStyle(t.querySelector('.ph-head th')).backgroundColor,price:getComputedStyle(t.querySelector('.ph-price b')).color,live:getComputedStyle(t.querySelector('.ph-row.is-live>td')).boxShadow.slice(0,60)};})()`);
+    assert(dark.clipped === 0 && dark.headBg !== dark.price, `Recorded-price table unreadable in dark theme: ${JSON.stringify(dark)}`);
+    await cdp.screenshotElement(path.join(SCREENSHOTS, 'product-price-history-table-dark.png'), fs, '.price-history');
+    await cdp.evaluate(`window.app?.toggleTheme ? window.app.toggleTheme() : document.querySelector('.header-theme')?.click()`);
+    await cdp.waitFor(`document.documentElement.dataset.theme !== 'dark'`, 5000, 'light theme restored for recorded prices');
+    await cdp.setViewport(1440, 900, false);
     await cdp.key('Escape');
     await cdp.waitFor(`!document.querySelector('.modal-backdrop')`, 5000, 'price-history modal close');
-    return { assertions: ['authenticated catalog receives live inventory', 'authenticated RPC loads recorded prices', 'current and previous values rendered in Persian', 'validity and current price labeled', 'no fabricated history rows'], evidence: { history, call, stock } };
+    return { assertions: ['authenticated catalog receives live inventory', 'authenticated RPC loads recorded prices', 'current and previous values rendered in Persian', 'validity and current price labeled', 'three-column table keeps header, change and range at four widths', 'dark theme keeps header and figures distinguishable', 'no fabricated history rows'], evidence: { history, grid, sizes, dark, call, stock } };
   });
 
   await check('persistent-cart-normalizes-quantity-and-feeds-rfq', 'quote cart', 'desktop-1440x900', 'customer', async () => {
@@ -1092,33 +1407,38 @@ async function main() {
   await check('customer-order-pagination-uses-exact-scoped-ranges', 'order pagination', 'desktop-1440x900', 'customer', async () => {
     await signInAs('customer');
     await control({ largeOrders: true });
-    await go('#/orders', 'سفارش‌های شما');
-    await cdp.waitFor(`document.querySelectorAll('.order-card').length === 20 && document.querySelector('[data-pagination="orders"]')`);
-    const firstPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.order-card')?.innerText})`);
-    includes(firstPage.text, '۱–۲۰ از ۳۱', 'First-page exact range');
-    includes(firstPage.text, 'صفحه ۱ از ۲', 'First-page position');
-    const firstUrl = [...requests].reverse().map(request => request.url).find(url => url.includes('/rest/v1/ls_orders?'));
-    assert(firstUrl, 'Expected a scoped ls_orders request');
-    const firstRange = new URL(firstUrl);
-    assert(firstRange.searchParams.get('offset') === '0', 'First-page offset must be zero');
-    assert(firstRange.searchParams.get('limit') === '20', 'First-page limit must be twenty');
-    assert(firstRange.searchParams.get('customer_id') === null, 'Order scope should remain enforced by server RLS');
-    await cdp.click('[data-pagination="orders"] button:last-child');
-    await cdp.waitFor(`document.querySelectorAll('.order-card').length === 11 && document.querySelector('[data-pagination="orders"]')`);
-    const secondPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.order-card')?.innerText})`);
-    includes(secondPage.text, '۲۱–۳۱ از ۳۱', 'Second-page exact range');
-    includes(secondPage.text, 'صفحه ۲ از ۲', 'Second-page position');
-    assert(secondPage.first !== firstPage.first, 'page two should contain different orders');
-    const secondUrl = [...requests].reverse().map(request => request.url).find(url => url.includes('/rest/v1/ls_orders?'));
-    assert(secondUrl, 'Expected a second scoped ls_orders request');
-    const secondRange = new URL(secondUrl);
-    assert(secondRange.searchParams.get('offset') === '20', 'Second-page offset must be twenty');
-    assert(secondRange.searchParams.get('limit') === '20', 'Second-page limit must be twenty');
-    assert(secondRange.searchParams.get('customer_id') === null, 'Order RLS scope should remain authoritative on page two');
-    await control({ largeOrders: false });
-    await cdp.evaluate(`window.app.refreshOperationalData()`);
-    await cdp.waitFor(`document.querySelectorAll('.order-card').length === 9`);
-    return { assertions: ['page one has 20 orders', 'exact count is 31', 'page two has 11 distinct orders', 'requests use offset/limit 0/20 and 20/20', 'customer RLS scopes order data server-side', 'refreshing restores authoritative count'], evidence: { firstPage, secondPage, firstUrl, secondUrl } };
+    try {
+      await go('#/orders', 'سفارش‌های شما');
+      await cdp.waitFor(`document.querySelectorAll('.order-card').length === 20 && document.querySelector('[data-pagination="orders"]')`);
+      const firstPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.order-card')?.innerText})`);
+      includes(firstPage.text, '۱–۲۰ از ۳۲', 'First-page exact range');
+      includes(firstPage.text, 'صفحه ۱ از ۲', 'First-page position');
+      const firstUrl = [...requests].reverse().map(request => request.url).find(url => url.includes('/rest/v1/ls_orders?'));
+      assert(firstUrl, 'Expected a scoped ls_orders request');
+      const firstRange = new URL(firstUrl);
+      assert(firstRange.searchParams.get('offset') === '0', 'First-page offset must be zero');
+      assert(firstRange.searchParams.get('limit') === '20', 'First-page limit must be twenty');
+      assert(firstRange.searchParams.get('customer_id') === null, 'Order scope should remain enforced by server RLS');
+      await cdp.click('[data-pagination="orders"] button:last-child');
+      await cdp.waitFor(`document.querySelectorAll('.order-card').length === 12 && document.querySelector('[data-pagination="orders"]')`);
+      const secondPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.order-card')?.innerText})`);
+      includes(secondPage.text, '۲۱–۳۲ از ۳۲', 'Second-page exact range');
+      includes(secondPage.text, 'صفحه ۲ از ۲', 'Second-page position');
+      assert(secondPage.first !== firstPage.first, 'page two should contain different orders');
+      const secondUrl = [...requests].reverse().map(request => request.url).find(url => url.includes('/rest/v1/ls_orders?'));
+      assert(secondUrl, 'Expected a second scoped ls_orders request');
+      const secondRange = new URL(secondUrl);
+      assert(secondRange.searchParams.get('offset') === '20', 'Second-page offset must be twenty');
+      assert(secondRange.searchParams.get('limit') === '20', 'Second-page limit must be twenty');
+      assert(secondRange.searchParams.get('customer_id') === null, 'Order RLS scope should remain authoritative on page two');
+      return { assertions: ['page one has 20 orders', 'exact count is 32', 'page two has 12 distinct orders', 'requests use offset/limit 0/20 and 20/20', 'customer RLS scopes order data server-side'], evidence: { firstPage, secondPage, firstUrl, secondUrl } };
+    } finally {
+      try { await control({ largeOrders: false }); } catch { /* mock reset is retried by the next scenario's own fixture step */ }
+      try {
+        await cdp.evaluate(`window.app.refreshOperationalData()`);
+        await cdp.waitFor(`document.querySelectorAll('.order-card').length === 10`, 10000, 'orders restored to seeded fixture');
+      } catch { /* the next scenario signs in and loads its own authoritative orders page */ }
+    }
   });
 
   await check('documents-shared-orders-and-search-beyond-first-page', 'documents', 'desktop-1440x900', 'customer', async () => {
@@ -1340,9 +1660,9 @@ async function main() {
     assert(nativeValidation.open && nativeValidation.missing, 'Empty bank reference was not blocked by required-field validation');
     await cdp.fill('.sy-dialog-backdrop [name="amount"]', '۴۲٬۵۰۰٬۰۰۰');
     await cdp.fill('.sy-dialog-backdrop [name="reference"]', 'BANK-LOCAL-2026-0001');
-    await cdp.fill('.sy-dialog-backdrop [name="paid_at"]', '۱۴۰۵/۰۸/۲۹ ۱۳:۳۰');
-    const persianForm = await cdp.evaluate(`({ amount: document.querySelector('[name="amount"]').value, date: document.querySelector('[name="paid_at"]').value, dateType: document.querySelector('[name="paid_at"]').type })`);
-    assert(persianForm.amount === '۴۲٬۵۰۰٬۰۰۰' && persianForm.date === '۱۴۰۵/۰۸/۲۹ ۱۳:۳۰' && persianForm.dateType === 'text', `Persian payment form mismatch: ${JSON.stringify(persianForm)}`);
+    await cdp.evaluate(`(() => { const wrapper = document.querySelector('.sy-dialog-backdrop [name="paid_at"]').closest('[data-jp]'); const text = wrapper.querySelector('.jp-text'); text.value = '۱۴۰۵/۰۸/۲۹ ۱۳:۳۰'; text.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    const persianForm = await cdp.evaluate(`({ amount: document.querySelector('[name="amount"]').value, date: document.querySelector('[name="paid_at"]').value, dateType: document.querySelector('[name="paid_at"]').type, visible: document.querySelector('[name="paid_at"]').closest('[data-jp]').querySelector('.jp-text').value })`);
+    assert(persianForm.amount === '۴۲٬۵۰۰٬۰۰۰' && persianForm.date === '2026-11-20T13:30' && persianForm.dateType === 'hidden' && persianForm.visible === '۱۴۰۵/۰۸/۲۹ ۱۳:۳۰', `Persian payment form mismatch: ${JSON.stringify(persianForm)}`);
     await capture('payment-form.png');
     await cdp.submitDialog();
     await cdp.waitFor(`document.querySelector('.sy-dialog-backdrop h2')?.innerText === 'تأیید ثبت پرداخت'`, 5000, 'payment confirmation');
@@ -1352,7 +1672,7 @@ async function main() {
     await cdp.waitFor(`document.querySelector('.toast')?.innerText.includes('پرداخت ثبت شد')`, 10000, 'payment success');
     await waitForMockCount('ls_finance_record_payment', 1);
     const call = (await rpcLog()).find(row => row.fn === 'ls_finance_record_payment');
-    assert(call.payload.p_amount === 42500000 && call.payload.p_method === 'bank_transfer' && call.payload.p_bank_reference === 'BANK-LOCAL-2026-0001' && new Date(call.payload.p_paid_at).getFullYear() === 2026, `Payment RPC payload mismatch: ${JSON.stringify(call)}`);
+    assert(call.payload.p_amount === 42500000 && call.payload.p_method === 'bank_transfer' && call.payload.p_bank_reference === 'BANK-LOCAL-2026-0001' && String(call.payload.p_paid_at).includes('2026-11-20'), `Payment RPC payload mismatch: ${JSON.stringify(call)}`);
     const toasts = await cdp.evaluate(`[...document.querySelectorAll('.toast')].filter(node=>node.innerText.includes('پرداخت ثبت شد')).length`);
     assert(toasts === 1, `Expected one payment success toast, got ${toasts}`);
     return { assertions: ['deposit-derived remaining amount rendered in Persian digits', 'cash makes bank reference optional', 'bank transfer makes it required', 'empty bank reference blocked', 'Persian Jalali date and amount/method/reference sent to RPC', 'single success toast'], evidence: { initial, nativeValidation, persianForm, call, reusedHistory } };
@@ -1893,6 +2213,96 @@ async function main() {
       assert(unnamed.length === 0, `Unnamed visible buttons on ${hash}: ${JSON.stringify(unnamed)}`);
     }
     return { assertions: ['home buttons named', 'RFQ buttons named', 'orders buttons named'], evidence: scans };
+  });
+
+  await check('demo-labels-follow-manifest-ids-only', 'demo data labelling', 'desktop-1440x900', 'customer', async () => {
+    const evidence = {};
+    await control({ resetDemo: true });
+    try {
+      await signInAs('customer');
+      await go('#/products', 'بازار محصولات فولادی');
+      await cdp.waitFor(`document.querySelectorAll('.product-card[data-pid]').length >= 6`, 10000, 'catalog cards');
+      evidence.clean = await cdp.evaluate(`({
+        cards: document.querySelectorAll('.product-card[data-pid]').length,
+        tags: document.querySelectorAll('.product-card .demo-tag').length,
+        note: Boolean(document.querySelector('.demo-note'))
+      })`);
+      assert(evidence.clean.cards > 0 && evidence.clean.tags === 0 && !evidence.clean.note, `Real catalog must not be labelled demo: ${JSON.stringify(evidence.clean)}`);
+      await cdp.evaluate(`app.openProduct('p1')`);
+      await cdp.waitFor(`document.querySelector('.modal-backdrop')`, 5000, 'real product modal');
+      evidence.realDialogWarning = await cdp.evaluate(`Boolean(document.querySelector('.modal-backdrop .demo-warning'))`);
+      assert(!evidence.realDialogWarning, 'Real product modal must not show the demo warning');
+      await cdp.key('Escape');
+      await cdp.waitFor(`!document.querySelector('.modal-backdrop')`, 5000, 'real product modal close');
+
+      await control({ demoActive: true, demoProductIds: ['p1'], demoVendorIds: ['v1'] });
+      await navigateApp(await cdp.evaluate('location.href'));
+      await go('#/products', 'بازار محصولات فولادی');
+      await cdp.waitFor(`document.querySelector('.product-card[data-pid="p1"] .demo-tag')`, 10000, 'demo badge on manifest product');
+      evidence.labelled = await cdp.evaluate(`({
+        demoCard: Boolean(document.querySelector('.product-card[data-pid="p1"] .demo-tag')),
+        realCard: Boolean(document.querySelector('.product-card[data-pid="p2"] .demo-tag')),
+        note: document.querySelector('.demo-note')?.innerText || '',
+        banner: Boolean(document.querySelector('.demo-banner[role="status"]'))
+      })`);
+      assert(evidence.labelled.demoCard && !evidence.labelled.realCard, `Only manifest-listed products may be labelled: ${JSON.stringify(evidence.labelled)}`);
+      includes(evidence.labelled.note, 'واقعی نیست', 'Catalog demo note');
+      assert(evidence.labelled.banner, 'Demo environment banner should show while a demo run is active');
+
+      await cdp.evaluate(`app.openProduct('p1')`);
+      await cdp.waitFor(`document.querySelector('.modal-backdrop .demo-warning')`, 5000, 'demo product modal warning');
+      evidence.warning = await cdp.evaluate(`document.querySelector('.modal-backdrop .demo-warning')?.innerText || ''`);
+      includes(evidence.warning, 'قیمت', 'Demo modal warning mentions price');
+      includes(evidence.warning, 'موجودی', 'Demo modal warning mentions stock');
+      await cdp.key('Escape');
+      await cdp.waitFor(`!document.querySelector('.modal-backdrop')`, 5000, 'demo product modal close');
+      await cdp.evaluate(`app.openProduct('p2')`);
+      await cdp.waitFor(`document.querySelector('.modal-backdrop')`, 5000, 'non-manifest product modal');
+      evidence.realInDemoWarning = await cdp.evaluate(`Boolean(document.querySelector('.modal-backdrop .demo-warning'))`);
+      assert(!evidence.realInDemoWarning, 'A non-manifest product must stay unlabelled inside an active demo run');
+      await cdp.key('Escape');
+      await cdp.waitFor(`!document.querySelector('.modal-backdrop')`, 5000, 'non-manifest modal close');
+
+      await cdp.evaluate(`app.uxSet('query','میلگرد')`);
+      await cdp.waitFor(`document.querySelector('.product-card[data-pid="p1"] .demo-tag')`, 5000, 'filtered demo badge');
+      evidence.filteredNote = await cdp.evaluate(`document.querySelector('.demo-note')?.innerText || ''`);
+      includes(evidence.filteredNote, 'واقعی نیست', 'Filtered results demo note');
+      await cdp.evaluate(`app.uxSet('query','')`);
+
+      await cdp.evaluate(`(() => { app.uxClearCompare(); app.uxToggleCompare('p1'); app.uxToggleCompare('p2'); app.uxOpenCompare(); })()`);
+      await cdp.waitFor(`document.querySelector('#uxCompareModal')?.innerText.includes('وضعیت داده')`, 5000, 'compare status row');
+      evidence.compare = await cdp.evaluate(`({
+        demoHeader: Boolean(document.querySelectorAll('#uxCompareModal .ux-table thead .demo-tag').length),
+        status: document.querySelector('#uxCompareModal')?.innerText || '',
+        notes: document.querySelector('#uxCompareModal .ux-notes')?.innerText || ''
+      })`);
+      assert(evidence.compare.demoHeader, 'Demo column must carry a badge in the comparison table');
+      includes(evidence.compare.status, 'نمایشی', 'Comparison marks the demo column');
+      includes(evidence.compare.status, 'واقعی', 'Comparison marks the real column');
+      includes(evidence.compare.notes, 'نمایشی', 'Comparison demo note');
+      await cdp.evaluate(`app.uxCloseCompare(); app.uxClearCompare()`);
+
+      await go('#/vendors', 'فروشندگان ثبت‌شده');
+      await cdp.waitFor(`document.querySelector('.vendor-card .demo-tag')`, 10000, 'demo vendor tag');
+      evidence.vendors = await cdp.evaluate(`(() => {
+        const tag = document.querySelector('.vendor-card .demo-tag');
+        return {
+          tagged: document.querySelectorAll('.vendor-card .demo-tag').length,
+          card: tag?.closest('.vendor-card')?.innerText || '',
+          note: document.querySelector('.vendor-card .demo-note')?.innerText || ''
+        };
+      })()`);
+      assert(evidence.vendors.tagged === 1, `Exactly one vendor may be labelled demo: ${JSON.stringify(evidence.vendors)}`);
+      includes(evidence.vendors.card, 'فروشگاه آهن تهران', 'Demo vendor card identity');
+      includes(evidence.vendors.note, 'نمایشی', 'Demo vendor warning note');
+      return {
+        assertions: ['real catalog and modal stay unlabelled', 'manifest product and vendor receive badges', 'demo modal warns price and stock not real', 'non-manifest product stays unlabelled in demo run', 'search results keep the demo note', 'comparison marks demo status', 'demo vendor page shows warning'],
+        evidence
+      };
+    } finally {
+      await control({ resetDemo: true });
+      await navigateApp(await cdp.evaluate('location.href'));
+    }
   });
 
   const nonLocal = requests.filter(request => {

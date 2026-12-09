@@ -27,8 +27,8 @@ html[data-motion="premium"]{
 .sy-reveal{
   transition-duration:var(--m-dur);
   transition-timing-function:var(--m-ease);
-  transform:translateY(var(--m-dist));
 }
+.sy-reveal:not(.is-visible){transform:translateY(var(--m-dist))}
 .sy-reveal[data-delay="1"]{transition-delay:var(--m-d1)}
 .sy-reveal[data-delay="2"]{transition-delay:var(--m-d2)}
 .sy-reveal[data-delay="3"]{transition-delay:var(--m-d3)}

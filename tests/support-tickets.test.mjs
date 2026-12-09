@@ -7,7 +7,8 @@ import assert from 'node:assert/strict'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 const MIGRATIONS = join(ROOT, '..', 'supabase', 'migrations')
-const read = name => readFileSync(join(MIGRATIONS, name), 'utf8')
+const ROLLBACKS = join(ROOT, '..', 'supabase', 'rollback')
+const read = name => readFileSync(join(name.endsWith('_ROLLBACK.sql') ? ROLLBACKS : MIGRATIONS, name), 'utf8')
 
 const MIGRATION = read('064_support_tickets.sql')
 const ROLLBACK = read('064_support_tickets_ROLLBACK.sql')

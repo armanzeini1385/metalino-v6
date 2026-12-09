@@ -24,7 +24,8 @@
 }
 .cc-hero-badge small{font-weight:600;color:rgb(240 250 246/.7);font-size:.72rem}
 
-.cc-body{display:grid;gap:1.1rem}
+.cc-body{display:grid;gap:1.1rem;min-width:0}
+.cc-body>*{min-width:0}
 .cc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.75rem}
 .cc-stat{
   display:flex;align-items:center;justify-content:space-between;gap:.5rem;
@@ -162,8 +163,8 @@
   .cc-motion{flex:1 1 100%;justify-content:space-between}
   .cc-search input{width:100%}
   .cc-search{flex:1 1 100%}
-  .cc-tabs{width:100%;justify-content:space-between}
-  .cc-tab{flex:1}
+  .cc-tabs{width:100%;max-width:100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}
+  .cc-tab{flex:0 0 auto}
   .cc-audit-row pre{max-width:100%}
 }
 @media (prefers-reduced-motion:reduce){
@@ -176,6 +177,14 @@
 .demo-banner-link{margin-inline-start:auto;color:#9a3412;font-weight:700;text-decoration:underline}
 :root[data-theme="dark"] .demo-banner{background:#2a1a0a;color:#fcd9b6;border-color:#b45309}
 :root[data-theme="dark"] .demo-banner-link{color:#fbbf24}
+/* Demo labels for products, vendors and compare (072) */
+.demo-tag{display:inline-block;margin-inline-start:.4rem;padding:.1rem .5rem;border-radius:999px;background:#d97706;color:#fff;font-size:.72rem;font-weight:700;line-height:1.7;vertical-align:middle;white-space:nowrap}
+.demo-warning{display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap;margin:.75rem 0;padding:.7rem .9rem;border:1px dashed #d97706;background:#fff7ed;color:#7c2d12;border-radius:.8rem;font-size:.88rem;line-height:1.7}
+.demo-warning b{flex:0 0 auto}
+.demo-note{margin:.6rem 0;padding:.5rem .8rem;border-radius:.6rem;background:rgba(217,119,6,.08);color:#7c2d12;font-size:.82rem;line-height:1.7}
+:root[data-theme="dark"] .demo-tag{background:#b45309;color:#fff}
+:root[data-theme="dark"] .demo-warning{background:#2a1a0a;color:#fcd9b6;border-color:#b45309}
+:root[data-theme="dark"] .demo-note{background:rgba(180,83,9,.18);color:#fcd9b6}
 .cc-demo-actions{display:grid;gap:1.25rem;margin-top:1rem;padding:1rem;border:1px solid var(--color-line,#e5e7eb);border-radius:.9rem}
 .cc-demo-purge-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 .cc-demo-purge-row input{flex:1;min-width:10rem;padding:.55rem .8rem;border:1px solid var(--color-line,#e5e7eb);border-radius:.6rem;font-family:inherit}

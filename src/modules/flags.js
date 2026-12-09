@@ -68,32 +68,7 @@ export function isModuleEnabled(key) {
   return Boolean(entry.enabled)
 }
 
-export const VIEW_MODULE_MAP = Object.freeze({
-  products: 'core.market',
-  market: 'core.market',
-  vendors: 'core.market',
-  landing: 'control.landing',
-  rfq: 'core.rfq',
-  orders: 'core.orders',
-  finance: 'core.finance',
-  operations: 'core.operations',
-  documents: 'core.documents',
-  logistics: 'logistics.carriers',
-  mapfreight: 'logistics.carriers',
-  carriers: 'logistics.carriers',
-  credit: 'core.credit',
-  companies: 'core.companies',
-  staff: 'core.staff',
-  ai: 'core.ai_gateway',
-  crm: 'sales.crm',
-  crmform: 'sales.crm',
-  tickets: 'support.ticketing',
-  calc3d: 'tools.calculator3d',
-  guide: 'core.guide',
-  reports: 'operations.reports',
-  intl: 'bi.global',
-  control: 'control.center'
-})
+import { VIEW_MODULE_MAP } from '../routes.js'
 
 export async function loadViewFlags(db) {
   moduleState.flags = {}

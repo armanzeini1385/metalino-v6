@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { VIEW_MODULE_MAP, loadViewFlags, viewBlockedByFlag, moduleState } from '../src/modules/flags.js'
+import { VIEW_MODULE_MAP } from '../src/routes.js'
+import { loadViewFlags, viewBlockedByFlag, moduleState } from '../src/modules/flags.js'
 
 const fakeDb = disabled => ({
   rpc: async (name, args) => {

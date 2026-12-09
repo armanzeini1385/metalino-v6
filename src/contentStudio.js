@@ -19,10 +19,11 @@ const functionMissing = error => {
   return /404|not found|failed to send|FunctionsHttpError|Failed to fetch/i.test(text)
 }
 
-export function mountContentStudio(el, { db, toast } = {}) {
+export function mountContentStudio(el, { db, toast, role } = {}) {
   if (!el) return { destroy() {} }
   el.innerHTML = `<div class="cs-loading" role="status">در حال دریافت وضعیت استودیوی محتوا…</div>`
   const state = { channels: [], jobs: [], loading: true, error: '', busy: '', forms: {} }
+  const canManageChannels = ['admin', 'super_admin'].includes(role)
 
   const notify = (message, tone = 'success') => {
     if (toast) toast(message, tone)
@@ -67,7 +68,7 @@ export function mountContentStudio(el, { db, toast } = {}) {
     const fields = key === 'blog'
       ? `<label>عنوان مقاله<input data-cs-field="title" maxlength="200" value="${esc(form.title || '')}" placeholder="عنوان روشن و دقیق"></label>
          <label>متن مقاله<textarea data-cs-field="body" rows="6" maxlength="20000" placeholder="متن کامل مقاله…">${esc(form.body || '')}</textarea></label>
-         <label>خلاصه<input data-cs-field="summary" maxlength="500" value="${esc(form.summary || '')}" placeholder="خلاصهٔ کوتاه برای فهرست و سئو"></label>`
+         <label>خلاصه<input data-cs-field="summary" maxlength="320" value="${esc(form.summary || '')}" placeholder="خلاصهٔ کوتاه برای فهرست و سئو (حداکثر ۳۲۰ نویسه)"></label>`
       : key === 'linkedin'
         ? `<label>متن پست لینکدین<textarea data-cs-field="body" rows="6" maxlength="3000" placeholder="حداکثر ۳۰۰۰ نویسه">${esc(form.body || '')}</textarea></label>`
         : `<label>عنوان ویدیو<input data-cs-field="title" maxlength="100" value="${esc(form.title || '')}" placeholder="عنوان ویدیو"></label>
@@ -81,6 +82,7 @@ export function mountContentStudio(el, { db, toast } = {}) {
       ${enabled ? '' : `<p class="cs-setup">${esc(channel?.setup_note || 'اتصال رسمی این کانال هنوز تنظیم نشده است.')}</p>`}
       ${fields}
       <div class="cs-actions">
+        ${canManageChannels && key !== 'blog' ? `<button type="button" class="secondary-button" data-cs="${enabled ? 'disable' : 'enable'}" data-channel="${key}" ${state.busy ? 'disabled' : ''}>${enabled ? 'غیرفعال‌سازی کانال' : 'فعال‌سازی کانال'}</button>` : ''}
         <button type="button" class="secondary-button" data-cs="save" data-channel="${key}" ${state.busy ? 'disabled' : ''}>ذخیرهٔ پیش‌نویس</button>
         <button type="button" class="primary-button" data-cs="publish" data-channel="${key}" ${state.busy ? 'disabled' : ''}>انتشار</button>
       </div>
@@ -219,6 +221,19 @@ export function mountContentStudio(el, { db, toast } = {}) {
     }
   }
 
+  async function toggleChannel(channel, enabled) {
+    if (state.busy) return
+    state.busy = channel
+    try {
+      const { error } = await db.rpc('ls_content_channel_set_071', { p_channel: channel, p_enabled: enabled })
+      if (error) { notify(`تغییر وضعیت کانال انجام نشد: ${errorText(error)}`, 'error'); return }
+      notify(enabled ? 'کانال فعال شد؛ انتشار این کانال از این پس از تابع سروری انجام می‌شود.' : 'کانال غیرفعال شد؛ انتشار این کانال متوقف می‌شود.', enabled ? 'success' : 'warning')
+    } finally {
+      state.busy = ''
+      await load()
+    }
+  }
+
   async function upload(channel, file) {
     if (!file || !db?.storage) return
     if (file.size > 200 * 1024 * 1024) { notify('حجم فایل ویدیو بیش از ۲۰۰ مگابایت است.', 'error'); return }
@@ -244,7 +259,21 @@ export function mountContentStudio(el, { db, toast } = {}) {
       await publish(button.dataset.channel)
       return
     }
-    if (action === 'retry') { await retry(button.dataset.id) }
+    if (action === 'retry') { await retry(button.dataset.id); return }
+    if (action === 'enable' || action === 'disable') {
+      const key = button.dataset.channel
+      const on = action === 'enable'
+      const label = CHANNELS.find(item => item.key === key)?.label || ''
+      const ok = await confirmDialog(
+        on ? 'فعال‌سازی کانال' : 'غیرفعال‌سازی کانال',
+        on
+          ? `کانال «${label}» فعال شود؟ انتشار فقط با تابع سروری و رازهای ثبت‌شده انجام می‌شود؛ اگر رازهای کانال در متغیرهای محیطی تابع کامل نباشد، انتشار با پیام روشن متوقف و «ناموفق» ثبت می‌شود.`
+          : `کانال «${label}» غیرفعال شود؟ تا فعال‌سازی دوباره، انتشار این کانال انجام نمی‌شود و پیش‌نویس‌ها فقط ذخیره می‌شوند.`,
+        { confirmText: on ? 'فعال کن' : 'غیرفعال کن' }
+      )
+      if (!ok) return
+      await toggleChannel(key, on)
+    }
   }
   const onChange = event => {
     if (event.target.matches('input[type="file"][data-cs-file]')) {

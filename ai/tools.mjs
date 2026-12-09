@@ -99,8 +99,8 @@ export function normalizeApprovalTool(tool, payload) {
 }
 
 export async function executeReadTool({ store, token, userId, tool, payload }) {
-  const input = normalizeReadTool(tool, payload)
   try {
+    const input = normalizeReadTool(tool, payload)
     let result
     if (tool === 'catalog.search') result = await store.catalogSearch({ userId, ...input })
     else if (tool === 'price.history') result = await store.rpcAsUser('ls_product_price_history', { p_product: input.product_id, p_limit: input.limit }, token)

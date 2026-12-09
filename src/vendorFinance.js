@@ -3,6 +3,8 @@ import {
   esc, faNumber, faDate, notice, loading, emptyState,
   promptDialog, confirmDialog, toast as emitToast
 } from './uiKit.js'
+import { chartCard, areaChart, barChart, compareBars, progressRing, numberTable, chartPalette } from './charts.js'
+import './charts.css'
 
 const STYLE_ID = 'vendor-finance-styles'
 const PAGE_CSS = `
@@ -94,9 +96,30 @@ const methodLabel = value => Object.hasOwn(methodLabels, value) ? methodLabels[v
 const orderOf = payment => Array.isArray(payment.ls_orders) ? payment.ls_orders[0] : payment.ls_orders
 const statusBadge = value => {
   const tone = Object.hasOwn(statusTones, value) ? statusTones[value] : ''
-  const label = Object.hasOwn(statusLabels, value) ? statusLabels[value] : 'وضعیت نامشخص'
-  return `<span class="vf-status${tone ? ` vf-status--${tone}` : ''}">${esc(label)}</span>`
+  return `<span class="vf-status${tone ? ` vf-status--${tone}` : ''}">${esc(statusLabelOf(value))}</span>`
 }
+const statusLabelOf = value => Object.hasOwn(statusLabels, value) ? statusLabels[value] : 'وضعیت نامشخص'
+const vfMonthKey = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? null : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}` }
+const vfMonthLabel = key => {
+  const [year, month] = String(key).split('-').map(Number)
+  try { return new Date(year, month - 1, 1).toLocaleDateString('fa-IR-u-ca-persian', { month: 'long', year: 'numeric' }) } catch { return `${faNumber(month)}/${faNumber(year)}` }
+}
+const vfMonthKeys = count => {
+  const now = new Date()
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (count - 1 - index), 1)
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+  })
+}
+const vfSumByMonth = (rows, valueOf, dateOf, key) => rows.reduce((total, row) => vfMonthKey(dateOf(row)) === key ? total + (Number(valueOf(row)) || 0) : total, 0)
+const vfSumBy = (rows, keyOf, valueOf) => {
+  const map = new Map()
+  rows.forEach(row => { const key = keyOf(row); map.set(key, (map.get(key) || 0) + (Number(valueOf(row)) || 0)) })
+  return [...map.entries()].filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1])
+}
+const vfRial = value => `${faNumber(value)} ریال`
+const VF_COLORS = [chartPalette.primary, chartPalette.teal, chartPalette.accent, '#4b7fae', '#8a5fa8']
+
 const cell = (value, label) => `<td data-label="${esc(label)}">${value}</td>`
 const table = (caption, headers, rows) => `<div class="vf-table-wrap"><table class="vf-table"><caption class="vf-sr-only">${esc(caption)}</caption><thead><tr>${headers.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
 
@@ -161,6 +184,101 @@ function balancesPanel(data) {
         <button type="button" class="primary-button" data-vendor-finance-action="request-settlement" data-id="${esc(id)}" aria-label="درخواست تسویه برای ${esc(vendorName(id))}" title="${esc(reason)}" ${available == null || available <= 0 || state.loading || state.busyKey ? 'disabled' : ''} ${busy ? 'aria-busy="true"' : ''}>${esc(label)}</button>
       </article>`
     }).join('')}</div>
+  </section>`
+}
+
+function analyticsPanel(data) {
+  const pay = Array.isArray(data.payments) && !data.errors.payments ? data.payments : []
+  const set = Array.isArray(data.settlements) && !data.errors.settlements ? data.settlements : []
+  if (!pay.length && !set.length) return ''
+  const keys = vfMonthKeys(6)
+  const paidRows = pay.filter(row => ['confirmed', 'paid'].includes(row.status))
+  const settledRows = set.filter(row => row.status === 'paid' && Number(row.amount_approved) > 0)
+  const paid = keys.map(key => ({ x: vfMonthLabel(key), y: vfSumByMonth(paidRows, row => row.amount, row => row.paid_at || row.created_at, key) }))
+  const settled = keys.map(key => ({ x: vfMonthLabel(key), y: vfSumByMonth(settledRows, row => row.amount_approved, row => row.paid_at || row.created_at, key) }))
+  const totalPaid = paid.reduce((sum, point) => sum + point.y, 0)
+  const totalSettled = settled.reduce((sum, point) => sum + point.y, 0)
+  const half = Math.floor(keys.length / 2)
+  const recent = paid.slice(half).reduce((sum, point) => sum + point.y, 0)
+  const previous = paid.slice(0, half).reduce((sum, point) => sum + point.y, 0)
+  const flowTone = !previous ? 'بدون مبنا' : recent > previous ? `روند صعودی ${faNumber(Math.round(((recent - previous) / previous) * 100))}٪` : recent < previous ? `روند نزولی ${faNumber(Math.round(((previous - recent) / previous) * 100))}٪` : 'روند ثابت'
+  const flowCard = chartCard({
+    title: 'جریان پول شش ماه اخیر',
+    hint: 'جمع پرداخت‌های قطعی سفارش‌های شما در برابر تسویه‌های پرداخت‌شده، ماه به ماه.',
+    badge: flowTone,
+    tone: recent < previous && previous ? 'warn' : 'neutral',
+    body: areaChart({ series: [{ label: 'پرداخت قطعی', color: chartPalette.primary, points: paid }, { label: 'تسویهٔ پرداخت‌شده', color: chartPalette.accent, points: settled }], format: value => faNumber(value) }),
+    legend: [{ label: 'پرداخت قطعی', color: chartPalette.primary, value: vfRial(totalPaid) }, { label: 'تسویهٔ پرداخت‌شده', color: chartPalette.accent, value: vfRial(totalSettled) }],
+    footer: `<span>اختلاف پرداخت و تسویه: <b>${vfRial(totalPaid - totalSettled)}</b></span><span>میانگین ماهانهٔ پرداخت: <b>${vfRial(Math.round(totalPaid / keys.length))}</b></span>`
+  })
+  const methodRows = vfSumBy(pay, row => methodLabel(row.method), row => row.amount)
+  const methodCard = chartCard({
+    title: 'مبلغ پرداخت به تفکیک روش',
+    hint: 'روش‌های ثبت‌شده روی همان ردیف‌های جدول پرداخت.',
+    badge: `${faNumber(pay.length)} پرداخت`,
+    body: barChart({ groups: methodRows.map(([label, value]) => ({ label, values: [{ key: 'amount', y: value }] })), series: [{ key: 'amount', label: 'مبلغ (ریال)', color: chartPalette.teal }], format: value => faNumber(value) })
+  })
+  const statusRows = vfSumBy(set, row => statusLabelOf(row.status), row => row.amount_requested)
+  const approvedByStatus = vfSumBy(set.filter(row => ['approved', 'paid'].includes(row.status)), row => statusLabelOf(row.status), row => row.amount_approved)
+  const settleCard = chartCard({
+    title: 'جدول درخواست‌های تسویه',
+    hint: 'مبلغ درخواستی و تأییدشده به تفکیک وضعیت؛ ستون آخر اختلاف همان ردیف است.',
+    body: numberTable({
+      columns: [
+        { key: 'status', label: 'وضعیت' },
+        { key: 'count', label: 'درخواست', numeric: true, render: row => faNumber(row.count) },
+        { key: 'requested', label: 'مبلغ درخواستی', numeric: true, render: row => faNumber(row.requested) },
+        { key: 'approved', label: 'مبلغ تأییدشده', numeric: true, render: row => row.approved ? faNumber(row.approved) : '—' },
+        { key: 'diff', label: 'اختلاف', numeric: true, render: row => faNumber(row.requested - row.approved) }
+      ],
+      rows: statusRows.map(([label, requested]) => {
+        const group = set.filter(row => statusLabelOf(row.status) === label)
+        return { status: label, count: group.length, requested, approved: approvedByStatus.find(([name]) => name === label)?.[1] || 0 }
+      }),
+      totals: {
+        label: 'جمع',
+        count: faNumber(set.length),
+        requested: faNumber(set.reduce((sum, row) => sum + (Number(row.amount_requested) || 0), 0)),
+        approved: faNumber(set.reduce((sum, row) => sum + (Number(row.amount_approved) || 0), 0)),
+        diff: faNumber(set.reduce((sum, row) => sum + (Number(row.amount_requested) || 0) - (Number(row.amount_approved) || 0), 0))
+      }
+    })
+  })
+  const availableRows = state.vendorIds.map((id, index) => ({ label: vendorName(id), value: requestableFor(data, id) || 0, color: VF_COLORS[index % VF_COLORS.length] })).filter(row => row.value > 0)
+  const availCard = chartCard({
+    title: 'موجودی قابل درخواست هر فروشگاه',
+    hint: 'پس از کسر تسویه‌های در جریان؛ فروشگاه‌هایی که محاسبه نمی‌شوند اینجا نیستند.',
+    badge: `${faNumber(availableRows.length)} فروشگاه`,
+    body: compareBars({ rows: availableRows, format: value => faNumber(value) })
+  })
+  const paidRate = pay.length ? Math.round((paidRows.length / pay.length) * 100) : 0
+  const settledRate = set.length ? Math.round((settledRows.length / set.length) * 100) : 0
+  const knownBalance = state.vendorIds.filter(id => requestableFor(data, id) != null).length
+  const balanceRate = state.vendorIds.length ? Math.round((knownBalance / state.vendorIds.length) * 100) : 0
+  const ratesCard = chartCard({
+    title: 'نرخ‌های کلیدی مالی فروشگاه',
+    hint: 'درصدها از همان ردیف‌های نمایش‌داده‌شده در این صفحه محاسبه می‌شوند.',
+    body: `<div class="ch-rings">${progressRing({ pct: paidRate, label: 'پرداخت قطعی‌شده', sub: `${faNumber(paidRows.length)} از ${faNumber(pay.length)}`, color: chartPalette.primary })}${progressRing({ pct: settledRate, label: 'تسویهٔ پرداخت‌شده', sub: `${faNumber(settledRows.length)} از ${faNumber(set.length)}`, color: chartPalette.teal })}${progressRing({ pct: balanceRate, label: 'موجودی محاسبه‌شده', sub: `${faNumber(knownBalance)} از ${faNumber(state.vendorIds.length)}`, color: chartPalette.accent })}</div>`
+  })
+  const monthCard = chartCard({
+    title: 'جدول ماهانهٔ پرداخت و تسویه',
+    hint: 'مبلغ‌ها به ریال و بر پایهٔ تاریخ ثبت همان ردیف است.',
+    body: numberTable({
+      columns: [
+        { key: 'month', label: 'ماه' },
+        { key: 'pay', label: 'پرداخت', numeric: true, render: row => faNumber(row.pay) },
+        { key: 'set', label: 'تسویه', numeric: true, render: row => faNumber(row.set) },
+        { key: 'net', label: 'اختلاف', numeric: true, render: row => faNumber(row.net) }
+      ],
+      rows: keys.map((key, index) => ({ month: paid[index].x, pay: paid[index].y, set: settled[index].y, net: paid[index].y - settled[index].y })),
+      totals: { label: 'جمع شش ماه', pay: faNumber(totalPaid), set: faNumber(totalSettled), net: faNumber(totalPaid - totalSettled) }
+    })
+  })
+  return `<section class="vf-section" aria-labelledby="vfAnalyticsTitle">
+    <div class="vf-section-head"><div><h3 id="vfAnalyticsTitle">نمای عددی مالی فروشگاه</h3><p>همهٔ نمودارها و جدول‌ها از ردیف‌های همین صفحه ساخته می‌شوند و دادهٔ نمونه ندارند.</p></div></div>
+    <div class="ch-grid-2">${flowCard}${monthCard}</div>
+    <div class="ch-grid-2">${methodCard}${settleCard}</div>
+    <div class="ch-grid-2">${availCard}${ratesCard}</div>
   </section>`
 }
 
@@ -368,7 +486,7 @@ export function vendorFinancePage(options = {}) {
   if (state.error) return pageShell(`${notice(friendlyError(state.error, 'دریافت اطلاعات مالی ممکن نشد.'), 'error')}${emptyState('دریافت اطلاعات مالی ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.', '<button type="button" class="primary-button" data-vendor-finance-action="refresh" data-id="">تلاش دوباره</button>')}`)
   if (!state.data) return pageShell(loading('در حال دریافت موجودی، پرداخت‌ها و تسویه‌ها…'))
   const commitmentWarning = state.data.errors.commitments ? notice('وضعیت تسویه‌های در جریان خوانده نشد؛ برای جلوگیری از درخواست بیش از موجودی، ثبت درخواست موقتاً غیرفعال است.', 'warning') : ''
-  return pageShell(`${commitmentWarning}${balancesPanel(state.data)}${paymentsPanel(state.data)}${settlementsPanel(state.data)}${notice('درخواست تسویه فقط برای بررسی ثبت می‌شود و مبلغی را پرداخت نمی‌کند.', 'info')}`)
+  return pageShell(`${commitmentWarning}${balancesPanel(state.data)}${analyticsPanel(state.data)}${paymentsPanel(state.data)}${settlementsPanel(state.data)}${notice('درخواست تسویه فقط برای بررسی ثبت می‌شود و مبلغی را پرداخت نمی‌کند.', 'info')}`)
 }
 
 export async function mountVendorFinance(root, options = {}) {

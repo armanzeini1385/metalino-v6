@@ -6,21 +6,30 @@
       "name": "Authenticated Conversations Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "metalino-ai-conversations",
       "parameters": {
         "httpMethod": "GET",
         "path": "metalino-ai-conversations",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
+      }
+    },
+    {
+      "id": "metalino-ai-conversations-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
       }
     },
     {
@@ -28,7 +37,10 @@
       "name": "Validate Pagination",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
         "jsCode": "const incoming = $input.first().json;\nconst query = incoming.query ?? incoming;\nif (!query || typeof query !== 'object' || Array.isArray(query)) throw new Error('Query parameters are invalid');\nconst allowed = new Set(['limit', 'offset']);\nfor (const key of Object.keys(query)) if (!allowed.has(key)) throw new Error(`Unsupported query field: ${key}`);\nconst limit = query.limit == null ? 20 : Number(query.limit);\nconst offset = query.offset == null ? 0 : Number(query.offset);\nif (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('limit must be an integer from 1 to 50');\nif (!Number.isInteger(offset) || offset < 0 || offset > 10000) throw new Error('offset must be an integer from 0 to 10000');\nreturn [{ json: { limit, offset } }];"
       }
@@ -38,16 +50,26 @@
       "name": "List User Conversations",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 0],
+      "position": [
+        720,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "onError": "stopWorkflow",
       "parameters": {
         "method": "GET",
-        "url": "={{ 'https://YOUR-AI-GATEWAY.example/ai/conversations?limit=' + $json.limit + '&offset=' + $json.offset }}",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/conversations?limit=' + $json.limit + '&offset=' + $json.offset }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Authenticated Conversations Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 30000,
           "response": {
@@ -57,12 +79,6 @@
             }
           }
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
       }
     },
     {
@@ -70,7 +86,10 @@
       "name": "Return Conversations",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [720, 0],
+      "position": [
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}"
@@ -79,13 +98,48 @@
   ],
   "connections": {
     "Authenticated Conversations Webhook": {
-      "main": [[{ "node": "Validate Pagination", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate Pagination": {
-      "main": [[{ "node": "List User Conversations", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "List User Conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "List User Conversations": {
-      "main": [[{ "node": "Return Conversations", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Return Conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Validate Pagination",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

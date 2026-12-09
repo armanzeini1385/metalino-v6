@@ -10,12 +10,17 @@ const setAuto = on => { try { localStorage.setItem(AUTO_KEY, on ? '1' : '0') } c
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
 
 const CSS = `
-.syt-launch{position:fixed;z-index:150;left:1rem;bottom:5.4rem;display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .75rem;border-radius:999px;border:1px solid var(--color-forest-700,#1f6b4d);background:var(--t-surface,#fff);color:var(--color-forest-800,#154c37);font:inherit;font-size:.72rem;font-weight:800;box-shadow:0 6px 20px rgba(6,40,28,.18);cursor:pointer;direction:rtl}
+.syt-launch{position:fixed;z-index:150;left:1.1rem;bottom:9.2rem;display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .75rem;border-radius:999px;border:1px solid var(--color-forest-700,#1f6b4d);background:var(--t-surface,#fff);color:var(--color-forest-800,#154c37);font:inherit;font-size:.72rem;font-weight:800;box-shadow:0 6px 20px rgba(6,40,28,.18);cursor:pointer;direction:rtl}
+body.dsk-active .syt-launch{bottom:4.6rem}
+body.dsk-active:not(:has(.guide-dock)) .syt-launch{bottom:1.1rem}
+body.dsk-active:has(.ux-tray) .syt-launch{bottom:8.6rem}
+body:has(.guide-dock .gd-panel) .syt-launch{display:none}
+body.has-mobile-dock .syt-launch{display:none}
 .syt-launch b{display:grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:999px;background:var(--color-forest-900,#0f3d2c);color:#fff;font-size:.8rem;font-weight:900}
 .syt-launch:hover{border-color:var(--color-forest-500,#2b8060);transform:translateY(-1px)}
 .syt-launch[hidden]{display:none}
 body.ux-lock .syt-launch{visibility:hidden}
-@media(max-width:640px){.syt-launch{bottom:4.7rem;left:.7rem;font-size:.66rem;padding:.4rem .6rem}.syt-launch b{width:1.2rem;height:1.2rem;font-size:.72rem}}
+@media(max-width:640px){.syt-launch{display:none}}
 #sytRoot{position:fixed;inset:0;z-index:400;direction:rtl;font-family:inherit;isolation:isolate}
 #sytRoot .syt-ring{position:absolute;left:0;top:0;border-radius:14px;border:2px solid #7ee2b0;box-shadow:0 0 0 9999px rgba(5,25,18,.7),0 0 0 4px rgba(126,226,176,.18);transition:transform .2s ease,width .2s ease,height .2s ease;pointer-events:none}
 #sytRoot .syt-card{position:absolute;z-index:2;box-sizing:border-box;background:var(--t-surface,#fff);color:var(--color-ink,#15241d);border:1px solid var(--color-line,#dbe4dd);border-radius:16px;box-shadow:0 24px 60px rgba(3,20,14,.38);padding:.95rem 1rem .75rem;max-height:calc(100vh - 24px);overflow:auto;text-align:right}
@@ -76,7 +81,7 @@ function pickElement(step) {
     return list.find(boxVisible) || null
   }
   if (step.heading) {
-    const heads = [...document.querySelectorAll('main h1, main h2, main h3, main h4, .page-hero h1, .c3d-subhead')]
+    const heads = [...document.querySelectorAll('main h1, main h2, main h3, main h4, .pg-head h1, .c3d-subhead')]
     const head = heads.find(h => h.textContent.trim().includes(step.heading))
     if (head) {
       const frame = head.closest('section, article, form, .panel')
@@ -381,7 +386,7 @@ export function initTour() {
     S.loggedIn = Boolean(loggedIn)
     S.lastView = view
     S.has = Boolean(TOURS[view]) || Boolean(genericTour(view, { loggedIn: S.loggedIn, title }))
-    if (entry) { S.tries = 0; S.reTries = 0; S.pending = S.has && autoEnabled() }
+    if (entry) { S.tries = 0; S.reTries = 0; S.pending = S.has && autoEnabled() && innerWidth >= 1024 }
     refreshLauncher()
     if (S.active) { reattach(); return }
     if (!S.pending) return

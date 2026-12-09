@@ -439,7 +439,7 @@ begin
       from public.ls_ai_runs_047 where conversation_id = p_conversation
     ), '[]'::jsonb),
     'approvals', coalesce((
-      select jsonb_agg(row_to_json(a) order by created_at desc, id desc)
+      select jsonb_agg(row_to_json(a) order by a.created_at desc, a.id desc)
       from public.ls_ai_approvals_047 a
       join public.ls_ai_runs_047 r on r.id = a.run_id
       where r.conversation_id = p_conversation

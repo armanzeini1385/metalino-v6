@@ -1,4 +1,6 @@
 // نوار میانبر شناور پایین صفحه در موبایل، با الگوی داک iOS و دستیار ثابت.
+import { routeAvailable } from './routes.js'
+
 const ACTIVE_ALIASES = {
   products: ['products', 'market', 'favorites'],
   orders: ['orders'],
@@ -13,7 +15,7 @@ const ACTIVE_ALIASES = {
 
 const faNum = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
 
-export function dockItems({ role = 'guest', user = null, counts = {} } = {}) {
+function dockCandidates({ role = 'guest', user = null, counts = {} } = {}) {
   const market = { key: 'products', label: 'بازار', glyph: 'box', action: "app.go('products')" }
   const orders = { key: 'orders', label: 'سفارش‌ها', glyph: 'truck', action: "app.go('orders')", badge: Number(counts.orders) || 0 }
   const assistant = { key: 'ai', label: 'دستیار', glyph: 'spark', action: 'app.dockAssistant()', assistant: true }
@@ -61,8 +63,12 @@ function isActive(key, view) {
   return alias.includes(view)
 }
 
-export function mobileDockHtml({ role = 'guest', user = null, counts = {}, view = '', icon = () => '' } = {}) {
-  const items = dockItems({ role, user, counts })
+export function dockItems(context = {}) {
+  return dockCandidates(context).filter(item => !context.user || routeAvailable(item.key, context))
+}
+
+export function mobileDockHtml({ role = 'guest', user = null, counts = {}, workspaces = [], flags = {}, view = '', icon = () => '' } = {}) {
+  const items = dockItems({ role, user, counts, workspaces, flags })
   if (!items.length) return ''
   return `<nav class="mobile-dock" aria-label="میان‌برهای سریع">${items.map(item => {
     const active = isActive(item.key, view)

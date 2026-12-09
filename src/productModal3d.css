@@ -19,9 +19,11 @@
   animation:pm3d-card-in .55s cubic-bezier(.22,1,.36,1) both}
 .pm3d-card:focus,.pm3d-card:focus-visible{outline:none}
 .pm3d-card h2{font-weight:900;font-size:1.35rem;line-height:1.6;padding-inline-end:2.4rem}
+.pm3d-head{display:contents}
+.pm3d-thumb{display:none}
+.pm3d-thumb img{width:100%;height:100%;object-fit:contain!important}
 .pm3d-spec{color:var(--color-mute);font-size:.86rem;line-height:1.9}
 .pm3d-card .price-history{margin-block:.3rem}
-.pm3d-card .table-head,.pm3d-card .table-row{min-width:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.5rem;padding:.5rem .6rem;font-size:.74rem}
 .pm3d-close{position:absolute;top:.7rem;inset-inline-end:.7rem;z-index:3;width:2.5rem;height:2.5rem}
 .pm3d-card .modal-actions{margin-top:.2rem}
 .pm3d-card .modal-actions .primary-button,.pm3d-card .modal-actions .secondary-button{flex:1 1 10rem}
@@ -38,16 +40,23 @@ body:has(.pm3d-backdrop) .mobile-dock{visibility:hidden}
 .pm3d-backdrop:has(.pm3d--lite){backdrop-filter:none;-webkit-backdrop-filter:none}
 .pm3d--lite .pm3d-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--t-surface)}
 
-/* موبایل: تصویر بالا، کارت شناور روی لبهٔ پایین تصویر */
+/* موبایل: تصویر کوچک کنار عنوان، بدون پردهٔ پشت‌زمینه */
 @media(max-width:899px){
   .pm3d-backdrop{padding:.6rem}
   .pm3d{max-width:none;height:auto;max-height:calc(100dvh - 1.2rem);overflow:auto;overflow-x:clip;perspective:none;border-radius:1.4rem}
-  .pm3d-visual{position:relative;inset:auto;height:clamp(11rem,30dvh,17rem);padding:1rem;border-radius:1.35rem;transform:none;animation:none;box-shadow:var(--shadow-card)}
-  .pm3d-visual figcaption{inset-block-start:.9rem;inset-inline-start:1rem;inset-inline-end:auto;max-width:calc(100% - 5.5rem)}
-  .pm3d-visual figcaption b{font-size:.85rem}
-  .pm3d-card{position:relative;inset:auto;width:auto;max-height:none;overflow:visible;margin:-1.15rem .5rem 0;transform:none;animation:pm3d-card-mob .42s cubic-bezier(.22,1,.36,1) both}
+  .pm3d-visual{display:none}
+  .pm3d-card{position:relative;inset:auto;width:auto;max-height:none;overflow:visible;margin:0;transform:none;animation:pm3d-card-mob .42s cubic-bezier(.22,1,.36,1) both;padding:3.1rem 1.1rem 1.1rem}
   .pm3d-card:last-child{margin-bottom:0}
+  .pm3d-head{display:grid;grid-template-columns:minmax(0,1fr) 7.2rem;align-items:start;gap:.7rem}
+  .pm3d-thumb{display:grid;place-items:center;width:7.2rem;height:5.6rem;padding:.35rem;border:1px solid var(--color-line);border-radius:.9rem;background:color-mix(in srgb,var(--t-surface) 70%,var(--color-paper-2))}
+  .pm3d-thumb img{width:100%;height:100%;object-fit:contain!important;filter:drop-shadow(0 8px 14px rgb(7 40 30/.16))}
+  .pm3d-title{display:grid;gap:.15rem;min-width:0}
+  .pm3d-card h2{font-size:1.12rem;padding-inline-end:0}
   .pm3d-close{width:2.75rem;height:2.75rem}
+}
+@media(max-width:360px){
+  .pm3d-head{grid-template-columns:minmax(0,1fr) 5.8rem}
+  .pm3d-thumb{width:5.8rem;height:4.6rem}
 }
 
 @media(prefers-reduced-motion:reduce){

@@ -6,21 +6,30 @@
       "name": "Authenticated Run Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "metalino-ai-run-status",
       "parameters": {
         "httpMethod": "GET",
         "path": "metalino-ai-run-status",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "responseMode": "responseNode",
         "options": {}
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
+      }
+    },
+    {
+      "id": "metalino-ai-run-status-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
       }
     },
     {
@@ -28,7 +37,10 @@
       "name": "Validate Run UUID",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [240, 0],
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
         "jsCode": "const incoming = $input.first().json;\nconst query = incoming.query ?? incoming;\nif (!query || typeof query !== 'object' || Array.isArray(query)) throw new Error('Query parameters are invalid');\nfor (const key of Object.keys(query)) if (key !== 'run_id') throw new Error(`Unsupported query field: ${key}`);\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nif (typeof query.run_id !== 'string' || !uuid.test(query.run_id)) throw new Error('run_id must be a UUID');\nreturn [{ json: { run_id: query.run_id } }];"
       }
@@ -38,16 +50,26 @@
       "name": "Read AI Run Status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 0],
+      "position": [
+        720,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "onError": "stopWorkflow",
       "parameters": {
         "method": "GET",
-        "url": "={{ 'https://YOUR-AI-GATEWAY.example/ai/runs/' + $json.run_id }}",
-        "authentication": "genericAuth",
-        "genericAuthType": "httpHeaderAuth",
+        "url": "={{ 'https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/runs/' + $json.run_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Authenticated Run Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 30000,
           "response": {
@@ -57,12 +79,6 @@
             }
           }
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_N8N_AI_ACTING_USER_CREDENTIAL_ID",
-          "name": "Metalino AI acting user bearer token"
-        }
       }
     },
     {
@@ -70,7 +86,10 @@
       "name": "Return AI Run",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [720, 0],
+      "position": [
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}"
@@ -79,13 +98,48 @@
   ],
   "connections": {
     "Authenticated Run Webhook": {
-      "main": [[{ "node": "Validate Run UUID", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate Run UUID": {
-      "main": [[{ "node": "Read AI Run Status", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Read AI Run Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Read AI Run Status": {
-      "main": [[{ "node": "Return AI Run", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Return AI Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Validate Run UUID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

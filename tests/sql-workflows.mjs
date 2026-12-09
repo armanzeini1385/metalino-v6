@@ -20,8 +20,18 @@ const migrations = [
   '040_checkout_acceptance_hardening.sql','041_buyer_delivery_guard.sql',
   '042_function_execute_hardening.sql','043_order_role_separation.sql',
   '044_structured_rfq_lines.sql','045_webhook_inbox.sql','046_staff_workspaces.sql','047_ai_gateway.sql',
-  '048_catalog_visibility_hardening.sql','049_appearance_settings.sql','20261128140000_documents_live_remediation.sql',
-  '20261129120000_superadmin_access.sql'
+  '048_catalog_visibility_hardening.sql','049_appearance_settings.sql',
+  '20261128140000_documents_live_remediation.sql',
+  '20261129120000_superadmin_access.sql',
+  '050_module_registry.sql','050a_super_admin_enum_bootstrap.sql',
+  '051_settings_versions.sql','052_audit_search.sql','053_rbac_matrix.sql','054_notification_center.sql',
+  '055_notification_producers.sql','056_rbac_enforcement.sql','057_enterprise_platform.sql',
+  '058_enterprise_hr_legal_promo.sql','059_logistics_carriers.sql','060_crm.sql','061_guide.sql',
+  '062_daily_reports.sql','063_intl_dashboard.sql','063a_legacy_support_crm_loyalty_tables.sql',
+  '064_support_tickets.sql','065_calc3d.sql',
+  '066_calc3d_crm_source.sql','067_calc3d_projects.sql','068_ui_tokens.sql','069_home_sections.sql',
+  '070_demo_seed.sql','071_content_publishing.sql','072_demo_public_manifest.sql',
+  '073_ai_tool_grounding.sql','074_ai_catalog_search_tokens.sql','075_ai_catalog_word_prefix.sql'
 ]
 const read = name => fs.readFileSync(path.join(ROOT, 'supabase/migrations', name), 'utf8')
 const literal = value => `'${String(value).replaceAll("'", "''")}'`
@@ -1408,6 +1418,14 @@ try {
     await asService(db)
     const catalog = (await one(db, "select public.ls_ai_catalog_search_047($1,'Product a1',10) items", [ids.customer])).items
     assert(catalog.length === 1 && catalog[0].vendor_name === 'Vendor A', 'AI catalog did not return real active inventory and price data')
+    const reordered = (await one(db, "select public.ls_ai_catalog_search_047($1,'a1 Product',10) items", [ids.customer])).items
+    assert(reordered.length === 1 && reordered[0].name === 'Product a1', 'AI catalog needed the words of a query in one order')
+    const persianDigits = (await one(db, "select public.ls_ai_catalog_search_047($1,'Product a۱',10) items", [ids.customer])).items
+    assert(persianDigits.length === 1 && persianDigits[0].name === 'Product a1', 'AI catalog missed a size written with Persian digits')
+    const midWord = (await one(db, "select public.ls_ai_catalog_search_047($1,'roduct',10) items", [ids.customer])).items
+    assert(midWord.length === 0, 'AI catalog matched letters from inside a product word')
+    const unknownSize = (await one(db, "select public.ls_ai_catalog_search_047($1,'Product az',10) items", [ids.customer])).items
+    assert(unknownSize.length === 0, 'AI catalog answered a size that no listed product carries')
     const ownOrder = (await one(db, 'select public.ls_ai_order_summary_047($1,$2) summary', [ids.customer, postOrder])).summary
     assert(ownOrder.id === postOrder && Array.isArray(ownOrder.items), 'Buyer could not read own order summary')
     await expectError(() => db.query('select public.ls_ai_order_summary_047($1,$2)', [ids.vendorA, postOrder]), /Order access denied/, 'Unrelated vendor read an order')
@@ -1440,6 +1458,34 @@ try {
     await asOwner(db)
     const row = await one(db, `select primary_color,updated_by,(select count(*)::int from public.ls_audit_logs where actor_id=${literal(ids.admin)} and action='appearance.updated') audits from public.ls_appearance_settings_049 where id=1`)
     assert(row.primary_color === '#123456' && row.updated_by === ids.admin && row.audits === 1, 'Appearance update actor or audit evidence is missing')
+  })
+
+  await check('demo manifest exposes only tracked demo ids while a demo run is active', async () => {
+    const demoA = products[0].id, demoB = products[1].id, real = products[2].id
+    await asOwner(db)
+    const run = await one(db, "insert into public.ls_demo_runs_070(summary) values ('{}'::jsonb) returning id")
+    await db.query(`insert into public.ls_demo_objects_070(table_name,row_id)
+      values ('ls_products',$1),('ls_products',$2),('ls_vendors',$3),('auth.users',$4)`,
+      [demoA, demoB, vendorA, ids.customer])
+    await db.exec('reset role; set role anon;')
+    const publicRows = await one(db, 'select public.ls_demo_public_072() manifest')
+    const manifest = publicRows.manifest
+    assert(manifest.active === true, 'Active demo run was not reported')
+    assert(manifest.product_ids.length === 2 && manifest.product_ids.includes(demoA) && manifest.product_ids.includes(demoB), 'Demo product ids were not returned exactly')
+    assert(!manifest.product_ids.includes(real), 'Untracked real product was labelled as demo')
+    assert(manifest.vendor_ids.length === 1 && manifest.vendor_ids[0] === vendorA && !manifest.vendor_ids.includes(vendorB), 'Demo vendor ids were not scoped to the manifest')
+    await expectError(() => db.query('select * from public.ls_demo_objects_070'), /permission denied/, 'Anonymous manifest table read')
+    await asOwner(db)
+    await db.query('update public.ls_demo_runs_070 set purged_at=clock_timestamp() where id=$1', [run.id])
+    const afterPurge = (await one(db, 'select public.ls_demo_public_072() manifest')).manifest
+    assert(afterPurge.active === false && afterPurge.product_ids.length === 0 && afterPurge.vendor_ids.length === 0, 'Purged demo run still labels records')
+    await db.exec('reset role; set role anon;')
+    const acl = await one(db, `select
+      has_function_privilege(current_user,'public.ls_demo_public_072()','EXECUTE') anon_exec`)
+    assert(acl.anon_exec === true, 'Anonymous caller cannot read the demo manifest function')
+    await asOwner(db)
+    await db.exec('delete from public.ls_demo_objects_070')
+    await db.query('delete from public.ls_demo_runs_070 where id=$1', [run.id])
   })
 
   console.log(`\nRESULT ${passed} passed, ${failed} failed`)

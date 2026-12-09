@@ -6,8 +6,10 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const read = name => fs.readFileSync(path.join(ROOT, 'supabase/migrations', name), 'utf8')
-const ROLLBACK = fs.readFileSync(path.join(ROOT, '050_module_registry_ROLLBACK.sql'), 'utf8')
+const MIGRATIONS = path.join(ROOT, 'supabase/migrations')
+const ROLLBACKS = path.join(ROOT, 'supabase/rollback')
+const read = name => fs.readFileSync(path.join(name.endsWith('_ROLLBACK.sql') ? ROLLBACKS : MIGRATIONS, name), 'utf8')
+const ROLLBACK = read('050_module_registry_ROLLBACK.sql')
 
 const ids = {
   admin: '11111111-1111-4111-8111-111111111111',

@@ -1,6 +1,4 @@
-import { randomUUID } from 'node:crypto'
-import { performance } from 'node:perf_hooks'
-import { AGENT_CODES, validateMessage, validateLocale, validateProviderEnvelope } from './contracts.mjs'
+import { AGENTS, AGENT_CODES, READ_TOOLS, validateMessage, validateLocale, validateProviderEnvelope } from './contracts.mjs'
 import { createProvider } from './providers.mjs'
 import { executeApprovalTool, executeReadTool, normalizeApprovalTool } from './tools.mjs'
 import { AiStoreError } from './store.mjs'
@@ -68,12 +66,20 @@ export class AiGateway {
         retrieval = await this.store.retrieve({ userId, query: retrievalQuery, limit: 6 })
       }
       const detail = await this.store.conversation({ userId, conversationId: current.conversation_id })
-      const history = (detail?.messages || []).filter(message => message.role !== 'system').slice(-8)
+      // A stored refusal carries no facts, only a tone the model copies, so it must not reach the prompt.
+      const history = (detail?.messages || [])
+        .filter(message => message.role !== 'system')
+        .filter(message => !(message.role === 'assistant' && message.output?.grounding === 'insufficient_context'))
+        .slice(-8)
       let final = null
+      let repair = null
+      let toolPrompt = null
+      let refusal = null
+      const readable = (AGENTS[current.agent_code]?.tools || []).filter(tool => READ_TOOLS.includes(tool))
       for (let iteration = 0; iteration < 3; iteration++) {
         const response = await provider.generate({
           agent: current.agent_code, locale: current.locale, model: model.name,
-          maxOutputTokens: current.max_output_tokens, retrieval, toolResults, history
+          maxOutputTokens: current.max_output_tokens, retrieval, toolResults, history, repair, toolPrompt
         })
         usage.input_tokens += Number(response.usage?.input_tokens) || 0
         usage.output_tokens += Number(response.usage?.output_tokens) || 0
@@ -82,9 +88,19 @@ export class AiGateway {
           error.code = 'token_limit_exceeded'
           throw error
         }
-        const envelope = validateProviderEnvelope(response.envelope, {
-          agent: current.agent_code, locale: current.locale, retrieval, toolResults
-        })
+        let envelope
+        try {
+          envelope = validateProviderEnvelope(response.envelope, {
+            agent: current.agent_code, locale: current.locale, retrieval, toolResults
+          })
+        } catch (error) {
+          if (error?.code === 'invalid_contract' && provider.repairsContract && !repair) {
+            repair = { error: error.message, previous: response.envelope }
+            console.error(JSON.stringify({ level: 'warn', event: 'ai_contract_repair', run_id: current.id, detail: String(error.message || '').slice(0, 300) }))
+            continue
+          }
+          throw error
+        }
         if (envelope.type === 'tool_calls') {
           for (const call of envelope.toolCalls) {
             const result = await executeReadTool({ store: this.store, token, userId, tool: call.tool, payload: call.payload })
@@ -93,13 +109,26 @@ export class AiGateway {
           }
           continue
         }
+        // A "nothing is available" answer that never consulted the live records is the weakest reply the
+        // gateway can ship while a read tool for the same question is still on the table, so spend one
+        // extra round asking for that tool. The earlier refusal is kept as the fallback: if the forced
+        // round runs out of iterations, the run still completes with what the model already said.
+        if (!toolPrompt && !repair && !toolResults.length && readable.length && iteration < 2 && envelope.output.grounding === 'insufficient_context') {
+          refusal = envelope.output
+          toolPrompt = { answer: envelope.output.answer }
+          console.error(JSON.stringify({ level: 'warn', event: 'ai_tool_prompt', run_id: current.id, detail: String(envelope.output.summary || '').slice(0, 200) }))
+          continue
+        }
         final = envelope.output
         break
       }
       if (!final) {
-        const error = new Error('Tool iteration limit exceeded')
-        error.code = 'tool_iteration_limit'
-        throw error
+        if (refusal) final = refusal
+        else {
+          const error = new Error('Tool iteration limit exceeded')
+          error.code = 'tool_iteration_limit'
+          throw error
+        }
       }
       const approvals = []
       for (const [index, action] of final.actions.entries()) {
@@ -116,11 +145,12 @@ export class AiGateway {
       return { ...(result?.run || result), approvals }
     } catch (error) {
       const code = ['invalid_contract', 'invalid_tool_payload', 'provider_unavailable', 'invalid_provider_response', 'token_limit_exceeded', 'tool_iteration_limit'].includes(error?.code) ? error.code : 'run_failed'
+      console.error(JSON.stringify({ level: 'error', event: 'ai_run_failed', run_id: current.id, code, detail: String(error?.message || '').slice(0, 300) }))
       await this.store.completeRun({
         runId: current.id, worker, status: 'failed', output: null, citations: [], toolCalls,
         usage, cost: costFor(current.model, usage), latencyMs: Math.round(performance.now() - started), errorCode: code
       })
-      const failure = new Error(code)
+      const failure = new Error(error?.message ? `${code}: ${String(error.message).slice(0, 160)}` : code)
       failure.code = code
       throw failure
     }
@@ -186,7 +216,10 @@ async function readJson(request) {
     chunks.push(chunk)
   }
   if (!size) return {}
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { invalid('request body must be valid JSON') }
+  const joined = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.length }
+  try { return JSON.parse(new TextDecoder().decode(joined)) } catch { invalid('request body must be valid JSON') }
 }
 
 function send(response, status, body, requestId) {
@@ -212,12 +245,12 @@ export function createAiServer({ env = process.env, store, provider = null, gate
     response.setHeader('vary', 'Origin')
     if (originAllowed) response.setHeader('access-control-allow-origin', origin)
     if (request.method === 'OPTIONS') {
-      if (!originAllowed) { send(response, 403, { status: 'error', code: 'origin_forbidden', message: 'origin_forbidden' }, request.headers['x-request-id'] || randomUUID()); return }
+      if (!originAllowed) { send(response, 403, { status: 'error', code: 'origin_forbidden', message: 'origin_forbidden' }, request.headers['x-request-id'] || globalThis.crypto.randomUUID()); return }
       response.writeHead(204, { 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'authorization,content-type,x-request-id', 'access-control-max-age': '600', 'cache-control': 'no-store' })
       response.end()
       return
     }
-    const requestId = request.headers['x-request-id'] || randomUUID()
+    const requestId = request.headers['x-request-id'] || globalThis.crypto.randomUUID()
     const started = performance.now()
     const pathname = new URL(request.url, `http://${request.headers.host || 'localhost'}`).pathname
     try {

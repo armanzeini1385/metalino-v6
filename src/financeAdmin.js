@@ -1,6 +1,8 @@
 // پنل مالی مدیر. همه کنترل‌های دسترسی داخل دیتابیس انجام می‌شود؛ این فایل فقط رابط است.
 import { esc, faNumber, faDate, errorText, setMessage, loading, emptyState, promptDialog, confirmDialog } from './uiKit.js'
 import { jpDateTime } from './jalali.js'
+import { chartCard, areaChart, barChart, donutChart, progressRing, compareBars, numberTable, chartPalette, chartDigits } from './charts.js'
+import './charts.css'
 
 const PAGE_CSS = `
 .fin-page{--fin-danger:#a43d35;--fin-warning:#94631c;--fin-warning-bg:#fff6df;--fin-danger-bg:#fff0ed;--fin-success-bg:#e9f5ee;direction:rtl;text-align:right;color:var(--color-ink)}
@@ -200,7 +202,9 @@ function restoreDialogFocus() {
   if (!pendingDialogFocus) return
   const { action, args } = pendingDialogFocus
   pendingDialogFocus = null
-  const target = [...document.querySelectorAll('.fin-page button[data-fin-action]')].find(button => button.dataset.finAction === action && button.dataset.finArgs === args && !button.disabled)
+  const matches = [...document.querySelectorAll('.fin-page button[data-fin-action]')].filter(button => button.dataset.finAction === action && button.dataset.finArgs === args && !button.disabled)
+  // Every row renders a table copy and a card copy; only one is laid out at the current width.
+  const target = matches.find(button => button.getClientRects().length) || matches[0]
   target?.focus()
 }
 function dialogForm() { return activeDialog?.querySelector('form') || null }
@@ -705,6 +709,102 @@ function section(tab, title, description, count, desktop, mobile, empty) {
   return `<section class="fin-section" id="fin-panel-${tab}" role="tabpanel" aria-labelledby="fin-tab-${tab}" ${hidden ? 'hidden' : ''}><div class="fin-section-head"><div><h3>${title}</h3><p>${description}</p></div><span class="fin-status">${faNumber(count)} مورد</span></div>${count ? desktop + mobile : empty}</section>`
 }
 
+const FIN_COLORS = [chartPalette.primary, chartPalette.teal, chartPalette.accent, chartPalette.slate, chartPalette.amber, chartPalette.coral]
+const finMonthKey = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? null : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}` }
+const finMonthLabel = key => {
+  const [year, month] = String(key).split('-').map(Number)
+  try { return new Date(year, month - 1, 1).toLocaleDateString('fa-IR-u-ca-persian', { month: 'long', year: 'numeric' }) } catch { return `${chartDigits(month)}/${chartDigits(year)}` }
+}
+const finMonthKeys = count => {
+  const now = new Date()
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (count - 1 - index), 1)
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+  })
+}
+const finSumByMonth = (rows, valueOf, dateOf, key) => rows.reduce((total, row) => finMonthKey(dateOf(row)) === key ? total + (Number(valueOf(row)) || 0) : total, 0)
+const finCountBy = (rows, valueOf) => {
+  const map = new Map()
+  rows.forEach(row => { const key = valueOf(row); map.set(key, (map.get(key) || 0) + 1) })
+  return [...map.entries()].sort((a, b) => b[1] - a[1])
+}
+const finSumBy = (rows, keyOf, valueOf) => {
+  const map = new Map()
+  rows.forEach(row => { const key = keyOf(row); map.set(key, (map.get(key) || 0) + (Number(valueOf(row)) || 0)) })
+  return [...map.entries()].filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1])
+}
+const finRial = value => `${faNumber(value)} ریال`
+
+function financeAnalytics() {
+  const pay = Array.isArray(f.data?.pay) ? f.data.pay : []
+  const set = Array.isArray(f.data?.set) ? f.data.set : []
+  const keys = finMonthKeys(6)
+  const paidRows = pay.filter(row => ['confirmed', 'paid'].includes(row.status))
+  const settledRows = set.filter(row => Number(row.amount_approved) > 0)
+  const paid = keys.map(key => ({ x: finMonthLabel(key), y: finSumByMonth(paidRows, row => row.amount, row => row.paid_at || row.created_at, key) }))
+  const settled = keys.map(key => ({ x: finMonthLabel(key), y: finSumByMonth(settledRows, row => row.amount_approved, row => row.paid_at || row.updated_at || row.created_at, key) }))
+  const totalPaid = paid.reduce((sum, point) => sum + point.y, 0)
+  const totalSettled = settled.reduce((sum, point) => sum + point.y, 0)
+  const half = Math.floor(keys.length / 2)
+  const recent = paid.slice(half).reduce((sum, point) => sum + point.y, 0)
+  const previous = paid.slice(0, half).reduce((sum, point) => sum + point.y, 0)
+  const flowTone = !previous ? 'بدون مبنا' : recent > previous ? `روند صعودی ${chartDigits(Math.round(((recent - previous) / previous) * 100))}٪` : recent < previous ? `روند نزولی ${chartDigits(Math.round(((previous - recent) / previous) * 100))}٪` : 'روند ثابت'
+  const approvedSets = set.filter(row => ['approved', 'paid'].includes(row.status)).length
+  const settleRate = set.length ? Math.round((approvedSets / set.length) * 100) : 0
+  const confirmedPayRate = pay.length ? Math.round((paidRows.length / pay.length) * 100) : 0
+  const balanceEntries = Object.entries(f.data?.bal || {}).map(([id, raw]) => ({ label: vendorName(id), value: balanceValue(raw) }))
+  const knownBalance = balanceEntries.filter(row => row.value !== null).length
+  const balanceRate = balanceEntries.length ? Math.round((knownBalance / balanceEntries.length) * 100) : 0
+  const topBalances = balanceEntries.filter(row => Number.isFinite(row.value) && row.value > 0).sort((a, b) => b.value - a.value).slice(0, 6)
+    .map((row, index) => ({ label: row.label, value: row.value, color: FIN_COLORS[index % FIN_COLORS.length] }))
+  const paySlices = finCountBy(pay, row => statusFa(row.status)).map(([label, value], index) => ({ label, value, color: FIN_COLORS[index % FIN_COLORS.length] }))
+  const methodGroups = finCountBy(pay, row => methodFa(row.method))
+  const tableRows = keys.map((key, index) => ({ month: paid[index].x, pay: paid[index].y, set: settled[index].y, net: paid[index].y - settled[index].y }))
+  const flowCard = chartCard({
+    title: 'جریان نقد شش ماه اخیر',
+    hint: 'جمع پرداخت‌های قطعی مشتریان در برابر تسویه‌های تأییدشدهٔ فروشندگان، ماه به ماه.',
+    badge: flowTone,
+    tone: recent < previous && previous ? 'warn' : 'neutral',
+    body: areaChart({ series: [{ label: 'پرداخت قطعی', color: chartPalette.primary, points: paid }, { label: 'تسویهٔ تأییدشده', color: chartPalette.accent, points: settled }], format: value => `${faNumber(value)}` }),
+    legend: [{ label: 'پرداخت قطعی', color: chartPalette.primary, value: finRial(totalPaid) }, { label: 'تسویهٔ تأییدشده', color: chartPalette.accent, value: finRial(totalSettled) }],
+    footer: `<span>اختلاف پرداخت و تسویه: <b>${finRial(totalPaid - totalSettled)}</b></span><span>میانگین ماهانهٔ پرداخت: <b>${finRial(Math.round(totalPaid / keys.length))}</b></span>`
+  })
+  const statusCard = chartCard({
+    title: 'ترکیب وضعیت پرداخت‌ها',
+    hint: 'سهم هر وضعیت از کل پرداخت‌های ثبت‌شده.',
+    badge: `${chartDigits(pay.length)} پرداخت`,
+    body: donutChart({ slices: paySlices, centerValue: chartDigits(pay.length), centerLabel: 'پرداخت' }),
+    legend: paySlices.map(slice => ({ label: slice.label, color: slice.color, value: `${chartDigits(slice.value)} مورد` }))
+  })
+  const methodCard = chartCard({
+    title: 'مبلغ پرداخت به تفکیک روش',
+    hint: 'انتقال بانکی، نقدی، چک و سایر روش‌های ثبت‌شده.',
+    body: barChart({ groups: methodGroups.map(([label]) => ({ label, values: [{ key: 'amount', y: pay.filter(row => methodFa(row.method) === label).reduce((sum, row) => sum + (Number(row.amount) || 0), 0) }] })), series: [{ key: 'amount', label: 'مبلغ (ریال)', color: chartPalette.teal }], format: value => `${faNumber(value)}` }),
+    footer: methodGroups.length ? `<span>پرداخت‌های بدون روش مشخص: <b>${chartDigits(pay.filter(row => !methodLabels[row.method]).length)}</b></span>` : ''
+  })
+  const balanceCard = chartCard({
+    title: 'بیشترین موجودی قابل تسویه',
+    hint: 'شش فروشندهٔ برتر، محاسبه‌شده از رویدادهای مالی ثبت‌شده.',
+    badge: `${chartDigits(balanceEntries.length)} فروشنده`,
+    body: compareBars({ rows: topBalances, format: value => `${faNumber(value)}` })
+  })
+  const ratesCard = chartCard({
+    title: 'نرخ‌های کلیدی مالی',
+    hint: 'درصدها از همان ردیف‌های موجود در این صفحه محاسبه می‌شوند.',
+    body: `<div class="ch-rings">${progressRing({ pct: confirmedPayRate, label: 'پرداخت قطعی‌شده', sub: `${chartDigits(paidRows.length)} از ${chartDigits(pay.length)}`, color: chartPalette.primary })}${progressRing({ pct: settleRate, label: 'تسویهٔ تأییدشده', sub: `${chartDigits(approvedSets)} از ${chartDigits(set.length)}`, color: chartPalette.teal })}${progressRing({ pct: balanceRate, label: 'موجودی محاسبه‌شده', sub: `${chartDigits(knownBalance)} از ${chartDigits(balanceEntries.length)}`, color: chartPalette.accent })}</div>`
+  })
+  const tableCard = chartCard({
+    title: 'جدول ماهانهٔ پرداخت و تسویه',
+    hint: 'مبلغ‌ها به ریال و بر پایهٔ تاریخ ثبت همان ردیف است.',
+    body: numberTable({
+      columns: [{ key: 'month', label: 'ماه' }, { key: 'pay', label: 'پرداخت', numeric: true, render: row => faNumber(row.pay) }, { key: 'set', label: 'تسویه', numeric: true, render: row => faNumber(row.set) }, { key: 'net', label: 'اختلاف', numeric: true, render: row => faNumber(row.net) }],
+      rows: tableRows,
+      totals: { label: 'جمع شش ماه', pay: faNumber(totalPaid), set: faNumber(totalSettled), net: faNumber(totalPaid - totalSettled) }
+    })
+  })
+  return `<div class="fin-analytics"><div class="ch-grid-2">${flowCard}${statusCard}</div><div class="ch-grid-2">${balanceCard}${ratesCard}</div><div class="ch-grid-2">${methodCard}${tableCard}</div></div>`
+}
+
 export function financePage() {
   ensureStyles()
   if (!f.data) {
@@ -729,6 +829,7 @@ export function financePage() {
       <article class="fin-kpi fin-kpi--warning"><span>خرید در انتظار بررسی</span><b>${faNumber(waitingReviews)}</b></article>
       <article class="fin-kpi"><span>فروشنده با موجودی مشخص</span><b>${faNumber(balanceCount())}</b></article>
     </div>
+    ${financeAnalytics()}
     <div class="fin-tabs" role="tablist" aria-label="بخش‌های مالی">${tabs.map(([id, label]) => `<button type="button" role="tab" id="fin-tab-${id}" data-fin-tab="${id}" aria-controls="fin-panel-${id}" aria-selected="${f.tab === id}" tabindex="${f.tab === id ? '0' : '-1'}" class="fin-tab">${label}<span class="fin-count" aria-label="${faNumber(counts[id])} مورد">${faNumber(counts[id])}</span></button>`).join('')}</div>
     <div id="fin-message" aria-live="polite"></div>
     ${paymentSection()}${settlementSection()}${balancesSection()}${reviewsSection()}${settingsSection()}

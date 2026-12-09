@@ -23,4 +23,8 @@ end $$;
 drop table if exists public.ls_content_jobs_071;
 drop table if exists public.ls_content_channels_071;
 
+delete from public.ls_role_permissions_053
+where module_key = 'marketing.content' and role in ('admin', 'operations')
+  and action in ('view', 'create', 'edit', 'publish');
+
 commit;
