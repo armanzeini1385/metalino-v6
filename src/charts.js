@@ -70,7 +70,7 @@ export function areaChart({ series = [], height = 220, width = 900, format, area
   const paths = sets.map((s, si) => {
     const line = s.points.map((p, i) => `${i ? 'L' : 'M'}${xAt(i).toFixed(1)} ${yAt(p.y).toFixed(1)}`).join(' ')
     const fill = area ? `<path class="ch-fill" d="${line} L${xAt(s.points.length - 1).toFixed(1)} ${padT + innerH} L${xAt(0).toFixed(1)} ${padT + innerH} Z" fill="url(#${id}-g${si})"/>` : ''
-    const dotsHtml = dots && s.points.length <= 14 ? s.points.map((p, i) => `<circle class="ch-dot" cx="${xAt(i).toFixed(1)}" cy="${yAt(p.y).toFixed(1)}" r="3"/>`).join('') : ''
+    const dotsHtml = dots && s.points.length <= 14 ? s.points.map((p, i) => `<circle class="ch-dot" cx="${xAt(i).toFixed(1)}" cy="${yAt(p.y).toFixed(1)}" r="3" tabindex="0"><title>${esc(`${p.x}: ${format ? format(p.y) : p.y}`)}</title></circle>`).join('') : ''
     const color = s.color || (si ? PALETTE.accent : PALETTE.primary)
     return `<g class="ch-series" style="--ch-stroke:${color}">${fill}<path class="ch-line" d="${line}" fill="none"/>${dotsHtml}</g>`
   }).join('')

@@ -1,7 +1,7 @@
 export const DEFAULT_APPEARANCE = Object.freeze({
   primary: '#0B6B4F',
   accent: '#F28C28',
-  background: '#FFFFFF'
+  background: '#F6F1E6'
 })
 
 export const DEFAULT_TOKENS = Object.freeze({

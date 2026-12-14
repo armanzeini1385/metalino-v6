@@ -419,7 +419,7 @@ async function main() {
     await cdp.click('.blog-grid--page article h3 a');
     await cdp.waitFor(`location.hash === '#/blog' && document.querySelector('.blog-article')`, 5000, 'public blog article');
     assert(await cdp.evaluate(`document.querySelectorAll('.blog-article > p').length >= 3`), 'Blog article body missing');
-    await cdp.clickMatching('.pg-head button', 'بازگشت به فهرست مطالب');
+    await cdp.click('.bl-back');
     await cdp.waitFor(`document.querySelectorAll('.blog-grid--page article').length === 4`, 5000, 'blog back to index');
     return { assertions: ['home surfaces three local educational posts', 'no private content or storage is queried', 'blog index lists four local posts', 'article opens and returns to the index'], evidence: { snapshot, index } };
   });
@@ -427,8 +427,8 @@ async function main() {
   // 1. Public routes, real rendered DOM at both requested viewports.
   const publicRoutes = [
     ['home', 'آهن را یکجا'], ['products', 'بازار محصولات فولادی'], ['market', 'تابلو بازار فولاد'],
-    ['vendors', 'انتخاب تأمین‌کننده'], ['rfq', 'یک درخواست، چند قیمت'], ['services', 'مرکز خدمات'],
-    ['estimate', 'آماده‌سازی استعلام پروژه'], ['about', 'زیرساخت دیجیتال بازار فولاد'],
+    ['vendors', 'انتخاب تأمین‌کننده'], ['rfq', 'یک درخواست، یک مسیر روشن'], ['services', 'مرکز خدمات'],
+    ['estimate', 'آماده‌سازی استعلام پروژه'], ['about', 'زیرساخت دیجیتال بازار آهن'],
     ['contact', 'درخواست تماس'], ['help', 'راهنمای متالینو'], ['login', 'با ایمیل و رمز عبور وارد حساب خود شوید.'],
     ['signup', 'اطلاعات خود را وارد کنید'], ['landing', 'بازار فولاد، شفاف و قابل پیگیری'], ['not-a-real-route', 'این صفحه پیدا نشد'],
   ];
@@ -483,12 +483,12 @@ async function main() {
         assert(open.expanded === 'true' && open.hidden === 'false' && !open.inert && open.focusInside && open.headerInert && open.mainInert && open.bodyOverflow === 'hidden', `Open drawer state mismatch: ${JSON.stringify(open)}`);
         assert(open.text.includes('قیمت روز') && open.overflow === 0, `Drawer navigation or overflow mismatch: ${JSON.stringify(open)}`);
         await capture('mobile-menu.png', false);
-        await cdp.evaluate(`document.querySelector('#drawerPanel > div:last-child a[data-go="rfq"]').focus()`);
+        await cdp.evaluate(`(() => { const panel = document.querySelector('#drawerPanel'); const controls = [...panel.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el => el.offsetParent !== null); window.__drawerLastControl = controls.at(-1); window.__drawerLastControl.focus(); })()`);
         await cdp.key('Tab');
         assert(await cdp.evaluate(`document.activeElement === document.querySelector('#drawerPanel [data-act="menu-close"]')`), 'Drawer forward Tab did not wrap to its first control');
         await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: 8 });
         await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: 8 });
-        assert(await cdp.evaluate(`document.activeElement === document.querySelector('#drawerPanel > div:last-child a[data-go="rfq"]')`), 'Drawer Shift+Tab did not wrap to its last control');
+        assert(await cdp.evaluate(`document.activeElement === window.__drawerLastControl`), 'Drawer Shift+Tab did not wrap to its last control');
         await cdp.key('Escape');
         await cdp.waitFor(`document.querySelector('#drawerPanel')?.inert && document.querySelector('[data-act="menu-open"]')?.getAttribute('aria-expanded') === 'false'`, 5000, 'mobile drawer closes with Escape');
         const closed = await cdp.evaluate(`({ focusRestored: document.activeElement === document.querySelector('[data-act="menu-open"]'), bodyOverflow: document.body.style.overflow, headerInert: document.querySelector('header')?.inert, mainInert: document.querySelector('main')?.inert })`);
@@ -702,6 +702,7 @@ async function main() {
       return {
         headings: [...main.querySelectorAll('h1,h2,h3')].map(node => node.textContent.replace(/\\s+/g, ' ').trim()),
         sectionCount: main.querySelectorAll(':scope > section').length,
+        demoSections: { news: Boolean(main.querySelector(':scope > [data-p2-news]')), reviews: Boolean(main.querySelector(':scope > [data-p3-reviews]')) },
         theme: { paper: getComputedStyle(document.documentElement).getPropertyValue('--color-paper').trim(), accent: getComputedStyle(document.documentElement).getPropertyValue('--brand-accent').trim(), body: getComputedStyle(document.body).backgroundColor, primary: getComputedStyle(searchButton).backgroundColor },
         priceRows: priceSection?.querySelectorAll('tbody tr').length || 0,
         heroPriceRows: document.querySelectorAll('section.relative.overflow-hidden ul.divide-y > li').length,
@@ -714,11 +715,11 @@ async function main() {
       };
     })()`);
     for (const heading of expectedHeadings) includes(homepage.headings.join(' | '), heading, 'Supplied homepage heading');
-    assert(homepage.sectionCount === 13, `Homepage section count mismatch: ${homepage.sectionCount}`);
+    assert(homepage.sectionCount === 15 && homepage.demoSections.news && homepage.demoSections.reviews, `Homepage section count or sample-labeled sections mismatch: ${JSON.stringify({ count: homepage.sectionCount, demo: homepage.demoSections })}`);
     assert(homepage.theme.paper.toLowerCase() === '#ffffff' && homepage.theme.body === 'rgb(255, 255, 255)' && homepage.theme.primary === 'rgb(11, 107, 79)' && homepage.theme.accent === '#F28C28', `Metalino homepage theme mismatch: ${JSON.stringify(homepage.theme)}`);
     assert(homepage.priceRows >= 3 && homepage.heroPriceRows >= 3 && homepage.vendorCards >= 2, `Live homepage data missing: ${JSON.stringify({ priceRows: homepage.priceRows, heroPriceRows: homepage.heroPriceRows, vendorCards: homepage.vendorCards })}`);
     assert(homepage.categoryCounts.every(value => /کالا|دسترس/.test(value)), `Category counts were not hydrated from catalog state: ${JSON.stringify(homepage.categoryCounts)}`);
-    const allowedRoutes = new Set(['products', 'market', 'vendors', 'rfq', 'signup', 'vendor', 'help', 'login', 'blog']);
+    const allowedRoutes = new Set(['products', 'market', 'vendors', 'rfq', 'signup', 'vendor', 'help', 'login', 'blog', 'logistics', 'contact', 'preinvoice']);
     assert(homepage.routes.every(link => allowedRoutes.has(link.route) && link.href === `#/${link.route}`), `Disconnected homepage shortcut: ${JSON.stringify(homepage.routes)}`);
     for (const sample of ['آهن‌آلات برادران صالحی', 'بازرگانی فولاد پارسه', 'انبار مرکزی آهن سپهر', 'آهن‌رسان تبریز']) assert(!homepage.placeholders.includes(sample), `Sample vendor remained on homepage: ${sample}`);
     assert(!homepage.tickerText.includes('ذوب‌آهن') && !homepage.tickerText.includes('٪'), `Sample price ticker remained on homepage: ${homepage.tickerText}`);
@@ -845,9 +846,321 @@ async function main() {
     return { assertions: ['Metalino white surfaces and green primary actions', 'live inventory and catalog search', 'comparison capacity gate', 'comparison table and honest missing logistics', 'Escape closes comparison and restores focus', 'comparison clear', 'unit-aware price sort caveat', 'dark and light themes toggle'], evidence: { theme, searched, comparison, dark } };
   });
 
+  await check('uxv3-combined-product-card', 'UXV2 catalog', 'desktop-1440x900', 'guest', async () => {
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','0')`);
+    await cdp.setViewport(1440, 900, false);
+    await go('#/products', 'بازار محصولات فولادی');
+    await cdp.waitFor(`document.querySelectorAll('.ux-card--combo').length >= 3`, 15000, 'combined product cards');
+    const layout = await cdp.evaluate(`(() => {
+      const card = document.querySelector('.ux-card--combo');
+      const media = card.querySelector('.ux-card-media');
+      const body = card.querySelector('.ux-card-body');
+      const cr = card.getBoundingClientRect(), mr = media.getBoundingClientRect(), br = body.getBoundingClientRect();
+      return { w: innerWidth, sw: document.documentElement.scrollWidth, direction: getComputedStyle(card).direction, cardRight: Math.round(cr.right), mediaRight: Math.round(mr.right), mediaLeft: Math.round(mr.left), bodyLeft: Math.round(br.left), mediaWidth: Math.round(mr.width), stats: card.querySelectorAll('.ux-stats dt').length, cells: [...card.querySelectorAll('.ux-stats dd')].map(dd => dd.innerText.trim()), actions: Boolean(card.querySelector('.ux-inquire') && card.querySelector('.ux-compare')), stockChip: Boolean(card.querySelector('.ux-media-stock')) };
+    })()`);
+    assert(layout.direction === 'rtl' && Math.abs(layout.mediaRight - layout.cardRight) <= 3, `Card media is not anchored to the right edge: ${JSON.stringify(layout)}`);
+    assert(layout.mediaLeft > layout.bodyLeft && layout.mediaWidth < 260, `Card media and info columns are not split: ${JSON.stringify(layout)}`);
+    assert(layout.stats === 3 && layout.cells.some(value => value && value !== 'ثبت نشده') && layout.actions && layout.stockChip, `Card stats or actions missing: ${JSON.stringify(layout)}`);
+    assert(layout.sw <= layout.w + 1, `Combined cards overflow horizontally on desktop: ${JSON.stringify(layout)}`);
+    await capture('products-combined-1440.png');
+    await cdp.setViewport(390, 844, true);
+    await cdp.waitFor(`innerWidth === 390`, 5000, 'mobile viewport');
+    await new Promise(resolve => setTimeout(resolve, 350));
+    const mobile = await cdp.evaluate(`(() => {
+      const card = document.querySelector('.ux-card--combo');
+      const media = card.querySelector('.ux-card-media');
+      const body = card.querySelector('.ux-card-body');
+      const cr = card.getBoundingClientRect(), mr = media.getBoundingClientRect(), br = body.getBoundingClientRect();
+      return { w: innerWidth, sw: document.documentElement.scrollWidth, cardRight: Math.round(cr.right), mediaRight: Math.round(mr.right), mediaLeft: Math.round(mr.left), bodyLeft: Math.round(br.left), statsShown: getComputedStyle(card.querySelector('.ux-stats')).display, actions: Boolean(card.querySelector('.ux-inquire')) };
+    })()`);
+    assert(mobile.sw <= mobile.w + 1, `Combined cards overflow horizontally at 390px: ${JSON.stringify(mobile)}`);
+    assert(Math.abs(mobile.mediaRight - mobile.cardRight) <= 3 && mobile.mediaLeft > mobile.bodyLeft, `Mobile card media is not on the right: ${JSON.stringify(mobile)}`);
+    assert(mobile.statsShown === 'none' && mobile.actions, `Mobile card did not simplify while keeping actions: ${JSON.stringify(mobile)}`);
+    await capture('products-combined-390.png');
+    await cdp.setViewport(1440, 900, false);
+    return { assertions: ['combined card keeps media on the right and info on the left', 'three real spec cells, stock chip and actions render', 'no horizontal overflow on desktop', 'mobile card keeps the right media with simplified stats', 'no horizontal overflow at 390px'], evidence: { layout, mobile } };
+  });
+
+  await check('three-d-estimator-live-computation', '3D estimator', 'desktop-1440x900', 'customer', async () => {
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','0')`);
+    await signInAs('customer');
+    await go('#/calc3d', 'برآورد پروژه');
+    await cdp.waitFor(`document.querySelector('#c3dCanvasHost canvas') || document.querySelector('#c3dCanvasHost .c3d-fallback')`, 20000, '3D building viewer canvas');
+    await cdp.waitFor(`document.querySelector('#c3dResult .c3d-stats') && /برآورد/.test(document.querySelector('#c3dStatus')?.innerText || '')`, 15000, 'first live estimate');
+    const scene = await cdp.evaluate(`(() => {
+      const host = document.querySelector('#c3dCanvasHost');
+      const canvas = host?.querySelector('canvas');
+      return { hasCanvas: Boolean(canvas), canvasW: canvas?.width || 0, canvasH: canvas?.height || 0, fallback: Boolean(host?.querySelector('.c3d-fallback')), status: document.querySelector('#c3dStatus')?.innerText || '', stats: [...document.querySelectorAll('#c3dResult .c3d-stat')].map(node => node.innerText.trim()) };
+    })()`);
+    assert(scene.hasCanvas && scene.canvasW > 0 && scene.canvasH > 0 && !scene.fallback, `3D building scene did not mount: ${JSON.stringify(scene)}`);
+    assert(scene.stats.some(text => text.includes('تن فولاد')) && /ضرایب نسخهٔ/.test(scene.status), `Estimate results are missing real output: ${JSON.stringify(scene)}`);
+
+    const beforeCalls = (await rpcLog()).filter(call => call.fn === 'ls_calc3d_estimate_065').length;
+    const beforeTotal = await cdp.evaluate(`document.querySelector('#c3dResult .c3d-stat:nth-child(2) b')?.innerText || ''`);
+    await cdp.fill('#c3dFloors', '6');
+    const floorsValue = await cdp.evaluate(`Number(document.querySelector('#c3dFloors')?.value || 0)`);
+    await cdp.waitFor(`document.querySelector('#c3dResult .c3d-stats') && document.querySelector('#c3dResult .c3d-stat:nth-child(2) b')?.innerText !== '${beforeTotal}'`, 15000, 'updated estimate after floors change');
+    const after = await cdp.evaluate(`({ total: document.querySelector('#c3dResult .c3d-stat:nth-child(2) b')?.innerText || '', status: document.querySelector('#c3dStatus')?.innerText || '' })`);
+    const afterCalls = (await rpcLog()).filter(call => call.fn === 'ls_calc3d_estimate_065');
+    assert(afterCalls.length > beforeCalls, `Changing floor count did not request a fresh estimate: ${beforeCalls} -> ${afterCalls.length}`);
+    assert(afterCalls.at(-1)?.user === 'customer' && Number(afterCalls.at(-1)?.payload?.p_input?.floors) === floorsValue, `Estimate RPC payload did not carry the current floors: ${JSON.stringify(afterCalls.at(-1))}`);
+    assert(after.total && after.total !== beforeTotal, `Estimate total did not change after floors changed: ${beforeTotal} -> ${after.total}`);
+    await capture('calc3d-estimator.png');
+    return { assertions: ['3D building viewer mounts a real canvas', 'first estimate renders live tonnage and versions', 'changing floors triggers a new server estimate', 'estimate payload and totals follow the new input'], evidence: { scene, beforeTotal, after, estimateCalls: afterCalls.length } };
+  });
+
+  await check('three-d-order-journey-scene', 'order tracking', 'desktop-1440x900', 'customer', async () => {
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','0')`);
+    await signInAs('customer');
+    await go('#/orders', 'سفارش‌های شما');
+    await cdp.waitFor(`document.querySelector('#orderJourneyRoot') && document.querySelector('#orderJourneyRoot')?.dataset.stage === 'ready'`, 25000, '3D order journey ready');
+    const journey = await cdp.evaluate(`(() => {
+      const root = document.querySelector('#orderJourneyRoot');
+      const canvas = root?.querySelector('#journeyCanvas canvas');
+      return { stage: root?.dataset.stage || '', mode: root?.dataset.mode || '', hasCanvas: Boolean(canvas), canvasW: canvas?.width || 0, canvasH: canvas?.height || 0, fallback: Boolean(root?.querySelector('.journey-fallback')), hud: root?.querySelector('.journey-hud b')?.innerText || '', steps: root?.querySelectorAll('.journey-step').length || 0, options: root?.querySelectorAll('#journeyOrderSelect option').length || 0 };
+    })()`);
+    assert(journey.hasCanvas && journey.canvasW > 0 && journey.canvasH > 0 && !journey.fallback, `3D order journey did not mount: ${JSON.stringify(journey)}`);
+    assert(journey.steps >= 6 && journey.hud.length > 2, `Journey stations or live status are missing: ${JSON.stringify(journey)}`);
+    await capture('order-journey-3d.png');
+    return { assertions: ['order tracking mounts a real 3D canvas', 'no 2D fallback replaced the scene', 'stations and live order status come from the real order'], evidence: journey };
+  });
+
+  await check('welcome-quiz-completion-and-persistence', 'home onboarding', 'desktop-1440x900', 'guest', async () => {
+    await cdp.evaluate(`window.app?.signOut?.()`);
+    await cdp.evaluate(`localStorage.removeItem('metalino.welcomeQuiz.v1')`);
+    await navigateApp(APP);
+    await cdp.waitFor(`document.querySelector('.welcome-quiz [data-choice]')`, 10000, 'welcome quiz auto-open');
+    const first = await cdp.evaluate(`({ step: document.querySelector('.wq-step')?.innerText || '', title: document.querySelector('#wqTitle')?.innerText || '', options: document.querySelectorAll('.welcome-quiz [data-choice]').length, progress: document.querySelector('.wq-progress')?.getAttribute('aria-valuenow') || '' })`);
+    assert(/پرسش [۱1] از [۶6]/.test(first.step) && first.options === 4 && first.progress === '1', `Quiz did not start from its first step: ${JSON.stringify(first)}`);
+    await cdp.click('.welcome-quiz [data-choice="buyer_personal"]');
+    await cdp.waitFor(`document.querySelector('#wqTitle')?.innerText.includes('مهم‌ترین کاری')`, 5000, 'quiz goal step');
+    await cdp.click('.welcome-quiz [data-choice="quote"]');
+    await cdp.waitFor(`document.querySelector('#wqTitle')?.innerText.includes('دستهٔ اصلی')`, 5000, 'quiz category step');
+    await cdp.click('.welcome-quiz [data-choice="میلگرد و آرماتور"]');
+    await cdp.waitFor(`document.querySelector('#wqQty')`, 5000, 'quiz need step');
+    await cdp.fill('#wqQty', '۲۰ تن');
+    await cdp.fill('#wqCity', 'تهران');
+    await cdp.click('.welcome-quiz [data-act="next"]');
+    await cdp.waitFor(`document.querySelector('.welcome-quiz [data-choice="show"]')`, 5000, 'quiz price step');
+    await cdp.click('.welcome-quiz [data-choice="show"]');
+    await cdp.waitFor(`document.querySelector('.welcome-quiz [data-choice="فوری"]')`, 5000, 'quiz time step');
+    await cdp.click('.welcome-quiz [data-choice="فوری"]');
+    await cdp.waitFor(`document.querySelector('.wq-summary')`, 5000, 'quiz summary');
+    const summary = await cdp.evaluate(`({ text: document.querySelector('.wq-summary')?.innerText || '', primary: document.querySelector('.welcome-quiz [data-act="primary"]')?.innerText || '', saved: (() => { try { return JSON.parse(localStorage.getItem('metalino.welcomeQuiz.v1')) } catch { return null } })() })`);
+    const expected = ['خریدار شخصی', 'استعلام قیمت برای پروژه', 'میلگرد و آرماتور', '۲۰ تن', 'تهران', 'فوری'];
+    assert(expected.every(value => summary.text.includes(value)), `Quiz summary is missing answers: ${JSON.stringify(summary.text)}`);
+    assert(summary.primary.includes('میلگرد و آرماتور') && summary.saved?.done === true && summary.saved?.persona === 'buyer_personal' && summary.saved?.category === 'میلگرد و آرماتور', `Quiz answers were not saved or routed: ${JSON.stringify(summary)}`);
+    await capture('welcome-quiz-summary.png');
+    await cdp.click('.welcome-quiz [data-act="primary"]');
+    await cdp.waitFor(`location.hash === '#/products' && document.body.innerText.includes('بازار محصولات فولادی')`, 15000, 'quiz primary route');
+    const afterRoute = await cdp.evaluate(`({ quiz: Boolean(document.querySelector('.welcome-quiz')), hash: location.hash })`);
+    assert(!afterRoute.quiz && afterRoute.hash === '#/products', `Quiz did not close on route choice: ${JSON.stringify(afterRoute)}`);
+    await cdp.evaluate('location.reload()');
+    await cdp.waitFor(`document.readyState === 'complete' && typeof window.app?.go === 'function' && document.body.innerText.includes('بازار محصولات فولادی')`, 20000, 'products page after reload');
+    const reopened = await cdp.evaluate(`({ quiz: Boolean(document.querySelector('.welcome-quiz')), saved: (() => { try { return JSON.parse(localStorage.getItem('metalino.welcomeQuiz.v1')) } catch { return null } })() })`);
+    assert(!reopened.quiz && reopened.saved?.done === true, `Completed quiz reopened after reload: ${JSON.stringify(reopened)}`);
+    await cdp.evaluate(`localStorage.removeItem('metalino.welcomeQuiz.v1')`);
+    await navigateApp(APP);
+    await cdp.waitFor(`document.querySelector('.welcome-quiz [data-act="skip"]')`, 10000, 'quiz reopened after clearing storage');
+    await cdp.click('.welcome-quiz [data-act="skip"]');
+    await cdp.waitFor(`!document.querySelector('.welcome-quiz')`, 5000, 'quiz skipped');
+    const skipped = await cdp.evaluate(`(() => { try { return JSON.parse(localStorage.getItem('metalino.welcomeQuiz.v1')) } catch { return null } })()`);
+    assert(skipped?.done === true && skipped?.skipped === true, `Skipped quiz state was not saved: ${JSON.stringify(skipped)}`);
+    return { assertions: ['welcome quiz auto-opens with six steps and progress', 'all answers are collected and summarized', 'finish persists the quiz state locally', 'primary action routes to the matching products view', 'completed quiz does not reopen after reload', 'skip closes the quiz and persists the skipped state'], evidence: { first, summary: summary.text, saved: summary.saved, skipped } };
+  });
+
+  await check('spotlight-tour-auto-and-manual-control', 'guided tours', 'desktop-1440x900', 'guest', async () => {
+    await cdp.evaluate(`window.app?.signOut?.()`);
+    await cdp.evaluate(`localStorage.setItem('metalino.welcomeQuiz.v1', JSON.stringify({ done: true }))`);
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','1')`);
+    await navigateApp(APP);
+    await cdp.waitFor(`document.querySelector('#sytRoot[role="dialog"] .syt-title')`, 15000, 'spotlight tour auto-start');
+    const started = await cdp.evaluate(`(() => {
+      const ring = document.querySelector('#sytRoot .syt-ring');
+      const card = document.querySelector('#sytRoot .syt-card');
+      const rr = ring?.getBoundingClientRect(), cr = card?.getBoundingClientRect();
+      return { kicker: card?.querySelector('.syt-kicker')?.innerText || '', title: card?.querySelector('.syt-title')?.innerText || '', body: card?.querySelector('.syt-body')?.innerText || '', count: card?.querySelector('.syt-count')?.innerText || '', auto: card?.querySelector('[data-syt="auto"]')?.checked, ringW: Math.round(rr?.width || 0), ringH: Math.round(rr?.height || 0), cardVisible: Boolean(cr && cr.width > 0 && cr.height > 0), focusInside: Boolean(card?.contains(document.activeElement)) };
+    })()`);
+    assert(started.kicker === 'آموزش این صفحه' && started.title.length > 3 && started.body.length > 10 && /گام ۱ از/.test(started.count), `Tour card content mismatch: ${JSON.stringify(started)}`);
+    assert(started.ringW > 10 && started.ringH > 10 && started.cardVisible && started.auto === true, `Tour spotlight or auto state mismatch: ${JSON.stringify(started)}`);
+    await cdp.click('#sytRoot [data-syt="next"]');
+    await cdp.waitFor(`/گام ۲ از/.test(document.querySelector('#sytRoot .syt-count')?.innerText || '')`, 5000, 'tour advances to step two');
+    const second = await cdp.evaluate(`({ count: document.querySelector('#sytRoot .syt-count')?.innerText || '', title: document.querySelector('#sytRoot .syt-title')?.innerText || '' })`);
+    assert(second.title !== started.title && /گام ۲ از/.test(second.count), `Tour did not advance: ${JSON.stringify(second)}`);
+    await capture('tour-spotlight-home.png');
+    await cdp.click('#sytRoot [data-syt="auto"]');
+    const autoOff = await cdp.evaluate(`localStorage.getItem('metalino.tour.auto')`);
+    assert(autoOff === '0', `Disabling auto tours did not persist: ${JSON.stringify(autoOff)}`);
+    await cdp.click('#sytRoot [data-syt="skip"]');
+    await cdp.waitFor(`!document.querySelector('#sytRoot')`, 5000, 'tour skipped');
+    await go('#/products', 'بازار محصولات فولادی');
+    await new Promise(resolve => setTimeout(resolve, 900));
+    const quiet = await cdp.evaluate(`({ autoRoot: Boolean(document.querySelector('#sytRoot')), launcher: Boolean(document.querySelector('.syt-launch') && !document.querySelector('.syt-launch').hidden) })`);
+    assert(!quiet.autoRoot && quiet.launcher, `Tour auto-start was not disabled while the launcher stayed available: ${JSON.stringify(quiet)}`);
+    await cdp.click('.syt-launch');
+    await cdp.waitFor(`document.querySelector('#sytRoot .syt-title')`, 8000, 'manual tour start');
+    const manual = await cdp.evaluate(`({ count: document.querySelector('#sytRoot .syt-count')?.innerText || '', title: document.querySelector('#sytRoot .syt-title')?.innerText || '' })`);
+    assert(/گام ۱ از/.test(manual.count) && manual.title.length > 3, `Manual tour did not start: ${JSON.stringify(manual)}`);
+    await cdp.click('#sytRoot [data-syt="skip"]');
+    await cdp.waitFor(`!document.querySelector('#sytRoot')`, 5000, 'manual tour closed');
+    return { assertions: ['spotlight tour auto-starts with a highlighted ring and guided card', 'next advances the tutorial with a new step', 'auto checkbox turns off and persists', 'auto tour stays closed on later pages while the launcher remains', 'launcher restarts the tutorial on demand'], evidence: { started, second, manual } };
+  });
+
+  await check('combined-header-hover-condense-and-touch', 'header', 'desktop-1440x900', 'guest', async () => {
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','0')`);
+    await cdp.evaluate(`window.app?.signOut?.()`);
+    await navigateApp(APP);
+    await cdp.waitFor(`document.querySelector('#siteHeader .header-search') && document.querySelector('[data-act="mega"]')`, 10000, 'header ready');
+    const before = await cdp.evaluate(`(() => {
+      const header = document.querySelector('#siteHeader');
+      const main = document.querySelector('.site-header-main');
+      const img = document.querySelector('.site-brand img');
+      return { pad: parseFloat(getComputedStyle(main).paddingTop), brand: img ? parseFloat(getComputedStyle(img).height) : 0, condensed: header.classList.contains('is-condensed'), hoverMedia: matchMedia('(hover: hover)').matches, search: Boolean(document.querySelector('#headerSearch')), account: Boolean(document.querySelector('.header-account')), theme: Boolean(document.querySelector('.header-theme')), nav: Boolean(document.querySelector('.site-links')) };
+    })()`);
+    assert(!before.condensed && before.search && before.account && before.theme && before.nav, `Header capabilities are missing: ${JSON.stringify(before)}`);
+    assert(before.hoverMedia, `Desktop pointer capability was not detected for the hover test: ${JSON.stringify(before)}`);
+    await cdp.evaluate(`document.querySelector('[data-act="mega"]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))`);
+    await cdp.waitFor(`!document.querySelector('#mega').inert`, 3000, 'mega opens on hover');
+    const hover = await cdp.evaluate(`(() => {
+      const mega = document.querySelector('#mega');
+      const r = mega.getBoundingClientRect();
+      return { expanded: document.querySelector('[data-act="mega"]').getAttribute('aria-expanded'), links: mega.querySelectorAll('.header-categories a').length, visible: r.height > 40 && getComputedStyle(mega).visibility !== 'hidden' };
+    })()`);
+    assert(hover.expanded === 'true' && hover.links >= 8 && hover.visible, `Hover mega menu did not open fully: ${JSON.stringify(hover)}`);
+    await cdp.evaluate(`document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    assert(await cdp.evaluate(`document.querySelector('#mega').inert`), 'Outside click did not close the mega menu');
+    await cdp.evaluate(`window.scrollTo(0, 420)`);
+    await cdp.waitFor(`document.querySelector('#siteHeader').classList.contains('is-condensed')`, 3000, 'condensed header after scroll');
+    const after = await cdp.evaluate(`(() => {
+      const main = document.querySelector('.site-header-main');
+      const img = document.querySelector('.site-brand img');
+      return { pad: parseFloat(getComputedStyle(main).paddingTop), brand: img ? parseFloat(getComputedStyle(img).height) : 0, scroll: scrollY };
+    })()`);
+    assert(after.pad < before.pad && (!before.brand || !after.brand || after.brand < before.brand), `Header did not compact on scroll: ${JSON.stringify({ before, after })}`);
+    await capture('header-condensed.png', false);
+    await cdp.evaluate(`window.scrollTo(0, 0)`);
+    await cdp.waitFor(`!document.querySelector('#siteHeader').classList.contains('is-condensed')`, 3000, 'header expands again');
+    await cdp.setViewport(1024, 800, true);
+    await cdp.click('[data-act="mega"]');
+    const touchOpen = await cdp.evaluate(`({ open: !document.querySelector('#mega').inert, expanded: document.querySelector('[data-act="mega"]').getAttribute('aria-expanded') })`);
+    assert(touchOpen.open && touchOpen.expanded === 'true', `Touch click did not open the mega menu: ${JSON.stringify(touchOpen)}`);
+    await cdp.click('[data-act="mega"]');
+    const touchClosed = await cdp.evaluate(`({ closed: document.querySelector('#mega').inert, expanded: document.querySelector('[data-act="mega"]').getAttribute('aria-expanded') })`);
+    assert(touchClosed.closed && touchClosed.expanded === 'false', `Second touch click did not close the mega menu: ${JSON.stringify(touchClosed)}`);
+    await cdp.setViewport(1440, 900, false);
+    return { assertions: ['header keeps search, account, theme and navigation', 'desktop pointer hover opens the full mega menu', 'outside click closes the mega menu', 'scrolling compacts the header and returning expands it', 'touch device click toggles the mega menu'], evidence: { before, hover, after, touchOpen, touchClosed } };
+  });
+
+  await check('login-theme-toggle-persistence', 'auth theme', 'desktop-1440x900', 'guest', async () => {
+    await cdp.evaluate(`window.app?.signOut?.()`);
+    await go('#/login', 'ورود');
+    await cdp.waitFor(`document.querySelector('.auth-card-top .auth-theme')`, 5000, 'auth theme button');
+    const start = await cdp.evaluate(`({ theme: document.documentElement.dataset.theme || '', stored: localStorage.getItem('sazeyar.theme') || '', pressed: document.querySelector('.auth-theme').getAttribute('aria-pressed'), label: document.querySelector('.auth-theme').getAttribute('aria-label') || '' })`);
+    assert(['light','dark'].includes(start.theme) && start.label.length > 3, `Login page theme state is not initialized: ${JSON.stringify(start)}`);
+    const want = start.theme === 'dark' ? 'light' : 'dark';
+    await cdp.fill('#authEmail', 'theme-check@example.com');
+    await cdp.click('.auth-theme');
+    await cdp.waitFor(`document.documentElement.dataset.theme === '${want}'`, 3000, 'login theme switch');
+    const after = await cdp.evaluate(`({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('sazeyar.theme'), email: document.querySelector('#authEmail')?.value || '', stillOnLogin: Boolean(document.querySelector('.auth-card .auth-theme')), pressed: document.querySelector('.auth-theme').getAttribute('aria-pressed'), label: document.querySelector('.auth-theme').getAttribute('aria-label') || '' })`);
+    assert(after.theme === want && after.stored === want && after.pressed === String(want === 'dark') && after.label !== start.label, `Login theme toggle did not apply or persist: ${JSON.stringify({ start, after })}`);
+    assert(after.stillOnLogin && after.email === 'theme-check@example.com', `Theme toggle lost the login form or its typed email: ${JSON.stringify(after)}`);
+    await capture('login-theme-toggle.png');
+    await cdp.evaluate('location.reload()');
+    await cdp.waitFor(`document.readyState === 'complete' && document.documentElement.dataset.theme === '${want}' && document.querySelector('.auth-theme')`, 15000, 'login theme after reload');
+    const persisted = await cdp.evaluate(`({ theme: document.documentElement.dataset.theme, stored: localStorage.getItem('sazeyar.theme'), input: Boolean(document.querySelector('#authEmail')) })`);
+    assert(persisted.theme === want && persisted.stored === want && persisted.input, `Login theme did not persist across reload: ${JSON.stringify(persisted)}`);
+    await cdp.click('.auth-theme');
+    await cdp.waitFor(`document.documentElement.dataset.theme === '${start.theme}'`, 3000, 'login theme restored');
+    return { assertions: ['login page exposes a working theme toggle', 'theme change updates the document and local storage', 'form values survive the re-render', 'chosen theme persists across a full reload'], evidence: { start, after, persisted } };
+  });
+
+  await check('trilingual-language-switch-and-persistence', 'three languages', 'desktop-1440x900', 'guest', async () => {
+    await cdp.evaluate(`window.app?.signOut?.()`);
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','0')`);
+    await cdp.evaluate(`localStorage.setItem('metalino.welcomeQuiz.v1', JSON.stringify({ done: true }))`);
+    await cdp.evaluate(`localStorage.setItem('sazeyar.settings', JSON.stringify({ notifications: true, language: 'fa' }))`);
+    await navigateApp(APP);
+    await cdp.waitFor(`document.querySelector('#siteLang') && document.querySelector('[data-act="mega"]')`, 10000, 'language selector ready');
+    const fa = await cdp.evaluate(`({ lang: document.documentElement.lang, dir: document.documentElement.dir, options: document.querySelectorAll('#siteLang option').length, value: document.querySelector('#siteLang').value, nav: document.querySelector('[data-act="mega"]')?.innerText || '', hero: document.querySelector('.home-live-copy h1, main h1')?.innerText || '' })`);
+    assert(fa.lang === 'fa' && fa.dir === 'rtl' && fa.options === 3 && fa.value === 'fa', `Persian default locale is not applied: ${JSON.stringify(fa)}`);
+    assert(fa.nav.includes('بازار آهن'), `Persian header label is missing: ${JSON.stringify(fa.nav)}`);
+    const switchTo = async (code) => {
+      await cdp.evaluate(`(() => { const s = document.querySelector('#siteLang'); s.value = '${code}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await cdp.waitFor(`document.documentElement.lang === '${code}'`, 4000, `locale ${code}`);
+    };
+    await switchTo('ar');
+    const ar = await cdp.evaluate(`({ dir: document.documentElement.dir, dirComputed: getComputedStyle(document.documentElement).direction, bodyDir: getComputedStyle(document.body).direction, nav: document.querySelector('[data-act="mega"]')?.innerText || '', search: document.querySelector('#headerSearch')?.placeholder || '', hero: document.querySelector('.home-live-copy h1, main h1')?.innerText || '', saved: (() => { try { return JSON.parse(localStorage.getItem('sazeyar.settings')).language } catch { return '' } })() })`);
+    assert(ar.dir === 'rtl' && ar.dirComputed === 'rtl' && ar.bodyDir === 'rtl' && ar.nav.includes('سوق الحديد') && /الحديد/.test(ar.hero) && ar.search.includes('المنتج') && ar.saved === 'ar', `Arabic locale did not translate the shell or direction: ${JSON.stringify(ar)}`);
+    await new Promise(resolve => setTimeout(resolve, 900));
+    await capture('locale-arabic-home.png', false);
+    await cdp.evaluate('location.reload()');
+    await cdp.waitFor(`document.readyState === 'complete' && document.documentElement.lang === 'ar' && document.querySelector('#siteLang')?.value === 'ar'`, 15000, 'Arabic after reload');
+    const arReloaded = await cdp.evaluate(`({ dir: document.documentElement.dir, nav: document.querySelector('[data-act="mega"]')?.innerText || '' })`);
+    assert(arReloaded.dir === 'rtl' && arReloaded.nav.includes('سوق الحديد'), `Arabic locale did not persist across reload: ${JSON.stringify(arReloaded)}`);
+    await switchTo('tr');
+    const tr = await cdp.evaluate(`({ dir: document.documentElement.dir, dirComputed: getComputedStyle(document.documentElement).direction, bodyDir: getComputedStyle(document.body).direction, nav: document.querySelector('[data-act="mega"]')?.innerText || '', hero: document.querySelector('.home-live-copy h1, main h1')?.innerText || '', saved: (() => { try { return JSON.parse(localStorage.getItem('sazeyar.settings')).language } catch { return '' } })() })`);
+    assert(tr.dir === 'ltr' && tr.dirComputed === 'ltr' && tr.bodyDir === 'ltr' && tr.nav.includes('Demir pazarı') && /Demiri tek yerde/.test(tr.hero) && tr.saved === 'tr', `Turkish locale did not translate the shell or switch to LTR: ${JSON.stringify(tr)}`);
+    await new Promise(resolve => setTimeout(resolve, 900));
+    await capture('locale-turkish-home.png', false);
+    await switchTo('fa');
+    const back = await cdp.evaluate(`({ dir: document.documentElement.dir, nav: document.querySelector('[data-act="mega"]')?.innerText || '', hero: document.querySelector('.home-live-copy h1, main h1')?.innerText || '' })`);
+    assert(back.dir === 'rtl' && back.nav.includes('بازار آهن') && /آهن را یکجا/.test(back.hero), `Returning to Persian did not restore the original copy: ${JSON.stringify(back)}`);
+    return { assertions: ['Persian is the default RTL locale with a three-language selector', 'Arabic translates the shell, search and hero and stays RTL', 'Arabic choice survives a full reload', 'Turkish translates the shell and switches the document to LTR', 'Persian restores the original hero copy on return'], evidence: { fa, ar, arReloaded, tr, back } };
+  });
+
+  await check('home-hero-verbatim-copy-and-motion', 'hero', 'desktop-1440x900', 'guest', async () => {
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','0')`);
+    await cdp.evaluate(`localStorage.setItem('metalino.welcomeQuiz.v1', JSON.stringify({ done: true }))`);
+    await navigateApp(APP);
+    await cdp.waitFor(`document.querySelector('main h1') && document.querySelector('main [data-act="chip"]')`, 10000, 'hero ready');
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const hero = await cdp.evaluate(`(() => {
+      const main = document.querySelector('main');
+      const h1 = main.querySelector('h1');
+      const q = main.querySelector('#heroQ');
+      const dl = main.querySelector('main dl, dl');
+      const priceCard = [...main.querySelectorAll('p')].find(p => p.textContent.includes('تابلوی قیمت امروز'))?.closest('div.rounded-2xl');
+      return {
+        eyebrow: (main.querySelector('.eyebrow')?.textContent || '').replace(/\\s+/g, ' ').trim(),
+        h1: (h1?.textContent || '').replace(/\\s+/g, ' ').trim(),
+        subtitle: (h1?.nextElementSibling?.textContent || '').replace(/\\s+/g, ' ').trim(),
+        tabs: [...main.querySelectorAll('#heroTabs button')].map(b => b.textContent.replace(/^[۱-۹]\\./, '').trim()),
+        searchLabel: (main.querySelector('form[data-act="hero-search"] [type="submit"], form[data-act="hero-search"] a')?.textContent || '').trim(),
+        placeholder: q?.placeholder || '',
+        chips: [...main.querySelectorAll('[data-act="chip"]')].map(b => b.innerText.trim()),
+        stats: [...dl.querySelectorAll('div')].map(d => [d.querySelector('dt')?.innerText.trim() || '', d.querySelector('dd')?.innerText.trim() || '']),
+        priceTitle: priceCard?.querySelector('p')?.innerText.trim() || '',
+        priceRows: priceCard ? [...priceCard.querySelectorAll('li span.truncate')].map(s => s.innerText.trim()) : [],
+        anim: {
+          h1: getComputedStyle(h1).animationName,
+          h1Delay: getComputedStyle(h1).animationDelay,
+          media: getComputedStyle(main.querySelector('.hero-media')).animationName,
+          underline: getComputedStyle(main.querySelector('.hero-underline path')).animationName,
+          price: priceCard ? getComputedStyle(priceCard).animationDelay : ''
+        }
+      };
+    })()`);
+    includes(hero.eyebrow, 'بازار آنلاین آهن · سراسر ایران', 'Hero eyebrow copy');
+    includes(hero.h1, 'آهن را یکجا پیدا کن، مقایسه کن، بخر.', 'Hero headline copy');
+    includes(hero.subtitle, 'به جای تماس با چند فروشنده', 'Hero subtitle copy');
+    assert(hero.tabs.length === 3 && hero.tabs[0].includes('چه چیزی می‌خواهی') && hero.tabs[1].includes('از چه کسی') && hero.tabs[2].includes('چطور می‌خری'), `Hero steps are not verbatim: ${JSON.stringify(hero.tabs)}`);
+    assert(hero.searchLabel === 'جستجو' && hero.placeholder.includes('۲۰ تن میلگرد ۱۴ برای تهران'), `Hero search copy changed: ${JSON.stringify({ label: hero.searchLabel, placeholder: hero.placeholder })}`);
+    const chipCopy = ['برای یک ساختمان پنج طبقه میلگرد می‌خواهم', 'تیرآهن ۱۸ برای اصفهان', '۴۰ تن میلگرد ۱۶ تحویل مشهد', 'پروفیل ۴۰ برای نرده'];
+    assert(hero.chips.length === 4 && chipCopy.every(copy => hero.chips.includes(copy)), `Hero sample prompts changed: ${JSON.stringify(hero.chips)}`);
+    assert(hero.stats.length === 3 && hero.stats[0][0].includes('فروشندهٔ تأییدشده') && hero.stats[1][0].includes('محصول ثبت‌شده') && hero.stats[2][0].includes('میانگین زمان پاسخ') && hero.stats.every(([label, value]) => label && value), `Hero stats block changed: ${JSON.stringify(hero.stats)}`);
+    assert(hero.priceTitle.includes('تابلوی قیمت امروز') && hero.priceRows.length >= 4 && hero.priceRows.every(row => row.length > 3), `Hero price board changed: ${JSON.stringify({ title: hero.priceTitle, rows: hero.priceRows })}`);
+    assert(hero.anim.h1 === 'heroRise' && hero.anim.h1Delay === '0.07s' && hero.anim.media === 'heroMedia' && hero.anim.underline === 'heroDraw' && hero.anim.price === '0.46s', `Hero motion upgrade missing: ${JSON.stringify(hero.anim)}`);
+    await capture('home-hero-motion.png', false);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const reduced = await cdp.evaluate(`(() => { const main = document.querySelector('main'); const h1 = main.querySelector('h1'); const media = main.querySelector('.hero-media'); return { h1: getComputedStyle(h1).animationName, h1Opacity: getComputedStyle(h1).opacity, media: getComputedStyle(media).animationName, scene: getComputedStyle(main.querySelector('.hero-scene')).animationName }; })()`);
+    assert(reduced.h1 === 'none' && reduced.h1Opacity === '1' && reduced.media === 'none' && reduced.scene === 'none', `Reduced motion did not disable hero animation: ${JSON.stringify(reduced)}`);
+    return { assertions: ['hero eyebrow, headline and subtitle remain verbatim', 'three search steps keep their exact wording', 'search button, placeholder and four sample prompts are unchanged', 'three stats keep their labels and show live values', 'the price board keeps its title and shows live rows', 'entrance motion, underline draw and media reveal are wired', 'reduced-motion preference disables every hero animation without hiding content'], evidence: { hero, reduced } };
+  });
+
   await check('superadmin-appearance-save-and-public-propagation', 'appearance administration', 'desktop-1440x900', 'admin', async () => {
     await signInAs('admin');
-    await go('#/admin', 'مدیریت متالینو');
+    await go('#/theme', 'استودیوی هویت متالینو');
     await cdp.waitFor(`document.querySelector('#appearanceStudio')`, 5000, 'superadmin appearance studio');
     const initial = await (await fetch(`${MOCK}/rest/v1/ls_appearance_settings_049?id=eq.1`)).json();
     const directUpdate = await fetch(`${MOCK}/rest/v1/ls_appearance_settings_049?id=eq.1`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ primary_color: '#000000' }) });
@@ -871,14 +1184,14 @@ async function main() {
     const publicPalette = await cdp.evaluate(`({ primary: document.documentElement.style.getPropertyValue('--brand-primary'), accent: document.documentElement.style.getPropertyValue('--brand-accent'), background: document.documentElement.style.getPropertyValue('--brand-background'), adminPanel: Boolean(document.querySelector('#appearanceStudio')) })`);
     assert(publicPalette.primary === '#145A7A' && publicPalette.accent === '#E67E22' && publicPalette.background === '#F7FAFC' && !publicPalette.adminPanel, `Public palette did not propagate securely: ${JSON.stringify(publicPalette)}`);
     await signInAs('admin');
-    await go('#/admin', 'مدیریت متالینو');
+    await go('#/theme', 'استودیوی هویت متالینو');
     await cdp.waitFor(`document.querySelector('#resetAppearance')`, 5000, 'appearance reset control');
     await cdp.click('#resetAppearance');
     await cdp.waitFor(`document.documentElement.style.getPropertyValue('--brand-primary') === '#0B6B4F'`, 5000, 'default palette preview');
     await cdp.click('#saveAppearance');
     await cdp.waitFor(`document.querySelector('#appearanceStatus')?.dataset.tone === 'success'`, 7000, 'default palette saved');
     const reset = await (await fetch(`${MOCK}/rest/v1/ls_appearance_settings_049?id=eq.1`)).json();
-    assert(reset[0]?.primary_color === '#0B6B4F' && reset[0]?.accent_color === '#F28C28' && reset[0]?.background_color === '#FFFFFF', `Default palette reset failed: ${JSON.stringify(reset)}`);
+    assert(reset[0]?.primary_color === '#0B6B4F' && reset[0]?.accent_color === '#F28C28' && reset[0]?.background_color === '#F6F1E6', `Default palette reset failed: ${JSON.stringify(reset)}`);
     await cdp.evaluate(`window.app.signOut()`);
     await cdp.waitFor(`location.hash === '#/home' && !document.body.innerText.includes('مدیر محلی')`, 15000, 'reset session signs out');
     currentRole = null;
@@ -938,13 +1251,14 @@ async function main() {
   await check('superadmin-management-access-and-boundaries', 'administrator access', 'desktop-1440x900', 'super_admin', async () => {
     await signInAs('super_admin');
     const initial = await cdp.evaluate(`(() => ({ hash: location.hash, headerLinks: [...document.querySelectorAll('#siteHeader a[data-go="admin"], .dsk-top a[data-go="admin"]')].map(link => ({ href: link.getAttribute('href'), text: link.innerText.trim() })), nav: document.querySelector('.role-nav')?.innerText || '', appearance: Boolean(document.querySelector('#appearanceStudio')) }))()`);
-    assert(initial.hash === '#/admin' && initial.headerLinks.length === 1 && initial.headerLinks.every(link => link.href === '#/admin' && link.text.includes('مدیریت')), `Super admin header or landing route mismatch: ${JSON.stringify(initial)}`);
+    assert(initial.hash === '#/admin' && initial.headerLinks.length === 1 && initial.headerLinks.every(link => link.href === '#/admin' && link.text.includes('مدیر ارشد')), `Super admin header or landing route mismatch: ${JSON.stringify(initial)}`);
     includes(initial.nav, 'مدیریت', 'Super admin current navigation');
     for (const [group, label] of [['finance', 'مالی'], ['people', 'کاربران'], ['daily', 'عملیات'], ['workspace', 'فضاهای کاری']]) {
       await cdp.click(`[data-account-group="${group}"]`);
       includes(await cdp.evaluate(`document.querySelector('#accountNavPanel').innerText`), label, 'Super admin group navigation');
     }
-    assert(initial.appearance, 'Super admin appearance controls were not mounted');
+    await go('#/theme', 'استودیوی هویت متالینو');
+    assert(await cdp.evaluate(`Boolean(document.querySelector('#appearanceStudio'))`), 'Super admin appearance controls were not mounted');
     await go('#/users', 'مدیریت کاربران و تأیید فروشنده');
     await cdp.waitFor(`[...document.querySelectorAll('.table-row')].some(row => row.innerText.includes('مدیر ارشد محلی') && row.innerText.includes('مدیر ارشد'))`, 10000, 'super admin profile data');
     await go('#/finance', 'مدیریت مالی');
@@ -1090,6 +1404,52 @@ async function main() {
     await cdp.click('[data-cc-tab="modules"]');
     await capture('control-center.png');
     return { assertions: ['super admin reaches the independent control center route', 'module registry renders statuses and roles', 'planned modules are not toggleable', 'company flag starts off and toggles through ls_set_module_flag_050', 'super admin audit-bound toggle succeeds', 'motion preset applies and reduced-motion forces it off', 'audit tab loads searched events through ls_search_audit_052', 'settings tab restores an older palette through ls_restore_settings_051 and applies it live', 'access tab renders the 7×8 permission matrix with locked super_admin cells', 'permission edits persist through ls_set_permission_053 with audit', 'switching modules shows their own overrides'], evidence: { initial, toggle, motion, auditState, settingsState, restore, rbacInitial, rbacCall } };
+  });
+
+  await check('control-center-responsive-shell', 'enterprise control center', 'mobile-390x844', 'super_admin', async () => {
+    await cdp.evaluate(`localStorage.setItem('metalino.tour.auto','0')`);
+    await cdp.setViewport(1440, 900, false);
+    await signInAs('super_admin');
+    await go('#/home', 'بازار');
+    await go('#/control', 'مرکز کنترل سازمانی');
+    await cdp.waitFor(`document.querySelector('.cc-shell') && document.querySelectorAll('.cc-nav-item').length >= 7`, 10000, 'control shell navigation');
+    const wide = await cdp.evaluate(`({ w: innerWidth, sw: document.documentElement.scrollWidth, footer: Boolean(document.querySelector('footer.relative')), nav: document.querySelector('.cc-side .cc-nav-item')?.innerText || '' })`);
+    assert(wide.sw <= wide.w + 1, `Control center overflows horizontally on desktop: ${JSON.stringify(wide)}`);
+    assert(!wide.footer, `Public marketing footer is still rendered on the control center: ${JSON.stringify(wide)}`);
+    includes(wide.nav, 'ماژول‌ها', 'Control navigation labels');
+    await capture('control-center-clean.png');
+    await cdp.setViewport(390, 844, true);
+    await cdp.waitFor(`innerWidth === 390`, 5000, 'mobile viewport');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    const closed = await cdp.evaluate(`(() => {
+      const shell = document.querySelector('.cc-shell');
+      const side = document.querySelector('.cc-side').getBoundingClientRect();
+      return { w: innerWidth, sw: document.documentElement.scrollWidth, burger: getComputedStyle(document.querySelector('.cc-burger')).display, left: Math.round(side.left), right: Math.round(side.right), open: shell.classList.contains('is-nav-open') };
+    })()`);
+    assert(closed.burger === 'grid' && !closed.open, `Mobile header does not expose the drawer toggle: ${JSON.stringify(closed)}`);
+    assert(closed.sw <= closed.w + 1, `Control center overflows horizontally on mobile while the drawer is closed: ${JSON.stringify(closed)}`);
+    assert(closed.left >= closed.w - 2, `Mobile drawer is not parked offscreen when closed: ${JSON.stringify(closed)}`);
+    await cdp.click('.cc-burger');
+    await cdp.waitFor(`document.querySelector('.cc-shell')?.classList.contains('is-nav-open')`, 5000, 'drawer opens');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    const opened = await cdp.evaluate(`(() => {
+      const side = document.querySelector('.cc-side').getBoundingClientRect();
+      return { left: Math.round(side.left), right: Math.round(side.right), w: innerWidth, scrim: getComputedStyle(document.querySelector('.cc-scrim')).pointerEvents };
+    })()`);
+    assert(opened.left >= 1 && opened.right <= opened.w + 1 && opened.scrim === 'auto', `Mobile drawer did not slide into view with an active scrim: ${JSON.stringify(opened)}`);
+    await capture('control-center-mobile-nav.png');
+    await cdp.click('[data-cc-tab="audit"]');
+    await cdp.waitFor(`document.querySelector('.cc-shell')?.classList.contains('is-nav-open') === false && document.querySelector('#ccTitle')?.innerText === 'رویدادها' && document.querySelectorAll('.cc-audit-row').length >= 3`, 10000, 'drawer closes and audit tab loads');
+    const switched = await cdp.evaluate(`({ title: document.querySelector('#ccTitle')?.innerText || '', selected: document.querySelector('[data-cc-tab="audit"]')?.getAttribute('aria-selected') })`);
+    assert(switched.selected === 'true', `Audit tab did not activate from the mobile drawer: ${JSON.stringify(switched)}`);
+    await cdp.click('.cc-burger');
+    await cdp.waitFor(`document.querySelector('.cc-shell')?.classList.contains('is-nav-open')`, 5000, 'drawer reopens');
+    await cdp.click('.cc-scrim');
+    await cdp.waitFor(`document.querySelector('.cc-shell')?.classList.contains('is-nav-open') === false`, 5000, 'scrim closes the drawer');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    await capture('control-center-mobile.png');
+    await cdp.setViewport(1440, 900, false);
+    return { assertions: ['control center renders full width without the public footer', 'mobile header shows the drawer toggle and the drawer parks offscreen by default', 'drawer slides in with a scrim above the mobile layout', 'tab change from the drawer closes it and loads its panel', 'tapping the scrim closes the drawer', 'no horizontal overflow at 390px or 1440px'], evidence: { wide, closed, opened, switched } };
   });
 
   await check('enterprise-org-growth-controls', 'enterprise platform', 'desktop-1440x900', 'super_admin', async () => {
@@ -1409,8 +1769,8 @@ async function main() {
     await control({ largeOrders: true });
     try {
       await go('#/orders', 'سفارش‌های شما');
-      await cdp.waitFor(`document.querySelectorAll('.order-card').length === 20 && document.querySelector('[data-pagination="orders"]')`);
-      const firstPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.order-card')?.innerText})`);
+      await cdp.waitFor(`document.querySelectorAll('.mt-order').length === 20 && document.querySelector('[data-pagination="orders"]')`);
+      const firstPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.mt-order')?.innerText})`);
       includes(firstPage.text, '۱–۲۰ از ۳۲', 'First-page exact range');
       includes(firstPage.text, 'صفحه ۱ از ۲', 'First-page position');
       const firstUrl = [...requests].reverse().map(request => request.url).find(url => url.includes('/rest/v1/ls_orders?'));
@@ -1420,8 +1780,8 @@ async function main() {
       assert(firstRange.searchParams.get('limit') === '20', 'First-page limit must be twenty');
       assert(firstRange.searchParams.get('customer_id') === null, 'Order scope should remain enforced by server RLS');
       await cdp.click('[data-pagination="orders"] button:last-child');
-      await cdp.waitFor(`document.querySelectorAll('.order-card').length === 12 && document.querySelector('[data-pagination="orders"]')`);
-      const secondPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.order-card')?.innerText})`);
+      await cdp.waitFor(`document.querySelectorAll('.mt-order').length === 12 && document.querySelector('[data-pagination="orders"]')`);
+      const secondPage = await cdp.evaluate(`({text:document.querySelector('[data-pagination="orders"]').innerText,first:document.querySelector('.mt-order')?.innerText})`);
       includes(secondPage.text, '۲۱–۳۲ از ۳۲', 'Second-page exact range');
       includes(secondPage.text, 'صفحه ۲ از ۲', 'Second-page position');
       assert(secondPage.first !== firstPage.first, 'page two should contain different orders');
@@ -1436,7 +1796,7 @@ async function main() {
       try { await control({ largeOrders: false }); } catch { /* mock reset is retried by the next scenario's own fixture step */ }
       try {
         await cdp.evaluate(`window.app.refreshOperationalData()`);
-        await cdp.waitFor(`document.querySelectorAll('.order-card').length === 10`, 10000, 'orders restored to seeded fixture');
+        await cdp.waitFor(`document.querySelectorAll('.mt-order').length === 10`, 10000, 'orders restored to seeded fixture');
       } catch { /* the next scenario signs in and loads its own authoritative orders page */ }
     }
   });
@@ -1680,8 +2040,8 @@ async function main() {
 
   await check('reorder-carries-order-context-to-rfq', 'reorder', 'desktop-1440x900', 'customer', async () => {
     await go('#/orders', 'سفارش‌های شما');
-    await cdp.waitFor(`document.querySelectorAll('.order-card').length >= 4`, 15000, 'customer orders');
-    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.order-card')].find(card=>card.innerText.includes('ORD-1001')); card.querySelector('button.secondary-button').click(); })()`);
+    await cdp.waitFor(`document.querySelectorAll('.mt-order').length >= 4`, 15000, 'customer orders');
+    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.mt-order')].find(card=>card.innerText.includes('ORD-1001')); [...card.querySelectorAll('button')].find(button=>button.innerText.trim()==='خرید مجدد').click(); })()`);
     await readyHash('#/rfq', 'درخواست‌های قبلی من');
     const draft = await cdp.evaluate(`({ product: document.querySelector('#rfqProduct').value, qty: document.querySelector('#rfqQty').value, city: document.querySelector('#rfqCity').value, time: document.querySelector('#rfqTime').value, note: document.querySelector('#rfqNote').value, vendor: document.querySelector('input[name="rfqVendor"][value="v1"]')?.checked })`);
     includes(draft.product, 'میلگرد آجدار A3 — قطر ۱۴ میلی‌متر', 'Reorder product/spec');
@@ -1699,32 +2059,37 @@ async function main() {
     if (currentRole !== 'customer') await signInAs('customer');
     await go('#/rfq', 'درخواست‌های قبلی من');
     await cdp.clickMatching('.rfq-mode button', 'استعلام دقیق با اقلام کاتالوگ');
-    await cdp.evaluate(`window.app.setRfqVendor('v1')`);
-    await cdp.waitFor(`document.querySelectorAll('[data-rfq-line]').length === 1`, 5000, 'structured RFQ editor');
-    await cdp.fill('#rfqCity', 'تهران');
-    await cdp.fill('#rfqNote', marker);
-    await cdp.select('[data-rfq-field="product_id"]', structuredProducts[0]);
-    await cdp.fill('[data-rfq-field="quantity"]', '2.5');
-    await cdp.clickMatching('button', 'افزودن قلم');
-    await cdp.waitFor(`document.querySelectorAll('[data-rfq-line]').length === 2`, 5000, 'second structured RFQ line');
-    await cdp.evaluate(`(() => { const row=[...document.querySelectorAll('[data-rfq-line]')][1]; const select=row.querySelector('[data-rfq-field="product_id"]'); select.value=${JSON.stringify(structuredProducts[1])}; select.dispatchEvent(new Event('change',{bubbles:true})); })()`);
-    await cdp.evaluate(`(() => { const row=[...document.querySelectorAll('[data-rfq-line]')][1]; const quantity=row.querySelector('[data-rfq-field="quantity"]'); quantity.value='3'; quantity.dispatchEvent(new Event('change',{bubbles:true})); })()`);
-    const units = await cdp.evaluate(`[...document.querySelectorAll('[data-rfq-line]')].map(row => ({unit:row.querySelector('input[readonly]')?.value,product:row.querySelector('[data-rfq-field="product_id"]')?.value,quantity:row.querySelector('[data-rfq-field="quantity"]')?.value}))`);
-    assert(units[0].unit === 'کیلوگرم' && units[1].unit === 'متر', `Structured units mismatch: ${JSON.stringify(units)}`);
-    const beforeSubmit = await cdp.evaluate(`({city:document.querySelector('#rfqCity')?.value,note:document.querySelector('#rfqNote')?.value,vendors:[...document.querySelectorAll('input[name="rfqVendor"]:checked')].map(node=>node.value),submit:typeof window.app?.submitRfq,busy:Boolean(document.querySelector('.busy-overlay')),button:[...document.querySelectorAll('button')].find(node=>node.innerText.includes('ثبت و ارسال درخواست قیمت'))?.outerHTML})`);
-    assert(beforeSubmit.city === 'تهران' && beforeSubmit.vendors.length === 1 && beforeSubmit.submit === 'function' && !beforeSubmit.busy, `Structured RFQ preconditions failed: ${JSON.stringify(beforeSubmit)}`);
-    await cdp.clickMatching('button', 'ثبت و ارسال درخواست قیمت');
+    await cdp.waitFor(`document.querySelector('.rfq2') && document.querySelectorAll('.qf-product').length >= 2`, 5000, 'two-column precise panel');
+    const panelState = await cdp.evaluate(`({catalog:document.querySelectorAll('.qf-product').length,masked:document.querySelectorAll('.rfq-masked li').length,vendors:[...document.querySelectorAll('input[name="rfqVendor"]')].map(node=>({value:node.value,type:node.type,checked:node.checked,disabled:node.disabled}))})`);
+    assert(panelState.catalog >= 2 && panelState.masked === 1 && panelState.vendors.length === 1 && panelState.vendors[0].value === 'v1' && panelState.vendors[0].type === 'radio' && panelState.vendors[0].checked && panelState.vendors[0].disabled, `Precise recipient masking failed: ${JSON.stringify(panelState)}`);
+    await cdp.evaluate(`window.app.addToQuoteCart('${structuredProducts[0]}')`);
+    await cdp.evaluate(`window.app.addToQuoteCart('${structuredProducts[1]}')`);
+    await cdp.waitFor(`document.querySelectorAll('#rfqCartDrop .rfq2-row').length === 2`, 5000, 'quote cart rows');
+    await cdp.evaluate(`(() => { const values=['2.5','3']; [...document.querySelectorAll('#rfqCartDrop .rfq2-row')].forEach((row,index)=>{const input=row.querySelector('.rfq2-qty input'); input.value=values[index]; input.dispatchEvent(new Event('change',{bubbles:true}));}); })()`);
+    await cdp.fill('#rfq2City', 'تهران');
+    await cdp.fill('#rfq2Note', marker);
+    const cart = await cdp.evaluate(`({rows:[...document.querySelectorAll('#rfqCartDrop .rfq2-row')].map(row=>({name:row.querySelector('.rfq2-row-copy b')?.innerText,quantity:row.querySelector('.rfq2-qty input')?.value,unit:row.querySelector('.rfq2-qty small')?.innerText})),summary:document.querySelector('.rfq2-summary')?.innerText,methods:[...document.querySelectorAll('input[name="rfqContact"]')].map(node=>node.value)})`);
+    assert(cart.rows.length === 2 && cart.rows[0].quantity === '2.5' && cart.rows[1].quantity === '3' && cart.rows[0].unit === 'کیلوگرم' && cart.rows[1].unit === 'متر', `Quote cart quantities failed: ${JSON.stringify(cart)}`);
+    assert(cart.summary.includes('قلم') && cart.methods.join(',') === 'ai,expert', `Quote summary/methods failed: ${JSON.stringify(cart)}`);
+    await cdp.evaluate(`window.app.setQuoteContact('expert')`);
+    const beforeSubmit = await cdp.evaluate(`({city:document.querySelector('#rfq2City')?.value,note:document.querySelector('#rfq2Note')?.value,vendors:[...document.querySelectorAll('input[name="rfqVendor"]:checked')].map(node=>node.value),method:document.querySelector('input[name="rfqContact"]:checked')?.value,busy:Boolean(document.querySelector('.busy-overlay'))})`);
+    assert(beforeSubmit.city === 'تهران' && beforeSubmit.note === marker && beforeSubmit.vendors.length === 1 && beforeSubmit.vendors[0] === 'v1' && beforeSubmit.method === 'expert' && !beforeSubmit.busy, `Structured RFQ preconditions failed: ${JSON.stringify(beforeSubmit)}`);
+    await cdp.clickMatching('button', 'ثبت استعلام دقیق');
     try {
+      await cdp.waitFor(`document.querySelector('.rfq-assist-modal')?.innerText.includes('تا چند دقیقهٔ دیگر دستیار هوشمند مجموعه با شما تماس می‌گیرد')`, 10000, 'assistant popup');
       await cdp.waitFor(`document.querySelector('.success-panel')?.innerText.includes('درخواست با موفقیت ثبت شد')`, 10000, 'structured RFQ success');
     } catch (error) {
-      const debug = await cdp.evaluate(`({toast:document.querySelector('.toast')?.innerText,text:document.body.innerText.slice(-1200),lines:[...document.querySelectorAll('[data-rfq-line]')].map(row=>({product:row.querySelector('[data-rfq-field="product_id"]')?.value,quantity:row.querySelector('[data-rfq-field="quantity"]')?.value}))})`);
+      const debug = await cdp.evaluate(`({toast:document.querySelector('.toast')?.innerText,text:document.body.innerText.slice(-1200),rows:[...document.querySelectorAll('#rfqCartDrop .rfq2-row')].map(row=>row.innerText)})`);
       const requests = await fetch(`${MOCK}/__requests`).then(r => r.json());
       throw new Error(`${error.message}; ${JSON.stringify(debug)}; ${JSON.stringify(requests.rpcCalls.filter(call => call.fn.includes('quote')))}`);
     }
+    await capture('structured-rfq-assist.png');
+    await cdp.clickMatching('.rfq-assist-modal button', 'باشه');
     await waitForMockCount('ls_submit_structured_quote', 1);
     const rfqCall = (await rpcLog()).find(row => row.fn === 'ls_submit_structured_quote');
     assert(rfqCall.payload.p_vendor_ids.length === 1 && rfqCall.payload.p_vendor_ids[0] === 'v1', 'Structured RFQ must select exactly one vendor');
     assert(rfqCall.payload.p_lines.length === 2 && rfqCall.payload.p_lines[0].quantity === '2.5' && rfqCall.payload.p_lines[1].quantity === '3', `Structured RFQ payload mismatch: ${JSON.stringify(rfqCall.payload)}`);
+    assert(String(rfqCall.payload.p_notes).includes('روش دریافت قیمت: اتصال به کارشناس انسانی'), 'Structured RFQ notes must carry the chosen method');
     const requestedText = await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.request-record')].find(node=>node.innerText.includes(${JSON.stringify(marker)})); return card?.innerText || ''; })()`);
     includes(requestedText, 'اقلام دقیق درخواست', 'Buyer requested-line rendering');
     includes(requestedText, '۲٫۵ کیلوگرم', 'Buyer exact first quantity/unit');
@@ -1770,23 +2135,23 @@ async function main() {
     assert(checkoutCall?.payload.p_method === 'direct_payment', 'Structured checkout did not use the selected direct-payment method');
 
     await go('#/orders', 'سفارش‌های شما');
-    await cdp.waitFor(`[...document.querySelectorAll('.order-card')].some(card=>card.innerText.includes('پروفیل ساختاری دقیق'))`, 15000, 'structured checkout order');
-    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.order-card')].find(node=>node.innerText.includes('پروفیل ساختاری دقیق')); [...card.querySelectorAll('button')].find(button=>button.innerText.includes('خرید مجدد دقیق')).click(); })()`);
+    await cdp.waitFor(`[...document.querySelectorAll('.mt-order')].some(card=>card.innerText.includes('پروفیل ساختاری دقیق'))`, 15000, 'structured checkout order');
+    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.mt-order')].find(node=>node.innerText.includes('پروفیل ساختاری دقیق')); [...card.querySelectorAll('button')].find(button=>button.innerText.includes('خرید مجدد دقیق')).click(); })()`);
     await readyHash('#/rfq', 'درخواست‌های قبلی من');
-    await cdp.waitFor(`document.querySelectorAll('[data-rfq-line]').length === 2`, 5000, 'precise reorder lines');
-    const preciseDraft = await cdp.evaluate(`({ rows:[...document.querySelectorAll('[data-rfq-line]')].map(row=>({product:row.querySelector('[data-rfq-field="product_id"]')?.value,quantity:row.querySelector('[data-rfq-field="quantity"]')?.value,unit:row.querySelector('input[readonly]')?.value})), vendor:document.querySelector('input[name="rfqVendor"][value="v1"]')?.checked, textMode:Boolean(document.querySelector('#rfqProduct')) })`);
-    assert(preciseDraft.rows.length === 2 && preciseDraft.rows[0].product === structuredProducts[0] && preciseDraft.rows[0].quantity === '2.5' && preciseDraft.rows[1].quantity === '3', `Precise reorder payload mismatch: ${JSON.stringify(preciseDraft)}`);
+    await cdp.waitFor(`document.querySelectorAll('#rfqCartDrop .rfq2-row').length === 2`, 5000, 'precise reorder cart rows');
+    const preciseDraft = await cdp.evaluate(`({ rows:[...document.querySelectorAll('#rfqCartDrop .rfq2-row')].map(row=>({name:row.querySelector('.rfq2-row-copy b')?.innerText,quantity:row.querySelector('.rfq2-qty input')?.value,unit:row.querySelector('.rfq2-qty small')?.innerText})), vendor:document.querySelector('input[name="rfqVendor"][value="v1"]')?.checked, textMode:Boolean(document.querySelector('#rfqProduct')) })`);
+    assert(preciseDraft.rows.length === 2 && preciseDraft.rows[0].name === 'پروفیل ساختاری دقیق' && preciseDraft.rows[0].quantity === '2.5' && preciseDraft.rows[1].quantity === '3', `Precise reorder payload mismatch: ${JSON.stringify(preciseDraft)}`);
     assert(preciseDraft.vendor && !preciseDraft.textMode, 'Precise reorder must remain structured with the original vendor');
     await capture('structured-rfq.png');
-    return { assertions: ['exact catalog lines and units submitted through structured RPC', 'single vendor assignment enforced', 'vendor sees price-only exact quantities', 'quote-item lineage reaches offer RPC', 'buyer sees requested and offered lines', 'structured checkout creates an order', 'precise reorder preserves products, quantities, units, and vendor'], evidence: { units, rfqCall: rfqCall.payload, vendorForm, offerCall: offerCall.payload, checkoutCall: checkoutCall.payload, preciseDraft } };
+    return { assertions: ['exact catalog lines and units submitted through structured RPC', 'single masked metalino recipient enforced in the two-column panel', 'drag-or-click cart keeps adjustable quantities', 'explicit AI or human-expert choice recorded', 'approved assistant popup after submission', 'vendor sees price-only exact quantities', 'quote-item lineage reaches offer RPC', 'buyer sees requested and offered lines', 'structured checkout creates an order', 'precise reorder preserves products, quantities, units, and vendor'], evidence: { panelState, cart, rfqCall: rfqCall.payload, vendorForm, offerCall: offerCall.payload, checkoutCall: checkoutCall.payload, preciseDraft } };
   });
 
   await check('buyer-delivery-validation-confirmation-and-a11y', 'buyer delivery', 'desktop-1440x900', 'customer', async () => {
     await signInAs('customer');
     await go('#/orders', 'سفارش‌های شما');
-    await cdp.waitFor(`[...document.querySelectorAll('.order-card')].some(card=>card.innerText.includes('ORD-1002') && card.innerText.includes('محصول را دریافت کردم'))`, 15000, 'shipped customer order');
-    const triggerText = await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.order-card')].find(card=>card.innerText.includes('ORD-1002')); const button=card.querySelector('button.primary-button'); button.focus(); return button.innerText.trim(); })()`);
-    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.order-card')].find(card=>card.innerText.includes('ORD-1002')); card.querySelector('button.primary-button').click(); })()`);
+    await cdp.waitFor(`[...document.querySelectorAll('.mt-order')].some(card=>card.innerText.includes('ORD-1002') && card.innerText.includes('محصول را دریافت کردم'))`, 15000, 'shipped customer order');
+    const triggerText = await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.mt-order')].find(card=>card.innerText.includes('ORD-1002')); const button=[...card.querySelectorAll('button')].find(node=>node.innerText.includes('محصول را دریافت کردم')); button.focus(); return button.innerText.trim(); })()`);
+    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.mt-order')].find(card=>card.innerText.includes('ORD-1002')); [...card.querySelectorAll('button')].find(node=>node.innerText.includes('محصول را دریافت کردم')).click(); })()`);
     await cdp.waitFor(`document.querySelector('.ops-delivery-dialog [name="note"]')`, 10000, 'delivery dialog context');
     const dialog = await dialogState();
     assert(dialog.present && dialog.title === 'تأیید دریافت سفارش' && dialog.modal === 'true', `Delivery dialog accessible state incorrect: ${JSON.stringify(dialog)}`);
@@ -1794,7 +2159,7 @@ async function main() {
     await cdp.key('Escape');
     await cdp.waitFor(`!document.querySelector('.ops-delivery-backdrop')`, 5000, 'delivery Escape close');
     assert(await cdp.evaluate(`document.activeElement?.innerText?.trim()`) === triggerText, 'Delivery Escape did not restore trigger focus');
-    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.order-card')].find(card=>card.innerText.includes('ORD-1002')); card.querySelector('button.primary-button').click(); })()`);
+    await cdp.evaluate(`(() => { const card=[...document.querySelectorAll('.mt-order')].find(card=>card.innerText.includes('ORD-1002')); [...card.querySelectorAll('button')].find(node=>node.innerText.includes('محصول را دریافت کردم')).click(); })()`);
     await cdp.waitFor(`document.querySelector('.ops-delivery-dialog [name="note"]')`, 10000, 'reopened delivery dialog');
     await cdp.submitDialog();
     await cdp.waitFor(`document.querySelector('[data-delivery-error]')?.innerText.includes('بین ۵ تا ۱۰۰۰')`, 5000, 'empty delivery note error');
@@ -1810,7 +2175,7 @@ async function main() {
     await waitForMockCount('ls_customer_confirm_delivery_037', 1);
     const call = (await rpcLog()).find(row => row.fn === 'ls_customer_confirm_delivery_037');
     includes(call.payload.p_note, 'محموله کامل', 'Delivery RPC note');
-    await cdp.waitFor(`[...document.querySelectorAll('.order-card')].some(card=>card.innerText.includes('ORD-1002') && card.innerText.includes('تحویل‌شده'))`, 10000, 'delivered status refresh');
+    await cdp.waitFor(`[...document.querySelectorAll('.mt-order')].some(card=>card.innerText.includes('ORD-1002') && card.innerText.includes('تحویل‌شده'))`, 10000, 'delivered status refresh');
     return { assertions: ['dialog accessible name/modal semantics', 'focus enters note field', 'Escape restores trigger focus', 'empty note rejected client-side', 'test note rejected client-side', 'real note accepted', 'buyer-only confirmation RPC called once', 'order refreshes to delivered'], evidence: { dialog, call } };
   });
 
@@ -1890,8 +2255,8 @@ async function main() {
     assert(!shipped.actions.includes('delivered') && !shipped.actions.includes('confirm_delivery'), `Admin has direct buyer-delivery action: ${JSON.stringify(shipped)}`);
     await capture('operations.png');
     await go('#/orders', 'سفارش‌های شما');
-    await cdp.waitFor(`document.querySelectorAll('.order-card').length >= 8`, 15000, 'admin orders');
-    const orderActions = await cdp.evaluate(`[...document.querySelectorAll('.order-card')].find(card=>card.innerText.includes('ORD-2004'))?.querySelector('.order-status-update')?.innerText || null`);
+    await cdp.waitFor(`document.querySelectorAll('.mt-order').length >= 8`, 15000, 'admin orders');
+    const orderActions = await cdp.evaluate(`[...document.querySelectorAll('.mt-order')].find(card=>card.innerText.includes('ORD-2004'))?.querySelector('.mt-order-admin')?.innerText || null`);
     assert(!orderActions || !orderActions.includes('تحویل'), `Admin order page exposes shipped-to-delivered action: ${orderActions}`);
     return { assertions: ['admin operations role/scope', 'admin cannot confirm or perform QC/loading', 'shipped order has no direct delivered action', 'buyer delivery explicitly separate', 'admin orders page also has no delivered transition'], evidence: { role, pending, shipped, orderActions } };
   });
@@ -2024,13 +2389,13 @@ async function main() {
   await check('vendor-orders-are-read-only', 'order access', 'desktop-1440x900', 'vendor_owner', async () => {
     await signInAs('vendor_owner');
     await go('#/orders', 'سفارش‌های شما');
-    await cdp.waitFor(`document.querySelectorAll('.order-card').length >= 4`, 15000, 'vendor orders');
-    const controls = await cdp.evaluate(`({ statusUpdates: document.querySelectorAll('.order-status-update').length, actionText: [...document.querySelectorAll('.order-card button')].map(b=>b.innerText) })`);
+    await cdp.waitFor(`document.querySelectorAll('.mt-order').length >= 4`, 15000, 'vendor orders');
+    const controls = await cdp.evaluate(`({ statusUpdates: document.querySelectorAll('.mt-order-admin').length, actionText: [...document.querySelectorAll('.mt-order button')].map(b=>b.innerText) })`);
     assert(controls.statusUpdates === 0, `Vendor order page exposes status controls: ${JSON.stringify(controls)}`);
     assert(!controls.actionText.some(text => /ثبت وضعیت|ثبت ارسال|تأیید سفارش|بارگیری/.test(text)), `Vendor order page exposes fulfillment actions: ${JSON.stringify(controls)}`);
     await go('#/vendor', 'مرکز عملیات فروشندگی');
     await cdp.waitFor(`document.querySelector('[data-vendor-orders]')?.innerText.includes('ORD-1001')`);
-    const dashboardOrders = await cdp.evaluate(`({text:document.querySelector('[data-vendor-orders]').innerText,statusUpdates:document.querySelectorAll('[data-vendor-orders] .order-status-update').length,actions:[...document.querySelectorAll('[data-vendor-orders] button')].map(button=>button.innerText)})`);
+    const dashboardOrders = await cdp.evaluate(`({text:document.querySelector('[data-vendor-orders]').innerText,statusUpdates:document.querySelectorAll('[data-vendor-orders] .mt-order-admin').length,actions:[...document.querySelectorAll('[data-vendor-orders] button')].map(button=>button.innerText)})`);
     includes(dashboardOrders.text, 'ORD-1001', 'Vendor dashboard order preview');
     assert(dashboardOrders.statusUpdates === 0, `Vendor dashboard preview exposes status controls: ${JSON.stringify(dashboardOrders)}`);
     assert(!dashboardOrders.actions.some(text => /ثبت وضعیت|ثبت ارسال|تأیید سفارش|بارگیری/.test(text)), `Vendor dashboard preview exposes fulfillment actions: ${JSON.stringify(dashboardOrders)}`);
@@ -2293,7 +2658,7 @@ async function main() {
         };
       })()`);
       assert(evidence.vendors.tagged === 1, `Exactly one vendor may be labelled demo: ${JSON.stringify(evidence.vendors)}`);
-      includes(evidence.vendors.card, 'فروشگاه آهن تهران', 'Demo vendor card identity');
+      includes(evidence.vendors.card, 'کاتالوگ مرجع متالینو', 'Demo vendor card identity');
       includes(evidence.vendors.note, 'نمایشی', 'Demo vendor warning note');
       return {
         assertions: ['real catalog and modal stay unlabelled', 'manifest product and vendor receive badges', 'demo modal warns price and stock not real', 'non-manifest product stays unlabelled in demo run', 'search results keep the demo note', 'comparison marks demo status', 'demo vendor page shows warning'],
@@ -2303,6 +2668,180 @@ async function main() {
       await control({ resetDemo: true });
       await navigateApp(await cdp.evaluate('location.href'));
     }
+  });
+
+  await check('phase2-public-pages-demo-shell', 'phase 2 public pages', 'desktop-1440x900', 'guest', async () => {
+    const pages = [
+      ['about', 'زیرساخت دیجیتال بازار آهن', `document.querySelectorAll('.ml-kpi').length >= 4`],
+      ['contact', 'درخواست تماس', `Boolean(document.querySelector('#contactName') && document.querySelector('#contactPhone') && document.querySelector('#contactTopic') && document.querySelector('#contactMessage'))`],
+      ['services', 'مرکز خدمات', `document.querySelectorAll('.service-card').length >= 7`],
+      ['estimate', 'آماده‌سازی استعلام پروژه', `Boolean(document.querySelector('#estType') && document.querySelector('#estArea') && document.querySelector('#estFloors') && document.querySelector('#estLevel'))`],
+      ['vendors', 'انتخاب تأمین‌کننده', `document.querySelectorAll('.vendor-card').length >= 1`]
+    ];
+    const scans = [];
+    for (const [route, heading, probe] of pages) {
+      await go(`#/${route}`, heading);
+      const state = await cdp.evaluate(`(() => ({
+        head: Boolean(document.querySelector('.ml-head')),
+        page: Boolean(document.querySelector('.ml-page')),
+        h1: document.querySelector('.ml-head h1')?.innerText || '',
+        overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
+        probe: ${probe}
+      }))()`);
+      scans.push({ route, ...state });
+      assert(state.head && state.page, `New demo shell missing on ${route}: ${JSON.stringify(state)}`);
+      assert(state.h1.includes(heading), `Page heading drifted on ${route}: ${JSON.stringify(state)}`);
+      assert(state.overflow <= 1, `Horizontal overflow on ${route}: ${JSON.stringify(state)}`);
+      assert(state.probe, `Page controls or live data missing on ${route}: ${JSON.stringify(state)}`);
+      await capture(`phase2-${route}.png`, false);
+    }
+    return { assertions: ['about, contact, services, estimate and vendors use the demo page shell', 'each page keeps its live data block or working controls', 'no horizontal overflow at 1440px'], evidence: scans };
+  });
+
+  await check('phase2-public-pages-demo-shell-mobile', 'phase 2 public pages', 'mobile-390x844', 'guest', async () => {
+    const pages = [
+      ['about', 'زیرساخت دیجیتال بازار آهن'], ['contact', 'درخواست تماس'], ['services', 'مرکز خدمات'],
+      ['estimate', 'آماده‌سازی استعلام پروژه'], ['vendors', 'انتخاب تأمین‌کننده']
+    ];
+    const scans = [];
+    await cdp.setViewport(390, 844, true);
+    try {
+      for (const [route, heading] of pages) {
+        await go(`#/${route}`, heading);
+        const state = await cdp.evaluate(`(() => {
+          const head = document.querySelector('.ml-head')?.getBoundingClientRect();
+          return {
+            h1: document.querySelector('.ml-head h1')?.innerText || '',
+            headWidth: Math.round(head?.width || 0),
+            viewport: innerWidth,
+            overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth
+          };
+        })()`);
+        scans.push({ route, ...state });
+        assert(state.viewport === 390, `Viewport did not switch to mobile for ${route}: ${JSON.stringify(state)}`);
+        assert(state.overflow <= 1, `Horizontal overflow on mobile ${route}: ${JSON.stringify(state)}`);
+        assert(state.headWidth > state.viewport * 0.8, `Head band collapsed on mobile ${route}: ${JSON.stringify(state)}`);
+        await capture(`phase2-${route}-mobile.png`, false);
+      }
+    } finally {
+      await cdp.setViewport(1440, 900, false);
+    }
+    return { assertions: ['all five rebuilt pages fit a 390px viewport', 'head band keeps full mobile width', 'zero horizontal overflow on each page'], evidence: scans };
+  });
+
+  await check('phase2-public-pages-arabic-and-turkish', 'phase 2 translation', 'desktop-1440x900', 'guest', async () => {
+    const setLang = async (code) => {
+      await cdp.evaluate(`localStorage.setItem('sazeyar.settings', JSON.stringify({ notifications: true, language: '${code}' }))`);
+      await navigateApp(APP);
+      await cdp.waitFor(`document.documentElement.lang === '${code}'`, 15000, `locale ${code} applied`);
+    };
+    const scans = [];
+    try {
+      await setLang('ar');
+      await go('#/about', 'البنية الرقمية لسوق الحديد');
+      scans.push(await cdp.evaluate(`({ lang: document.documentElement.lang, h1: document.querySelector('.ml-head h1')?.innerText || '', kpi: document.querySelector('.ml-kpi span')?.innerText || '', overflow: document.documentElement.scrollWidth - innerWidth })`));
+      assert(scans[0].h1.includes('البنية الرقمية') && scans[0].kpi.includes('مورد'), `Arabic about page did not translate: ${JSON.stringify(scans[0])}`);
+      await go('#/vendors', 'اختيار المورد');
+      await go('#/market', 'لوحة سوق الفولاذ');
+      const arMarket = await cdp.evaluate(`({ h1: document.querySelector('.ml-head h1')?.innerText || '', kpi: document.querySelector('.ml-kpi span')?.innerText || '' })`);
+      assert(arMarket.h1.includes('لوحة سوق الفولاذ') && arMarket.kpi.includes('منتج'), `Arabic market page did not translate: ${JSON.stringify(arMarket)}`);
+      await setLang('tr');
+      await go('#/market', 'Çelik pazar panosu');
+      const trMarket = await cdp.evaluate(`({ h1: document.querySelector('.ml-head h1')?.innerText || '', kpi: document.querySelector('.ml-kpi span')?.innerText || '' })`);
+      assert(trMarket.h1.includes('Çelik pazar panosu') && trMarket.kpi.includes('ürün'), `Turkish market page did not translate: ${JSON.stringify(trMarket)}`);
+      await go('#/about', 'Demir pazarının dijital altyapısı');
+      scans.push(await cdp.evaluate(`({ lang: document.documentElement.lang, dir: document.documentElement.dir, h1: document.querySelector('.ml-head h1')?.innerText || '', kpi: document.querySelector('.ml-kpi span')?.innerText || '', overflow: document.documentElement.scrollWidth - innerWidth })`));
+      assert(scans[1].dir === 'ltr' && scans[1].h1.includes('dijital altyapısı') && scans[1].kpi.includes('satıcı'), `Turkish about page did not translate or stay LTR: ${JSON.stringify(scans[1])}`);
+      assert(scans.every(scan => scan.overflow <= 1), `Localized pages overflow horizontally: ${JSON.stringify(scans)}`);
+      return { assertions: ['rebuild about page renders Arabic in RTL', 'the same page renders Turkish in LTR with translated KPIs', 'localized layouts keep zero horizontal overflow'], evidence: scans };
+    } finally {
+      await setLang('fa');
+    }
+  });
+
+  await check('phase2-catalog-market-and-favorites', 'phase 2 catalog', 'desktop-1440x900', 'guest', async () => {
+    await cdp.setViewport(1440, 900, false);
+    await go('#/products', 'بازار محصولات فولادی');
+    await cdp.waitFor(`document.querySelectorAll('.ux-card--combo').length >= 3`, 15000, 'catalog combined cards');
+    const catalog = await cdp.evaluate(`(() => {
+      const toolbar = document.querySelector('.ux-toolbar');
+      return {
+        head: Boolean(document.querySelector('.ml-head.ux-pagehead')),
+        page: Boolean(document.querySelector('.ml-page .ux-products')),
+        toolbarBg: getComputedStyle(toolbar).backgroundColor,
+        toolbarRadius: getComputedStyle(toolbar).borderRadius,
+        cards: document.querySelectorAll('.ux-card--combo').length,
+        count: document.querySelector('#uxCount')?.innerText || '',
+        overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth
+      };
+    })()`);
+    assert(catalog.head && catalog.page, `Catalog demo shell missing: ${JSON.stringify(catalog)}`);
+    assert(catalog.toolbarBg !== 'rgba(0, 0, 0, 0)' && parseFloat(catalog.toolbarRadius) >= 16, `Catalog toolbar is not a demo surface: ${JSON.stringify(catalog)}`);
+    assert(catalog.overflow <= 1, `Catalog overflows horizontally: ${JSON.stringify(catalog)}`);
+    await cdp.fill('#productSearch', 'A3');
+    await cdp.waitFor(`document.querySelectorAll('.ux-card--combo').length === 1`, 5000, 'catalog search after restyle');
+    await cdp.fill('#productSearch', '');
+    await cdp.waitFor(`document.querySelectorAll('.ux-card--combo').length >= 3`, 5000, 'catalog search reset');
+    await capture('phase2-products-catalog.png', false);
+
+    await go('#/market', 'تابلو بازار فولاد');
+    const market = await cdp.evaluate(`({ kpis: document.querySelectorAll('.ml-kpi').length, rows: document.querySelectorAll('.market-board .board-row').length, page: Boolean(document.querySelector('.ml-page .market-board')), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth })`);
+    assert(market.kpis >= 4 && market.rows >= 1 && market.page, `Market board demo shell missing: ${JSON.stringify(market)}`);
+    assert(market.overflow <= 1, `Market page overflows horizontally: ${JSON.stringify(market)}`);
+    await capture('phase2-market-board.png', false);
+    await cdp.evaluate(`document.querySelector('.market-board .board-row')?.click()`);
+    await cdp.waitFor(`Boolean(document.querySelector('.pm3d .price-history'))`, 5000, 'product detail modal from market');
+    const detail = await cdp.evaluate(`({ split: Boolean(document.querySelector('.pm3d-visual') && document.querySelector('.pm3d-card')), grid: document.querySelectorAll('.detail-grid span').length, history: document.querySelector('.price-history h3')?.innerText || '' })`);
+    assert(detail.split && detail.grid >= 4 && detail.history.includes('تاریخچهٔ قیمت'), `Product detail modal drifted: ${JSON.stringify(detail)}`);
+    await capture('phase2-product-detail.png', false);
+    await cdp.evaluate(`app.closeProduct()`);
+    await cdp.waitFor(`!document.querySelector('.modal-backdrop')`, 5000, 'product detail closed');
+
+    const evidence = { catalog, market, detail };
+    await signInAs('customer');
+    try {
+      await go('#/products', 'بازار محصولات فولادی');
+      await cdp.waitFor(`document.querySelectorAll('.product-card .fav-heart').length > 0`, 10000, 'favorite control');
+      await cdp.click('.product-card .fav-heart');
+      await go('#/favorites', 'علاقه‌مندی‌های من');
+      const favorites = await cdp.evaluate(`({ h1: document.querySelector('.ml-head h1')?.innerText || '', cards: document.querySelectorAll('.product-grid .ux-card').length, empty: Boolean(document.querySelector('.ml-empty')), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth })`);
+      assert(favorites.h1.includes('علاقه‌مندی‌های من') && favorites.cards >= 1, `Favorites page did not list the marked product: ${JSON.stringify(favorites)}`);
+      assert(favorites.overflow <= 1, `Favorites page overflows horizontally: ${JSON.stringify(favorites)}`);
+      await capture('phase2-favorites.png', false);
+      evidence.favorites = favorites;
+    } finally {
+      await cdp.evaluate(`window.app?.signOut()`);
+      await cdp.waitFor(`location.hash === '#/home'`, 15000, 'sign out after favorites').catch(() => {});
+      await navigateApp(APP);
+    }
+    return { assertions: ['catalog head and toolbar use the demo surface while cards and live search stay intact', 'market board renders demo KPIs over real rows', 'product detail keeps image/info split, spec grid and price history', 'favorites page lists a marked product from the account'], evidence };
+  });
+
+  await check('phase2-catalog-market-mobile', 'phase 2 catalog', 'mobile-390x844', 'guest', async () => {
+    const scans = [];
+    await cdp.setViewport(390, 844, true);
+    try {
+      for (const [route, heading] of [['products', 'بازار محصولات فولادی'], ['market', 'تابلو بازار فولاد']]) {
+        await go(`#/${route}`, heading);
+        const state = await cdp.evaluate(`(() => {
+          const head = document.querySelector('.ml-head')?.getBoundingClientRect();
+          return {
+            viewport: innerWidth,
+            headWidth: Math.round(head?.width || 0),
+            page: Boolean(document.querySelector('.ml-page')),
+            overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth
+          };
+        })()`);
+        scans.push({ route, ...state });
+        assert(state.viewport === 390, `Viewport did not switch to mobile for ${route}: ${JSON.stringify(state)}`);
+        assert(state.page && state.headWidth > state.viewport * 0.8, `Demo shell collapsed on mobile ${route}: ${JSON.stringify(state)}`);
+        assert(state.overflow <= 1, `Horizontal overflow on mobile ${route}: ${JSON.stringify(state)}`);
+        await capture(`phase2-${route}-mobile.png`, false);
+      }
+    } finally {
+      await cdp.setViewport(1440, 900, false);
+    }
+    return { assertions: ['catalog and market keep the demo shell at 390px', 'no horizontal overflow on either page'], evidence: scans };
   });
 
   const nonLocal = requests.filter(request => {

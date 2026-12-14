@@ -8,6 +8,8 @@ const ACTIVE_ALIASES = {
   vendor: ['vendor', 'vendorOnboarding'],
   inventory: ['inventory', 'ads'],
   operations: ['operations', 'staff'],
+  preinvoice: ['preinvoice'],
+  crm: ['crm'],
   tickets: ['tickets'],
   admin: ['admin', 'users', 'finance', 'contactRequests'],
   control: ['control']
@@ -40,6 +42,36 @@ function dockCandidates({ role = 'guest', user = null, counts = {} } = {}) {
     items.push(market)
     return items.slice(0, 5)
   }
+  if (['marketer', 'sales_agent', 'sales_manager'].includes(role)) {
+    const preinvoice = { key: 'preinvoice', label: 'پیش‌فاکتور', glyph: 'scale', action: "app.go('preinvoice')" }
+    const crm = { key: 'crm', label: 'مشتریان', glyph: 'users', action: "app.go('crm')" }
+    return role === 'marketer' ? [crm, preinvoice, orders, assistant, market] : [preinvoice, crm, orders, assistant, market]
+  }
+  if (role === 'finance_agent') return [
+    { key: 'preinvoice', label: 'پیش‌فاکتور', glyph: 'scale', action: "app.go('preinvoice')" },
+    orders,
+    assistant,
+    market,
+    { key: 'settings', label: 'تنظیمات', glyph: 'gear', action: "app.go('settings')" }
+  ]
+  if (role === 'warehouse_agent') return [
+    { key: 'orders', label: 'سفارش‌ها', glyph: 'truck', action: "app.go('orders')", badge: Number(counts.orders) || 0 },
+    assistant,
+    market,
+    { key: 'settings', label: 'تنظیمات', glyph: 'gear', action: "app.go('settings')" }
+  ]
+  if (role === 'office_agent') return [
+    { key: 'preinvoice', label: 'پیش‌فاکتور', glyph: 'scale', action: "app.go('preinvoice')" },
+    orders,
+    assistant,
+    market,
+    { key: 'settings', label: 'تنظیمات', glyph: 'gear', action: "app.go('settings')" }
+  ]
+  if (['tech_manager', 'tech_support'].includes(role)) return [
+    { key: 'settings', label: 'تنظیمات', glyph: 'gear', action: "app.go('settings')" },
+    assistant,
+    market
+  ]
   if (String(role).startsWith('vendor')) return [
     { key: 'vendor', label: 'فروشگاه', glyph: 'factory', action: "app.go('vendor')" },
     { key: 'inventory', label: 'کالاها', glyph: 'box', action: "app.go('inventory')" },

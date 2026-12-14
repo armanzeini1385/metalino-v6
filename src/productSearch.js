@@ -5,12 +5,24 @@
 
 export async function loadProductSpecs(db, productIds) {
   if (!db || !productIds?.length) return new Map();
-  const { data, error } = await db
-    .from('ls_product_specs')
-    .select('product_id,size_value,size_unit,size_label,technical_number,warehouse_city')
-    .in('product_id', productIds);
-  if (error) throw error;
-  return new Map((data || []).map(r => [r.product_id, r]));
+  const out = new Map();
+  // کاتالوگ واقعی چند هزار کالا دارد؛ شناسه‌ها در بسته‌های کوچک و چند بستهٔ هم‌زمان
+  // خوانده می‌شوند تا طول آدرس از حد مجاز عبور نکند و انتظار پشت‌سرهم طولانی نشود.
+  const chunks = [];
+  for (let i = 0; i < productIds.length; i += 200) chunks.push(productIds.slice(i, i + 200));
+  const WAVE = 6;
+  for (let i = 0; i < chunks.length; i += WAVE) {
+    const wave = chunks.slice(i, i + WAVE);
+    const results = await Promise.all(wave.map(chunk => db
+      .from('ls_product_specs')
+      .select('product_id,size_value,size_unit,size_label,technical_number,warehouse_city')
+      .in('product_id', chunk)));
+    for (const { data, error } of results) {
+      if (error) throw error;
+      for (const r of data || []) out.set(r.product_id, r);
+    }
+  }
+  return out;
 }
 
 // نرمال‌سازی فارسی/عربی و اعداد

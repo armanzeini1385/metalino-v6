@@ -35,7 +35,7 @@
 
 @layer base {
   html{scroll-behavior:smooth}
-  body{background:var(--color-paper);color:var(--color-ink);font-family:var(--font-sans);font-weight:500;direction:rtl;-webkit-font-smoothing:antialiased}
+  body{background:var(--color-paper);color:var(--color-ink);font-family:var(--font-sans);font-weight:500;direction:inherit;-webkit-font-smoothing:antialiased}
   button{cursor:pointer}
   ::selection{background:var(--color-forest-200)}
 }

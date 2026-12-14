@@ -199,14 +199,14 @@ body.dsk-active { background: color-mix(in srgb, var(--color-paper) 94%, var(--b
   .dsk-user-chip > span { display: inline; font-size: .76rem; font-weight: 800; white-space: nowrap; }
 }
 .dsk-top .notif-toggle {
-  position: static; left: auto; right: auto; bottom: auto; z-index: auto;
+  position: relative; left: auto; right: auto; bottom: auto; z-index: auto;
   width: 2.55rem; height: 2.55rem; border-radius: .75rem;
   border: 1px solid var(--color-line); background: var(--t-surface);
   box-shadow: none; color: var(--color-ink-2);
 }
 .dsk-top .notif-toggle:hover { transform: none; color: var(--brand-primary); }
 .dsk-top .notif-toggle .icon { width: 1.15rem; height: 1.15rem; }
-.dsk-top .notif-badge { top: -.18rem; right: -.18rem; min-width: 1.05rem; height: 1.05rem; font-size: .58rem; border-width: 1.5px; }
+.dsk-top .notif-badge { top: -.3rem; right: -.3rem; min-width: 1.05rem; height: 1.05rem; font-size: .58rem; border-width: 1.5px; }
 .dsk .notif-panel {
   position: fixed; z-index: 130;
   top: calc(var(--dsk-top-h) + .4rem); inset-inline-end: 1rem; left: auto; bottom: auto;
@@ -570,11 +570,11 @@ label { font-weight: 700; color: var(--color-ink-2); }
 .dsk-main .fin-page .fin-kpi { border-radius: var(--dsk-radius); }
 .dsk-main .fin-page .fin-kpi::after { top: 1rem; bottom: 1rem; border-radius: 4px; background: linear-gradient(180deg, var(--brand-primary), var(--brand-accent)); }
 .dsk-main .fin-page .fin-section { border-radius: var(--dsk-radius); padding: 1.15rem; }
-.dsk-main .fin-page .fin-tabs { border-radius: 99px; padding: .3rem; background: color-mix(in srgb, var(--color-paper-2) 75%, var(--t-surface)); }
+.dsk-main .fin-page .fin-tabs { border-radius: 99px; padding: .35rem; background: rgb(var(--mt-fg) / .035); }
 .dsk-main .fin-page .fin-tab { border-radius: 99px; }
-.dsk-main .fin-page .fin-tab[aria-selected="true"] { background: var(--brand-primary); color: #fff; box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--brand-primary) 80%, transparent); }
-.dsk-main .fin-page .fin-tab[aria-selected="true"] .fin-count { background: color-mix(in srgb, #fff 22%, transparent); color: #fff; }
-.dsk-main .fin-page .fin-table th { background: var(--color-forest-950); color: #e9f4ee; }
+.dsk-main .fin-page .fin-tab[aria-selected="true"] { background: rgb(var(--mt-surface)); color: rgb(var(--mt-primary)); box-shadow: var(--mt-card-shadow); }
+.dsk-main .fin-page .fin-tab[aria-selected="true"] .fin-count { background: rgb(var(--mt-primary) / .12); color: rgb(var(--mt-primary)); }
+.dsk-main .fin-page .fin-table th { background: rgb(var(--mt-fg) / .03); color: rgb(var(--mt-fg-2)); }
 .dsk-main .fin-page .fin-table tbody tr:hover { background: color-mix(in srgb, var(--brand-primary) 5%, var(--t-surface)); }
 .dsk-main .fin-page .fin-section-head h3 { font-size: .95rem; }
 
@@ -587,11 +587,12 @@ label { font-weight: 700; color: var(--color-ink-2); }
   box-shadow: none !important;
 }
 .staff-head h1, .sp-hero h2, .cc-hero h1, .rp-hero h1, .ip-hero h1 {
-  font-size: clamp(1.4rem, 2.6vw, 2rem) !important;
-  font-weight: 900 !important;
-  color: var(--color-forest-950) !important;
+  font-size: clamp(1.45rem, 2.6vw, 2rem) !important;
+  font-weight: 800 !important;
+  color: rgb(var(--mt-fg)) !important;
 }
-.staff-kicker, .sp-hero p, .cc-hero p, .rp-hero p, .ip-hero p { color: var(--color-mute) !important; }
+.staff-kicker, .cc-hero .cc-kicker { color: rgb(var(--mt-primary)) !important; letter-spacing: .14em !important; text-transform: uppercase; }
+.sp-hero p, .cc-hero p, .rp-hero p, .ip-hero p { color: rgb(var(--mt-fg-2)) !important; }
 
 /* ── request records / activity ────────────────────────────── */
 .request-record { border-color: var(--color-line); }

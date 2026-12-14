@@ -80,6 +80,9 @@ const FEATURE_META = {
 const ROLES = [
   ['customer', 'مشتری'], ['vendor_owner', 'مدیر فروشگاه'], ['vendor_staff', 'کاربر فروشگاه'],
   ['operations', 'عملیات'], ['support', 'پشتیبانی'], ['qc', 'کنترل کیفیت'],
+  ['marketer', 'بازاریاب'], ['sales_agent', 'کارشناس فروش'], ['sales_manager', 'مدیر فروش'],
+  ['finance_agent', 'کارشناس مالی'], ['warehouse_agent', 'انباردار'], ['office_agent', 'کارمند اداری'],
+  ['tech_manager', 'مدیر فنی'], ['tech_support', 'پشتیبان فنی'],
   ['admin', 'مدیر'], ['super_admin', 'مدیر ارشد']
 ]
 const ROLE_FA = Object.fromEntries(ROLES)

@@ -1,8 +1,9 @@
-import { ADMIN_ROLES, VALID_ROLES } from './roles.js'
+import { ADMIN_ROLES, SALES_ROLES, VALID_ROLES } from './roles.js'
 
 const buyers = ['customer', 'vendor_owner', 'vendor_staff', ...ADMIN_ROLES]
 const vendors = ['vendor_owner', 'vendor_staff', ...ADMIN_ROLES]
 const operators = ['operations', 'support', 'qc', ...ADMIN_ROLES]
+const sales = [...SALES_ROLES, ...ADMIN_ROLES]
 const all = [...VALID_ROLES]
 
 export const NAV_GROUPS = Object.freeze({
@@ -27,6 +28,8 @@ const definitions = {
   mapfreight: { title: 'انتخاب حمل روی نقشه', label: 'حمل روی نقشه', module: 'logistics.carriers', group: 'tools', account: false },
   about: { title: 'درباره متالینو' },
   contact: { title: 'ارتباط با ما' },
+  cooperation: { title: 'همکاری تجاری با متالینو' },
+  careers: { title: 'فرصت‌های شغلی' },
   help: { title: 'راهنمای متالینو' },
   blog: { title: 'وبلاگ متالینو' },
   login: { title: 'ورود به متالینو' },
@@ -39,15 +42,18 @@ const definitions = {
   operations: { title: 'مرکز عملیات سفارش', label: 'عملیات', roles: operators, module: 'core.operations', group: 'daily' },
   orders: { title: 'پیگیری سفارش', label: 'سفارش‌ها', roles: all, module: 'core.orders', group: 'daily' },
   rfq: { title: 'درخواست قیمت', label: 'استعلام‌ها', module: 'core.rfq', group: 'daily' },
+  preinvoice: { title: 'پیش‌فاکتورها', label: 'پیش‌فاکتور', roles: [...sales, 'finance_agent', 'office_agent'], module: 'sales.preinvoice', group: 'daily' },
+  warehouse: { title: 'سفارش‌ها و انبار', label: 'انبار', roles: ['warehouse_agent', 'office_agent', 'sales_manager', ...ADMIN_ROLES], module: 'sales.orders', group: 'daily' },
   tickets: { title: 'تیکت پشتیبانی', label: 'پشتیبانی', roles: ['customer', 'vendor_owner', 'vendor_staff', 'operations', 'support', ...ADMIN_ROLES], module: 'support.ticketing', group: 'daily' },
   ai: { title: 'دستیار خرید و عملیات', label: 'دستیار', roles: all, module: 'core.ai_gateway', group: 'daily' },
+  prices: { title: 'قیمت روز', label: 'قیمت روز', roles: ['vendor_owner', 'vendor_staff', 'office_agent', ...ADMIN_ROLES], module: 'sales.prices', group: 'goods' },
   inventory: { title: 'محصولات و موجودی', label: 'کالاها', roles: vendors, group: 'goods' },
   ads: { title: 'رشد و تبلیغات', label: 'کمپین‌ها', roles: vendors, group: 'goods' },
   vendorOnboarding: { title: 'درخواست فروشندگی', roles: ['customer', 'vendor_owner'], group: 'goods' },
   finance: { title: 'مدیریت مالی', label: 'مالی', roles: ADMIN_ROLES, module: 'core.finance', group: 'finance' },
   vendorFinance: { title: 'مالی فروشگاه', roles: ['vendor_owner', 'vendor_staff'], group: 'finance' },
   credit: { title: 'امتیاز اعتباری', label: 'اعتبار', roles: buyers, module: 'core.credit', group: 'finance' },
-  crm: { title: 'مدیریت مشتریان', roles: ['operations', 'support', ...ADMIN_ROLES], module: 'sales.crm', group: 'people' },
+  crm: { title: 'مدیریت مشتریان', roles: ['operations', 'support', ...SALES_ROLES, ...ADMIN_ROLES], module: 'sales.crm', group: 'people' },
   crmform: { title: 'پروفایل خرید و همکاری', label: 'پروفایل خرید', roles: all, module: 'sales.crm', group: 'people' },
   users: { title: 'کاربران و فروشندگان', label: 'کاربران', roles: ADMIN_ROLES, group: 'people' },
   contactRequests: { title: 'درخواست‌های تماس', label: 'تماس‌ها', roles: ADMIN_ROLES, group: 'people' },
@@ -63,6 +69,7 @@ const definitions = {
   intl: { title: 'داشبورد بین‌المللی', label: 'بین‌المللی', roles: ['operations', ...ADMIN_ROLES], module: 'bi.global', group: 'workspace' },
   content: { title: 'تولید و انتشار محتوا', roles: ['admin', 'super_admin', 'operations'], group: 'workspace' },
   control: { title: 'مرکز کنترل سازمانی', roles: ['super_admin'], module: 'control.center', group: 'control' },
+  theme: { title: 'استودیوی هویت', label: 'استودیوی هویت', roles: ADMIN_ROLES, group: 'control' },
   notFound: { title: 'صفحه پیدا نشد' }
 }
 
@@ -70,13 +77,14 @@ export const ROUTES = Object.freeze(Object.fromEntries(Object.entries(definition
 export const ACCOUNT_VIEWS = new Set(Object.values(ROUTES).filter(route => route.account).map(route => route.key))
 export const VIEW_MODULE_MAP = Object.freeze(Object.fromEntries(Object.values(ROUTES).filter(route => route.module).map(route => [route.key, route.module])))
 
-export function routeBlock(view, { user = null, role = 'guest', workspaces = [], flags = {} } = {}) {
+export function routeBlock(view, { user = null, role = 'guest', workspaces = [], flags = {}, permissions = null } = {}) {
   const route = ROUTES[view]
   if (!route) return null
   if (route.roles && !user) return 'login'
   if (route.workspace && !workspaces.length) return 'workspace'
   if (route.roles && !route.roles.includes(role)) return 'role'
-  if (user && route.module && flags[route.module] === false) return 'module'
+  if (route.module && flags[route.module] === false) return 'module'
+  if (route.module && permissions?.has?.(route.module)) return 'permission'
   return null
 }
 

@@ -77,13 +77,17 @@ export async function loadViewFlags(db) {
     return moduleState.flags
   }
   const keys = [...new Set(Object.values(VIEW_MODULE_MAP))]
-  for (const key of keys) {
+  const results = await Promise.all(keys.map(async key => {
     try {
       const { data, error } = await db.rpc('ls_module_enabled_050', { p_key: key })
-      if (!error) moduleState.flags[key] = data !== false
+      return { key, data, error }
     } catch {
       // A missing function or transient error keeps the route enabled.
+      return null
     }
+  }))
+  for (const result of results) {
+    if (result && !result.error) moduleState.flags[result.key] = result.data !== false
   }
   moduleState.flagsLoaded = true
   return moduleState.flags

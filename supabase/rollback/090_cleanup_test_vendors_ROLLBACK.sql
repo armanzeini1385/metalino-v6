@@ -1,0 +1,14 @@
+-- Rollback note for migration 090.
+--
+-- Migration 090 is a one-off, owner-approved data cleanup, not a schema
+-- change. It deleted, irreversibly:
+--   * vendors 5a47d8bb… «امیر» and 271ea0a3… «غرفه تست فروشنده»;
+--   * their memberships and quote records (2 quotes, 1 accepted offer);
+--   * product 5f0e140f… «میلگرد» with its single test price and inventory row;
+--   * auth logins test1@gmail.com and sellertest@gmail.com.
+--
+-- There is no SQL that can restore the deleted auth logins. If these test
+-- shops are ever needed again, recreate the users through the normal signup
+-- flow and create fresh test data; do not try to replay this cleanup.
+--
+-- Nothing to execute here on purpose.

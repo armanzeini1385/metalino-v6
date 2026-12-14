@@ -3,13 +3,13 @@
 // Missing facts (delivery time, payment terms, freight) are shown as "not registered", never as numbers.
 
 import { unitLabel } from './uiKit.js'
+import { sparkline, chartPalette, chartDigits } from './charts.js'
 
 let D = null
 const STORE_KEY = 'sazeyar.products.v1'
 const MAX_COMPARE = 3
-const CATS = ['همه', 'میلگرد', 'تیرآهن', 'ورق', 'پروفیل', 'نبشی و ناودانی', 'لوله', 'استیل', 'سیم و کابل']
 const SORTS = [['default', 'پیش‌فرض'], ['name', 'نام کالا'], ['price', 'قیمت (داخل هر واحد فروش)']]
-const FILTER_LABELS = { query: 'جست‌وجو', category: 'دسته', fBrand: 'برند', fCity: 'شهر انبار', fMin: 'حداقل سایز', fMax: 'حداکثر سایز' }
+const FILTER_LABELS = { query: 'جست‌وجو', category: 'نوع', root: 'دسته', size: 'سایز', fBrand: 'برند', fCity: 'شهر انبار', fMin: 'حداقل سایز', fMax: 'حداکثر سایز' }
 let compareOpener = null
 
 export function initUx(deps) {
@@ -20,7 +20,7 @@ export function initUx(deps) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null')
     if (saved) {
-      for (const k of ['query', 'category', 'fBrand', 'fCity', 'fMin', 'fMax', 'sort']) if (typeof saved[k] === 'string') s[k] = saved[k]
+      for (const k of ['query', 'category', 'root', 'size', 'fBrand', 'fCity', 'fMin', 'fMax', 'sort']) if (typeof saved[k] === 'string') s[k] = saved[k]
       if (Array.isArray(saved.compare)) s.compare = saved.compare.slice(0, MAX_COMPARE)
     }
   } catch { /* storage unavailable: filters simply start empty */ }
@@ -29,7 +29,7 @@ export function initUx(deps) {
 function persist() {
   try {
     const s = D.state
-    sessionStorage.setItem(STORE_KEY, JSON.stringify({ query: s.query, category: s.category, fBrand: s.fBrand, fCity: s.fCity, fMin: s.fMin, fMax: s.fMax, sort: s.sort, compare: s.compare }))
+    sessionStorage.setItem(STORE_KEY, JSON.stringify({ query: s.query, category: s.category, root: s.root, size: s.size, fBrand: s.fBrand, fCity: s.fCity, fMin: s.fMin, fMax: s.fMax, sort: s.sort, compare: s.compare }))
   } catch { /* ignore */ }
 }
 
@@ -70,7 +70,9 @@ function cities() {
 }
 export function activeFilters() {
   const s = D.state, out = []
-  if (s.category && s.category !== 'همه') out.push({ key: 'category', label: `دسته: ${s.category}` })
+  if (s.root && s.root !== 'همه') out.push({ key: 'root', label: `دسته: ${s.root}` })
+  if (s.category && s.category !== 'همه') out.push({ key: 'category', label: `نوع: ${s.category}` })
+  if (s.size) out.push({ key: 'size', label: `سایز: ${s.size}` })
   if (s.query) out.push({ key: 'query', label: `جست‌وجو: «${s.query}»` })
   if (s.fBrand) out.push({ key: 'fBrand', label: `برند: ${s.fBrand}` })
   if (s.fCity) out.push({ key: 'fCity', label: `شهر انبار: ${s.fCity}` })
@@ -99,17 +101,32 @@ export function productCardUx(p, opts = {}) {
   const brand = p.brand ? `<span>${D.esc(p.brand)}</span>` : ''
   const demo = D.demoProduct?.(p)
   const demoBadge = demo ? '<span class="demo-tag">نمایشی</span>' : ''
+  const spec = s.specMap.get(p.id) || {}
+  const sizeValue = Number(spec.size_value)
+  const size = spec.size_label || (Number.isFinite(sizeValue) && sizeValue > 0 ? `${sizeValue}${spec.size_unit ? ` ${spec.size_unit}` : ''}` : '')
+  const tech = spec.technical_number || ''
+  const place = warehouse(p)
+  const series = (p.priceRows || []).map(r => Number(r.price)).filter(v => Number.isFinite(v) && v > 0).reverse()
+  const trend = series.length > 1 && series[0] > 0 ? Math.round(((series[series.length - 1] - series[0]) / series[0]) * 1000) / 10 : null
+  const trendHtml = trend === null ? '' : `<div class="ux-trend"><span>روند قیمت ثبت‌شده <b class="${trend < 0 ? 'is-down' : trend > 0 ? 'is-up' : ''}">${trend === 0 ? 'بدون تغییر' : `${trend > 0 ? '↑' : '↓'} ${chartDigits(String(Math.abs(trend)).replace('.', '٫'))}٪`}</b></span>${sparkline({ values: series, width: 104, height: 26, color: trend < 0 ? chartPalette.coral : chartPalette.primary })}</div>`
+  const statCell = (label, value) => `<div><dt>${label}</dt><dd>${value ? D.esc(value) : '<span class="ux-missing">ثبت نشده</span>'}</dd></div>`
   const cmp = opts.compare === false ? '' : `<label class="ux-compare${inCmp ? ' is-on' : ''}${full ? ' is-disabled' : ''}"><input type="checkbox" ${inCmp ? 'checked' : ''} ${full ? 'disabled' : ''} onchange="app.uxToggleCompare('${J(p.id)}')" aria-label="مقایسه ${D.esc(p.name)}"><span>${inCmp ? 'در مقایسه' : full ? 'ظرفیت پر' : 'مقایسه'}</span></label>`
-  return `<article class="product-card ux-card" style="--ab-i:${Math.min(opts.index || 0, 8)}" data-pid="${D.esc(p.id)}">
+  return `<article class="product-card ux-card ux-card--combo" style="--ab-i:${Math.min(opts.index || 0, 8)}" data-pid="${D.esc(p.id)}">
     ${D.heart(p.id, D.fav.ids.has(p.id))}
-    <button class="product-image" data-product-id="${J(p.id)}" aria-label="جزئیات ${D.esc(p.name)}" onclick="app.openProduct('${J(p.id)}')">${D.img(p.image, p.kind, p.name)}</button>
+    <div class="ux-card-media">
+      <button class="product-image" data-product-id="${J(p.id)}" aria-label="جزئیات ${D.esc(p.name)}" onclick="app.openProduct('${J(p.id)}')">${D.img(p.image, p.kind, p.name)}</button>
+      <span class="ux-media-stock ux-stock--${st.kind}">${D.icon(st.icon)}${D.esc(st.text)}</span>
+    </div>
     <div class="product-body ux-card-body">
-      <span class="product-cat">${D.esc(p.cat)}</span>${demoBadge}
+      <div class="ux-card-head"><span class="product-cat">${D.esc(p.cat)}</span>${demoBadge}${brand}</div>
       <h3><button class="ux-name" onclick="app.openProduct('${J(p.id)}')">${D.esc(p.name)}</button></h3>
       <p class="ux-spec">${D.esc(p.spec)}</p>
-      <div class="ux-meta"><span>${D.icon('factory')}${D.esc(p.seller)}</span><span>${D.icon('pin')}${D.esc(warehouse(p))}</span>${brand}</div>
-      <div class="ux-price ux-price--${pr.kind}"><b>${pr.value}</b>${pr.unit ? `<small>${D.esc(pr.unit)}</small>` : ''}</div>
-      <div class="ux-stock ux-stock--${st.kind}">${D.icon(st.icon)}<span>${D.esc(st.text)}</span></div>
+      <div class="ux-meta"><span>${D.icon('factory')}${D.esc(p.seller)}</span><span>${D.icon('pin')}${D.esc(place)}</span></div>
+      <dl class="ux-stats">${statCell('سایز', size)}${statCell('شماره فنی', tech)}${statCell('انبار', place === '—' ? '' : place)}</dl>
+      ${trendHtml}
+      <div class="ux-price-row">
+        <div class="ux-price ux-price--${pr.kind}"><b>${pr.value}</b>${pr.unit ? `<small>${D.esc(pr.unit)}</small>` : ''}</div>
+      </div>
       <div class="ux-card-actions">
         <button class="add-button ux-inquire" onclick="app.addToCart('${J(p.id)}')">${D.icon('cart')}${pr.kind === 'priced' ? 'افزودن به استعلام' : 'درخواست قیمت'}</button>
         ${cmp}
@@ -130,12 +147,17 @@ function emptyHtml(list) {
 }
 function resultsHtml() {
   const list = visibleProducts(), act = activeFilters(), total = D.getProducts().length
+  const limit = Math.max(60, Number(D.state.visibleCount) || 60)
+  const shown = list.slice(0, limit)
   const chips = act.length
     ? `<ul class="ux-active" aria-label="فیلترهای فعال">${act.map(f => `<li><span>${D.esc(f.label)}</span><button onclick="app.uxClear('${f.key}')" aria-label="حذف ${D.esc(f.label)}">${D.icon('close')}</button></li>`).join('')}<li class="ux-clear-all"><button type="button" class="ux-clear-btn" onclick="app.uxClearAll()">${D.icon('close')}<span>پاک‌کردن همه</span></button></li></ul>`
     : ''
   const note = D.state.sort === 'price' ? '<p class="ux-note">مرتب‌سازی قیمت فقط داخل هر واحد فروش انجام می‌شود؛ قیمت‌های با واحد متفاوت قابل مقایسهٔ مستقیم نیستند.</p>' : ''
   const demoNote = list.some(p => D.demoProduct?.(p)) ? '<p class="demo-note" role="note">محصولات با برچسب «نمایشی» دادهٔ آزمایشی دارند؛ قیمت و موجودی آن‌ها واقعی نیست.</p>' : ''
-  return `<div class="ux-resultbar"><p id="uxCount" role="status" aria-live="polite">${total ? `${D.money(list.length)} محصول از ${D.money(total)}` : 'محصولی منتشر نشده است'}</p></div>${demoNote}${chips}${note}${list.length ? `<div class="product-grid ux-grid">${list.map((p, index) => productCardUx(p, { index })).join('')}</div>` : emptyHtml(list)}`
+  const more = list.length > shown.length
+    ? `<div class="ux-more"><button class="secondary-button" onclick="app.uxMore()">نمایش ${D.money(Math.min(60, list.length - shown.length))} محصول بیشتر</button></div>`
+    : ''
+  return `<div class="ux-resultbar"><p id="uxCount" role="status" aria-live="polite">${total ? `${D.money(list.length)} محصول از ${D.money(total)}` : 'محصولی منتشر نشده است'}</p></div>${demoNote}${chips}${note}${list.length ? `<div class="product-grid ux-grid">${shown.map((p, index) => productCardUx(p, { index })).join('')}</div>${more}` : emptyHtml(list)}`
 }
 
 /* ───────── compare tray ───────── */
@@ -148,8 +170,45 @@ function trayHtml() {
 }
 
 /* ───────── page ───────── */
+function rootList() {
+  const counts = new Map()
+  for (const p of D.getProducts()) counts.set(p.root, (counts.get(p.root) || 0) + 1)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)
+}
+function typeList(root) {
+  const set = new Set()
+  for (const p of D.getProducts()) if (p.root === root && p.cat) set.add(p.cat)
+  return [...set].sort((a, b) => a.localeCompare(b, 'fa'))
+}
+function sizeList(root, type) {
+  const counts = new Map()
+  for (const p of D.getProducts()) {
+    if (p.root !== root || p.cat !== type || !p.sizeText) continue
+    counts.set(p.sizeText, (counts.get(p.sizeText) || 0) + 1)
+  }
+  return [...counts.entries()]
+    .sort((a, b) => {
+      const na = parseFloat(String(a[0]).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      const nb = parseFloat(String(b[0]).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb
+      return String(a[0]).localeCompare(String(b[0]), 'fa')
+    })
+    .map(([name]) => name)
+}
+function chipRow(key, values, current) {
+  return values.map(v => `<button class="chip ${current === v ? 'active' : ''}" aria-pressed="${current === v}" onclick="app.uxSet('${key}','${D.esc(v)}')">${D.esc(v)}</button>`).join('')
+}
 function catChips() {
-  return CATS.map(c => `<button class="chip ${D.state.category === c ? 'active' : ''}" aria-pressed="${D.state.category === c}" onclick="app.uxSet('category','${c}')">${c}</button>`).join('')
+  const s = D.state
+  const rows = [`${chipRow('root', ['همه', ...rootList()], s.root || 'همه')}`]
+  if (s.root && s.root !== 'همه') {
+    rows.push(`<div class="chips ux-chips-row"><span class="ux-chips-label">نوع</span>${chipRow('category', ['همه', ...typeList(s.root)], s.category || 'همه')}</div>`)
+  }
+  if (s.category && s.category !== 'همه') {
+    const sizes = sizeList(s.root, s.category).slice(0, 36)
+    if (sizes.length) rows.push(`<div class="chips ux-chips-row"><span class="ux-chips-label">سایز</span>${chipRow('size', ['همه', ...sizes], s.size || 'همه')}</div>`)
+  }
+  return rows.join('')
 }
 function filterFields() {
   const s = D.state, cs = cities()
@@ -164,8 +223,8 @@ function filterFields() {
 }
 export function productsPageUx(pageHead) {
   const s = D.state
-  const extra = activeFilters().filter(f => f.key !== 'query' && f.key !== 'category').length
-  return `${pageHead}${D.catalogNotice()}<section class="content-section ux-products${s.compare.length ? ' has-tray' : ''}" id="uxProducts">
+  const extra = activeFilters().filter(f => !['query', 'category', 'root', 'size'].includes(f.key)).length
+  return `${pageHead}<div class="ml-page ml-page-in ux-catalog">${D.catalogNotice()}<section class="content-section ux-products${s.compare.length ? ' has-tray' : ''}" id="uxProducts">
     <div class="ux-toolbar">
       <div class="search-field ux-search">${D.icon('search')}<input id="productSearch" type="search" value="${D.esc(s.query)}" placeholder="نام کالا، مشخصات، برند یا فروشنده" aria-label="جست‌وجوی محصول" oninput="app.uxSet('query',this.value)"></div>
       <div class="chips ux-cats" id="uxCats" role="group" aria-label="دسته‌بندی">${catChips()}</div>
@@ -174,7 +233,7 @@ export function productsPageUx(pageHead) {
     </div>
     <div id="uxResults">${resultsHtml()}</div>
     <div id="uxTray">${trayHtml()}</div>
-  </section>`
+  </section></div>`
 }
 
 /* ───────── in-place updates (no full render: keeps focus, scroll and typed text) ───────── */
@@ -184,23 +243,40 @@ export function uxRefresh() {
   const tray = q('uxTray'); if (tray) tray.innerHTML = trayHtml()
   const cats = q('uxCats'); if (cats) cats.innerHTML = catChips()
   const root = q('uxProducts'); if (root) root.classList.toggle('has-tray', D.state.compare.length > 0)
-  const extra = activeFilters().filter(f => f.key !== 'query' && f.key !== 'category').length
+  const extra = activeFilters().filter(f => !['query', 'category', 'root', 'size'].includes(f.key)).length
   const b = q('uxBadge'); if (b) { b.hidden = !extra; b.textContent = extra ? D.money(extra) : '' }
   persist()
   return true
 }
 export function uxSet(k, v) {
-  D.state[k] = v
+  const s = D.state
+  s[k] = v
+  if (k === 'root') { s.category = 'همه'; s.size = '' }
+  if (k === 'category') {
+    s.size = ''
+    if (v !== 'همه' && !typeList(s.root).includes(v)) s.category = 'همه'
+  }
+  s.visibleCount = 60
   if (!uxRefresh()) D.render()
   else if (k === 'sort') { /* select keeps its own value */ }
 }
+export function uxMore() {
+  const s = D.state
+  s.visibleCount = (Number(s.visibleCount) || 60) + 60
+  if (!uxRefresh()) D.render()
+}
 export function uxClear(key) {
-  D.state[key] = key === 'category' ? 'همه' : ''
+  const s = D.state
+  if (key === 'root') { s.root = 'همه'; s.category = 'همه'; s.size = '' }
+  else if (key === 'category') { s.category = 'همه'; s.size = '' }
+  else s[key] = ''
+  s.visibleCount = 60
   persist(); D.render()
   requestAnimationFrame(() => { const c = q('uxCount'); if (c) { c.tabIndex = -1; c.focus({ preventScroll: true }) } })
 }
 export function uxClearAll() {
-  const s = D.state; s.query = ''; s.category = 'همه'; s.fBrand = ''; s.fCity = ''; s.fMin = ''; s.fMax = ''
+  const s = D.state; s.query = ''; s.category = 'همه'; s.root = 'همه'; s.size = ''; s.fBrand = ''; s.fCity = ''; s.fMin = ''; s.fMax = ''
+  s.visibleCount = 60
   persist(); D.render()
 }
 export function uxToggleFilters(btn) {

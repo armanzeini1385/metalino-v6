@@ -2,11 +2,28 @@
 import { TOURS, genericTour } from './tours.js'
 
 const AUTO_KEY = 'metalino.tour.auto'
+const LOGIN_KEY = id => `metalino.tour.logins.${id}`
+const COUNTED_KEY = id => `metalino.tour.counted.${id}`
 const STYLE_ID = 'sy-tour-styles'
 const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const autoEnabled = () => { try { return localStorage.getItem(AUTO_KEY) !== '0' } catch { return true } }
 const setAuto = on => { try { localStorage.setItem(AUTO_KEY, on ? '1' : '0') } catch { /* ignore */ } }
+const loginCount = id => {
+  if (!id) return 0
+  try { return Number(localStorage.getItem(LOGIN_KEY(id))) || 0 } catch { return 0 }
+}
+// One count per tab session (survives reloads), so the auto tutorial stops
+// after the first three logged-in visits instead of every refresh.
+const markVisit = id => {
+  if (!id) return
+  try {
+    if (sessionStorage.getItem(COUNTED_KEY(id)) === '1') return
+    sessionStorage.setItem(COUNTED_KEY(id), '1')
+    localStorage.setItem(LOGIN_KEY(id), String(loginCount(id) + 1))
+  } catch { /* ignore */ }
+}
+const AUTO_LOGIN_LIMIT = 3
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
 
 const CSS = `
@@ -110,7 +127,7 @@ export function initTour() {
   document.body.appendChild(launcher)
 
   const S = {
-    view: '', title: '', loggedIn: false,
+    view: '', title: '', loggedIn: false, userId: '',
     lastView: '', has: false,
     active: false, resolved: [], index: 0, target: null,
     root: null, ring: null, card: null, pending: false, reTries: 0,
@@ -379,14 +396,20 @@ export function initTour() {
     return true
   }
 
-  const afterRender = (view, { title = '', loggedIn = false } = {}) => {
+  const afterRender = (view, { title = '', loggedIn = false, userId = '' } = {}) => {
     const entry = view !== S.lastView
     S.view = view
     S.title = title
     S.loggedIn = Boolean(loggedIn)
+    S.userId = userId || ''
     S.lastView = view
+    let autoAllowed = true
+    if (S.loggedIn && S.userId) {
+      markVisit(S.userId)
+      autoAllowed = loginCount(S.userId) <= AUTO_LOGIN_LIMIT
+    }
     S.has = Boolean(TOURS[view]) || Boolean(genericTour(view, { loggedIn: S.loggedIn, title }))
-    if (entry) { S.tries = 0; S.reTries = 0; S.pending = S.has && autoEnabled() && innerWidth >= 1024 }
+    if (entry) { S.tries = 0; S.reTries = 0; S.pending = S.has && autoEnabled() && autoAllowed && innerWidth >= 1024 }
     refreshLauncher()
     if (S.active) { reattach(); return }
     if (!S.pending) return

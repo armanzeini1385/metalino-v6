@@ -324,7 +324,6 @@ function shellHtml(user, role) {
           </div>
           <div class="c3d-group">
             <button type="button" data-act="night" aria-pressed="false">شب</button>
-            <button type="button" data-act="rotate" aria-pressed="false">چرخش خودکار</button>
             <button type="button" data-act="sound" aria-pressed="false">صدا: خاموش</button>
           </div>
           <div class="c3d-group">
@@ -405,7 +404,7 @@ function shellHtml(user, role) {
         </div>
         <div data-panel="inspect" hidden>
           <p class="c3d-subhead">بررسی ساختمان</p>
-          <p class="c3d-hint">با کشیدن روی تصویر بچرخانید و با ابزارهای روی تصویر، زاویه، روز و شب یا چرخش خودکار را تغییر دهید. برای جابه‌جایی از دکمهٔ راست ماوس یا حرکت دو انگشت استفاده کنید.</p>
+          <p class="c3d-hint">نمای ثابت سه‌بعدی؛ با ابزارهای روی تصویر زاویهٔ دید، روز و شب را تغییر دهید. کشیدن محدود برای بررسی جزئیات و راست‌کلیک یا دوانگشتی برای جابه‌جایی است.</p>
         </div>
         <div data-panel="output" hidden>
           <p class="c3d-subhead">خروجی و استعلام</p>
@@ -991,10 +990,6 @@ export function mountCalc3d(db, user, profile, el, role, { toast } = {}) {
       viewer?.setNight(state.night)
       btn.setAttribute('aria-pressed', String(state.night))
       btn.textContent = state.night ? 'روز' : 'شب'
-    } else if (act === 'rotate') {
-      if (!viewer) return toast?.('نمایش سه‌بعدی در دسترس نیست.', 'warning')
-      const on = viewer.setAutoRotate(btn.getAttribute('aria-pressed') !== 'true')
-      btn.setAttribute('aria-pressed', String(on))
     } else if (act === 'shot') {
       const url = viewer?.capture()
       if (!url) return toast?.('گرفتن تصویر ممکن نشد؛ نمایش سه‌بعدی را دوباره امتحان کنید.', 'warning')

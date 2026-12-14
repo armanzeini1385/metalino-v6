@@ -9,39 +9,48 @@ const DOC_TYPES = { license: 'مجوز فعالیت', insurance: 'بیمه', veh
 const BUCKET = 'sazeyar-docs'
 
 const CSS = `
-.logi-page{direction:rtl;text-align:right}
-.logi-page .logi-intro{margin:0 0 1rem;color:var(--color-mute);font-size:.8rem;line-height:2}
-.logi-page .logi-form{display:grid;gap:.75rem;margin-bottom:1rem}
-.logi-page .logi-form label{margin:0;font-size:.75rem;font-weight:700;color:var(--color-ink-2)}
-.logi-page .logi-form input,.logi-page .logi-form select{width:100%;margin-top:.3rem}
-.logi-page .logi-note{margin:0;padding:.65rem .85rem;border-radius:.7rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.72rem;line-height:1.9}
-.logi-page .logi-quotes{display:grid;gap:.75rem;margin:1rem 0}
-.logi-page .logi-quote{display:grid;gap:.5rem;padding:.9rem;border:1px solid var(--color-line);border-radius:.9rem;background:var(--t-surface)}
+.logi-page{display:grid;gap:1.2rem;direction:rtl;text-align:right;color:rgb(var(--mt-fg))}
+.logi-page *{box-sizing:border-box}
+.logi-page .scene-band{width:100%;max-width:none;margin:0}
+.logi-page > .content-section{width:100%;max-width:none;margin:0}
+.logi-page .content-section{display:grid;gap:1rem}
+.logi-page h2{font-size:1.05rem;font-weight:800;color:rgb(var(--mt-fg))}
+.logi-page .logi-intro{margin:0;color:rgb(var(--mt-fg-2));font-size:.8rem;line-height:1.95}
+.logi-page .logi-form{display:grid;gap:.8rem;margin:0}
+.logi-page .logi-form label{margin:0;font-size:.72rem;font-weight:600;color:rgb(var(--mt-fg-2))}
+.logi-page .logi-form input,.logi-page .logi-form select{width:100%;min-height:2.6rem;margin-top:.3rem;padding:.5rem .9rem;border:1px solid rgb(var(--mt-line) / .9);border-radius:.9rem;background:rgb(var(--mt-surface) / .85);color:rgb(var(--mt-fg));font:inherit;font-size:.8rem;outline:none}
+.logi-page .logi-form input:focus,.logi-page .logi-form select:focus{border-color:rgb(var(--mt-primary) / .45);box-shadow:0 0 0 3px rgb(var(--mt-primary) / .12)}
+.logi-page .logi-note{margin:0;padding:.65rem .85rem;border:1px solid rgb(var(--mt-line) / .7);border-radius:.9rem;background:rgb(var(--mt-fg) / .03);color:rgb(var(--mt-fg-2));font-size:.72rem;line-height:1.9}
+.logi-page .logi-quotes{display:grid;gap:.75rem;margin:0}
+.logi-page .logi-quote{display:grid;gap:.5rem;padding:1rem;border:1px solid rgb(var(--mt-line) / .75);border-radius:1.1rem;background:rgb(var(--mt-fg) / .015)}
 .logi-page .logi-quote-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
-.logi-page .logi-quote-top b{font-size:.95rem;color:var(--color-forest-950)}
-.logi-page .logi-rank{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--color-forest-100);color:var(--color-forest-800);font-size:.75rem;font-weight:900}
-.logi-page .logi-price{font-size:1.05rem;font-weight:900;color:var(--color-forest-900)}
-.logi-page .logi-meta{display:flex;flex-wrap:wrap;gap:.45rem .9rem;color:var(--color-mute);font-size:.72rem}
-.logi-page .logi-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:999px;background:var(--color-forest-100);color:var(--color-forest-800);font-size:.66rem;font-weight:900;white-space:nowrap}
-.logi-page .logi-badge--warn{background:#fdf1d8;color:#8a5a12}
-.logi-page .logi-badge--mute{background:var(--color-paper-2);color:var(--color-mute)}
-.logi-page .logi-card{display:grid;gap:.6rem;padding:1rem;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface);margin-bottom:.85rem}
+.logi-page .logi-quote-top b{font-size:.95rem;font-weight:800;color:rgb(var(--mt-fg))}
+.logi-page .logi-rank{display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;background:rgb(var(--mt-primary) / .1);color:rgb(var(--mt-primary));font-size:.74rem;font-weight:800}
+.logi-page .logi-price{font-size:1.05rem;font-weight:800;color:rgb(var(--mt-primary));letter-spacing:-.01em}
+.logi-page .logi-meta{display:flex;flex-wrap:wrap;gap:.45rem .9rem;color:rgb(var(--mt-fg-2));font-size:.72rem}
+.logi-page .logi-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.3rem .7rem;border:1px solid rgb(var(--mt-primary) / .28);border-radius:999px;background:rgb(var(--mt-primary) / .1);color:rgb(var(--mt-primary));font-size:.66rem;font-weight:800;white-space:nowrap}
+.logi-page .logi-badge--warn{border-color:rgb(var(--mt-warn) / .3);background:rgb(var(--mt-warn-bg));color:rgb(var(--mt-warn))}
+.logi-page .logi-badge--mute{border-color:rgb(var(--mt-line) / .9);background:rgb(var(--mt-fg) / .03);color:rgb(var(--mt-fg-2))}
+.logi-page .logi-card{display:grid;gap:.6rem;min-width:0;padding:1.1rem 1.15rem;border:1px solid rgb(var(--mt-line) / .75);border-radius:1.25rem;background:rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset);overflow-x:auto}
 .logi-page .logi-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
-.logi-page .logi-card-head h3{margin:0;font-size:.95rem;font-weight:900;color:var(--color-forest-950)}
+.logi-page .logi-card-head h3{margin:0;font-size:.95rem;font-weight:800;color:rgb(var(--mt-fg))}
+.logi-page .logi-card-head select{min-height:2.6rem;padding:.45rem 2.1rem .45rem .9rem;border:1px solid rgb(var(--mt-line) / .9);border-radius:999px;background:rgb(var(--mt-surface));color:rgb(var(--mt-fg));font:inherit;font-size:.76rem;font-weight:600;outline:none}
+.logi-page .logi-card-head select:focus{border-color:rgb(var(--mt-primary) / .45);box-shadow:0 0 0 3px rgb(var(--mt-primary) / .12)}
 .logi-page .logi-actions{display:flex;flex-wrap:wrap;gap:.4rem}
-.logi-page .logi-actions button{min-height:2.2rem;padding:.35rem .7rem;font-size:.7rem}
+.logi-page .logi-actions button{min-height:2.2rem;padding:.35rem .8rem;font-size:.7rem;border-radius:999px}
 .logi-page .logi-table{width:100%;border-collapse:collapse;font-size:.72rem}
-.logi-page .logi-table th,.logi-page .logi-table td{padding:.45rem;border-bottom:1px solid var(--color-line);text-align:right;white-space:nowrap}
-.logi-page .logi-table th{color:var(--color-mute);font-weight:800}
-.logi-page .logi-sub{padding:.7rem;border:1px dashed var(--color-line);border-radius:.8rem;margin-top:.5rem}
-.logi-page .logi-sub h4{margin:0 0 .5rem;font-size:.78rem;font-weight:900}
-.logi-page .logi-doc-upload{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
+.logi-page .logi-table th,.logi-page .logi-table td{padding:.55rem .45rem;border-bottom:1px solid rgb(var(--mt-line) / .7);text-align:right;white-space:nowrap}
+.logi-page .logi-table tbody tr:last-child td{border-bottom:0}
+.logi-page .logi-table th{background:rgb(var(--mt-fg) / .03);color:rgb(var(--mt-fg-2));font-weight:700;font-size:.68rem}
+.logi-page .logi-sub{padding:.85rem;border:1px dashed rgb(var(--mt-line) / .9);border-radius:1rem;margin-top:.35rem;background:rgb(var(--mt-fg) / .015)}
+.logi-page .logi-sub h4{margin:0 0 .6rem;font-size:.8rem;font-weight:800;color:rgb(var(--mt-fg))}
+.logi-page .logi-doc-upload{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.6rem}
 .logi-page .logi-doc-upload input[type=file]{max-width:14rem;font-size:.7rem}
-.logi-page .logi-error{margin:0;color:#a43d35;font-size:.74rem;font-weight:700}
-.logi-page .logi-empty{padding:1.6rem .8rem;text-align:center;color:var(--color-mute);font-size:.78rem;line-height:2}
+.logi-page .logi-error{margin:0;color:rgb(var(--mt-bad));font-size:.74rem;font-weight:700}
+.logi-page .logi-empty{padding:1.8rem .8rem;text-align:center;color:rgb(var(--mt-fg-2));font-size:.78rem;line-height:2;border:1px dashed rgb(var(--mt-line) / .9);border-radius:1rem;background:rgb(var(--mt-fg) / .015)}
 .logi-page .logi-form .logi-wide{margin:0}
-.logi-page .logi-form .logi-wide .primary-button{width:100%;min-height:2.9rem}
-.logi-page .logi-card{min-width:0;overflow-x:auto}
+.logi-page .logi-form .logi-wide .primary-button{width:100%;min-height:2.7rem;border-radius:999px}
+.logi-page .primary-button,.logi-page .secondary-button{border-radius:999px}
 @media(min-width:640px){.logi-page .logi-form{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}.logi-page .logi-form .logi-wide{grid-column:span 4}.logi-page .logi-form .logi-span2{grid-column:span 2}.logi-page .logi-form .logi-wide .primary-button{width:auto;min-width:12rem}}
 `
 

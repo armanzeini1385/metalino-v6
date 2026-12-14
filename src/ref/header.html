@@ -1,25 +1,26 @@
 <a class="site-skip" href="#mainContent" data-act="skip-content">رفتن به محتوای اصلی</a>
-<header id="siteHeader" class="site-header">
+<header id="siteHeader" class="site-header ml-header">
   <div class="site-header-main">
     <button type="button" data-act="menu-open" class="header-menu-button header-icon" aria-label="باز کردن منو" aria-controls="drawerPanel" aria-expanded="false" aria-haspopup="dialog">{{ICON_MENU}}</button>
     <a class="site-brand" aria-label="متالینو — صفحهٔ اصلی" href="#/home" data-go="home">{{BRAND}}</a>
     <div class="header-search-slot">{{SEARCH}}</div>
     <div class="header-account">{{ACCOUNT}}</div>
+    {{COMMS}}
     <button type="button" class="header-icon header-theme" onclick="app.toggleTheme()" aria-label="{{THEME_LABEL}}" title="{{THEME_LABEL}}" aria-pressed="{{DARK}}">{{ICON_THEME}}</button>
   </div>
   <div class="site-header-nav">
     <nav class="site-links" aria-label="ناوبری اصلی">
       {{MARKET_MENU}}
-      {{NAV}}
+      {{TOP_NAV}}
     </nav>
-    <span class="header-caption">قیمت و موجودی ثبت‌شدهٔ فروشندگان</span>
+    <div class="header-nav-tools"><span class="header-caption">قیمت و موجودی ثبت‌شدهٔ فروشندگان</span>{{LANG}}</div>
   </div>
   <div id="mega" class="site-mega invisible opacity-0" inert>
     <nav class="header-categories" aria-label="دسته‌بندی کالاها">{{CATEGORIES}}</nav>
     <div class="header-mega-note"><strong>نیاز پروژه را یکجا ثبت کنید.</strong><p>پیشنهادهای مستقل فروشندگان را با مشخصات و شرایط ثبت‌شده مقایسه کنید.</p>{{MEGA_RFQ}}</div>
   </div>
 </header>
-<div id="drawer" class="site-drawer pointer-events-none">
+<div id="drawer" class="site-drawer ml-drawer pointer-events-none">
   <button type="button" data-act="menu-close" tabindex="-1" aria-hidden="true" class="mobile-drawer-backdrop opacity-0" aria-label="بستن منو"></button>
   <aside id="drawerPanel" class="site-drawer-panel translate-x-full" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true" inert tabindex="-1">
     <div class="drawer-heading"><strong id="drawerTitle">منوی متالینو</strong><button type="button" data-act="menu-close" class="header-icon" aria-label="بستن منو">{{ICON_CLOSE}}</button></div>
@@ -29,6 +30,6 @@
       <h2 class="drawer-section-title">دسته‌بندی کالاها</h2>
       <nav class="header-categories" aria-label="دسته‌بندی کالاها">{{CATEGORIES}}</nav>
     </div>
-    <div class="drawer-footer">{{DRAWER_RFQ}}</div>
+    <div class="drawer-footer">{{DRAWER_RFQ}}{{DRAWER_LANG}}</div>
   </aside>
 </div>

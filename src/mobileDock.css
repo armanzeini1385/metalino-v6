@@ -6,6 +6,7 @@
     position: fixed;
     z-index: 118;
     left: 50%;
+    right: auto;
     bottom: calc(.55rem + env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%);
     width: min(calc(100vw - 1.2rem), 27.5rem);

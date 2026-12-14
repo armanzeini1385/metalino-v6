@@ -13,11 +13,21 @@ const ROUTE_ICONS = {
 }
 
 function brandHtml() {
-  const full = brandInverseFull || brandFull
-  if (full) return `<img src="${full}" alt="متالینو" class="dsk-brand-img">`
-  const mark = brandInverseMark || brandMark
+  const full = brandFull || brandInverseFull
+  const inverse = brandInverseFull || brandFull
+  if (full) {
+    return `<img src="${full}" alt="متالینو" class="dsk-brand-img mt-logo-light"><img src="${inverse}" alt="متالینو" class="dsk-brand-img mt-logo-dark">`
+  }
+  const mark = brandMark || brandInverseMark
   const markHtml = mark ? `<img src="${mark}" alt="" class="dsk-brand-mark">` : '<span class="dsk-brand-fallback">م</span>'
-  return `${markHtml}<span class="dsk-brand-text"><strong>متالینو</strong><small>بازار آهن</small></span>`
+  return `<span class="dsk-brand">${markHtml}<span class="dsk-brand-text"><strong>متالینو</strong><small>بازار آهن</small></span></span>`
+}
+
+function sectionLabel(context) {
+  const role = String(context.role || '')
+  if (role === 'customer') return 'فضای خریدار'
+  if (role.startsWith('vendor')) return 'فضای تأمین‌کننده'
+  return 'کنسول عملیات'
 }
 
 function navLinksHtml(routes, view, counts, icon) {
@@ -47,13 +57,14 @@ function userInitial(name) {
 export function deskSidebarHtml({ view, counts = {}, icon, name, roleText, ...context }) {
   const groups = navigationGroups(context)
   const back = routeAvailable('products', context)
-    ? '<a class="dsk-back" href="#/products" data-go="products">' + icon('box') + '<span>بازار محصولات</span></a>'
-    : '<a class="dsk-back" href="#/home" data-go="home">' + icon('home') + '<span>صفحهٔ اصلی</span></a>'
+    ? `<a class="dsk-back" href="#/products" data-go="products" aria-label="بازار محصولات">${icon('box')}<span>بازار</span></a>`
+    : `<a class="dsk-back" href="#/home" data-go="home" aria-label="صفحهٔ اصلی">${icon('home')}<span>خانه</span></a>`
   return `<aside class="dsk-side" aria-label="ناوبری پنل">
     <div class="dsk-side-head">
       <a class="dsk-brand" href="#/home" data-go="home" aria-label="متالینو — صفحهٔ اصلی">${brandHtml()}</a>
       ${back}
     </div>
+    <div class="dsk-side-section"><span class="mt-eyebrow">${esc(sectionLabel(context))}</span></div>
     <div class="dsk-side-scroll">
       ${navGroupsHtml(groups, view, counts, icon)}
       <p class="dsk-noresult" data-dsk-noresult hidden>امکانی با این عبارت پیدا نشد.</p>
@@ -64,23 +75,27 @@ export function deskSidebarHtml({ view, counts = {}, icon, name, roleText, ...co
         <span class="dsk-me-text"><b>${esc(name || 'حساب من')}</b><small>${esc(roleText || '')}</small></span>
       </div>
       <div class="dsk-foot-actions">
-        <a class="dsk-foot-btn" href="#/settings" data-go="settings" aria-label="تنظیمات حساب">${icon('gear')}</a>
-        <button class="dsk-foot-btn" type="button" onclick="app.toggleTheme()" aria-label="تغییر پوسته">${icon('moon')}</button>
-        <button class="dsk-foot-btn dsk-logout" type="button" onclick="app.signOut()" aria-label="خروج از حساب">${icon('close')}</button>
+        <span class="dsk-foot-state"><i aria-hidden="true"></i>وضعیت زنده</span>
+        <span class="dsk-foot-btns">
+          <a class="dsk-foot-btn" href="#/settings" data-go="settings" aria-label="تنظیمات حساب">${icon('gear')}</a>
+          <button class="dsk-foot-btn" type="button" onclick="app.toggleTheme()" aria-label="تغییر پوسته">${icon('moon')}</button>
+          <button class="dsk-foot-btn dsk-logout" type="button" onclick="app.signOut()" aria-label="خروج از حساب">${icon('logout')}</button>
+        </span>
       </div>
     </div>
   </aside>`
 }
 
-export function deskTopbarHtml({ view, groupLabel, inbox, icon, dark, panelDest = 'settings', panelLabel = 'حساب من', name = '' }) {
+export function deskTopbarHtml({ view, groupLabel, inbox, icon, dark, panelDest = 'settings', panelLabel = 'حساب من', name = '', roleText = '', support = false }) {
   return `<header class="dsk-top">
     <button class="dsk-menu-btn" type="button" data-dsk-menu-open onclick="app.deskMenu(true)" aria-label="باز کردن منوی پنل" aria-controls="deskDrawer">${icon('menu')}</button>
-    <div class="dsk-crumb"><span>${esc(groupLabel)}</span><i aria-hidden="true">/</i><strong>${esc(ROUTES[view]?.label || '')}</strong></div>
+    <div class="dsk-crumb"><span>${esc(groupLabel)}</span><strong>${esc(ROUTES[view]?.label || '')}</strong></div>
     <form class="dsk-search" role="search" onsubmit="return false"><span class="dsk-search-icon">${icon('search')}</span><input type="search" data-dsk-search placeholder="جست‌وجوی امکانات پنل…" aria-label="جست‌وجوی امکانات پنل" maxlength="100"></form>
     <div class="dsk-top-actions">
       <button class="dsk-icon-btn header-theme" type="button" onclick="app.toggleTheme()" aria-label="تغییر پوسته" title="${dark ? 'فعال‌کردن پوستهٔ روشن' : 'فعال‌کردن پوستهٔ تیره'}">${icon(dark ? 'sun' : 'moon')}</button>
+      ${support ? `<a class="dsk-icon-btn" href="#/tickets" data-go="tickets" aria-label="پیام‌ها و پشتیبانی" title="پیام‌ها و پشتیبانی">${icon('chat')}</a>` : ''}
       ${inbox}
-      <a class="dsk-user-chip header-panel-link" href="#/${panelDest}" data-go="${panelDest}" aria-label="${esc(panelLabel)} · ${esc(name)}" title="${esc(panelLabel)}">${icon('user')}<span>${esc(panelLabel)}</span></a>
+      <a class="dsk-user-chip header-panel-link" href="#/${panelDest}" data-go="${panelDest}" aria-label="${esc(panelLabel)} · ${esc(name)}" title="${esc(panelLabel)}"><span class="dsk-avatar" aria-hidden="true">${esc(userInitial(name))}</span><span class="dsk-user-meta"><b>${esc(name || panelLabel)}</b><small>${esc(roleText || panelLabel)}</small></span></a>
     </div>
   </header>`
 }
@@ -94,11 +109,12 @@ export function deskDrawerHtml({ view, counts = {}, icon, name, roleText, ...con
         <a class="dsk-brand" href="#/home" data-go="home" aria-label="متالینو">${brandHtml()}</a>
         <button class="dsk-icon-btn" type="button" onclick="app.deskMenu(false)" aria-label="بستن منو">${icon('close')}</button>
       </div>
+      <div class="dsk-side-section"><span class="mt-eyebrow">${esc(sectionLabel(context))}</span></div>
       <div class="dsk-drawer-scroll" data-dsk-drawer-scroll>${navGroupsHtml(groups, view, counts, icon)}</div>
       <div class="dsk-drawer-foot">
         <span class="dsk-avatar" aria-hidden="true">${esc(userInitial(name))}</span>
         <span class="dsk-me-text"><b>${esc(name || 'حساب من')}</b><small>${esc(roleText || '')}</small></span>
-        <button class="dsk-foot-btn" type="button" onclick="app.signOut()" aria-label="خروج">${icon('close')}</button>
+        <button class="dsk-foot-btn" type="button" onclick="app.signOut()" aria-label="خروج">${icon('logout')}</button>
       </div>
     </div>
   </div>`

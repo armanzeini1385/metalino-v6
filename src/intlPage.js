@@ -8,41 +8,43 @@ const STAGES = {
 const CURRENCIES = { USD: 'دلار آمریکا', EUR: 'یورو', AED: 'درهم امارات', GBP: 'پوند', CNY: 'یوان', TRY: 'لیر', IRR: 'ریال ایران', 'نامشخص': 'نامشخص' }
 
 const CSS = `
-.intl-page{direction:rtl;text-align:right}
-.intl-page .ip-intro{margin:0 0 1rem;color:var(--color-mute);font-size:.8rem;line-height:2}
-.intl-page .ip-hero{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;margin-bottom:.9rem}
-.intl-page .ip-hero h2{margin:0;font-size:1.05rem;color:var(--color-forest-950)}
+.intl-page{direction:rtl;text-align:right;color:rgb(var(--mt-fg))}
+.intl-page .ip-kicker{margin:0 0 .3rem;color:rgb(var(--mt-primary));font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.intl-page .ip-intro{margin:.55rem 0 1rem;color:rgb(var(--mt-fg-2));font-size:.82rem;line-height:2;max-width:50rem}
+.intl-page .ip-hero{display:flex;flex-wrap:wrap;gap:.7rem;align-items:flex-end;justify-content:space-between;margin-bottom:.2rem}
+.intl-page .ip-hero h1{margin:0;font-size:clamp(1.45rem,2.6vw,2rem);font-weight:800;line-height:1.4;letter-spacing:-.01em}
 .intl-page .ip-badges{display:flex;flex-wrap:wrap;gap:.4rem}
-.intl-page .ip-badge{display:inline-flex;align-items:center;padding:.2rem .6rem;border-radius:999px;background:var(--color-forest-100);color:var(--color-forest-800);font-size:.66rem;font-weight:900}
-.intl-page .ip-badge--mute{background:var(--color-paper-2);color:var(--color-mute)}
-.intl-page .ip-card{padding:1rem;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface);margin-bottom:.9rem}
-.intl-page .ip-card h3{margin:0 0 .7rem;font-size:.86rem;font-weight:900;color:var(--color-forest-950)}
+.intl-page .ip-badge{display:inline-flex;align-items:center;padding:.25rem .65rem;border:1px solid rgb(var(--mt-primary)/.25);border-radius:999px;background:rgb(var(--mt-primary)/.09);color:rgb(var(--mt-primary));font-size:.66rem;font-weight:800}
+.intl-page .ip-badge--mute{background:rgb(var(--mt-fg)/.04);border-color:rgb(var(--mt-line)/.8);color:rgb(var(--mt-fg-2))}
+.intl-page .ip-card{padding:1.1rem;border:1px solid rgb(var(--mt-line)/.75);border-radius:1.25rem;background:rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset);margin-bottom:.9rem}
+.intl-page .ip-card h3{margin:0 0 .7rem;font-size:.88rem;font-weight:800;color:rgb(var(--mt-fg))}
 .intl-page .ip-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin-bottom:.9rem}
-.intl-page .ip-stat{padding:.75rem .8rem;border:1px solid var(--color-line);border-radius:.9rem;background:var(--t-surface)}
-.intl-page .ip-stat b{display:block;font-size:1.1rem;color:var(--color-forest-900)}
-.intl-page .ip-stat span{font-size:.68rem;color:var(--color-mute)}
+.intl-page .ip-stat{padding:.85rem .9rem;border:1px solid rgb(var(--mt-line)/.75);border-radius:1.1rem;background:linear-gradient(180deg,var(--mt-sheen),var(--mt-sheen-2)),rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset)}
+.intl-page .ip-stat b{display:block;font-size:1.2rem;font-weight:800;color:rgb(var(--mt-fg))}
+.intl-page .ip-stat span{font-size:.68rem;color:rgb(var(--mt-fg-2))}
 .intl-page .ip-range{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end;margin-bottom:.9rem}
-.intl-page .ip-range label{margin:0;font-size:.7rem;font-weight:700;color:var(--color-ink-2)}
+.intl-page .ip-range label{margin:0;font-size:.7rem;font-weight:700;color:rgb(var(--mt-fg-2))}
 .intl-page .ip-range input{margin-top:.25rem}
-.intl-page .ip-table{width:100%;border-collapse:collapse;font-size:.7rem}
-.intl-page .ip-table th,.intl-page .ip-table td{padding:.45rem .4rem;border-bottom:1px solid var(--color-line);text-align:right;vertical-align:top}
-.intl-page .ip-table th{color:var(--color-mute);font-weight:800;white-space:nowrap}
-.intl-page .ip-table td small{display:block;color:var(--color-mute);font-size:.63rem;line-height:1.7}
-.intl-page .ip-bar{height:.42rem;border-radius:999px;background:var(--color-paper-2);overflow:hidden;min-width:3rem}
-.intl-page .ip-bar i{display:block;height:100%;border-radius:999px;background:var(--color-forest-600, #3f7a5c)}
+.intl-page .ip-range button{border-radius:999px}
+.intl-page .ip-table{width:100%;border-collapse:collapse;font-size:.72rem}
+.intl-page .ip-table th,.intl-page .ip-table td{padding:.55rem .5rem;border-bottom:1px solid rgb(var(--mt-line)/.6);text-align:right;vertical-align:top}
+.intl-page .ip-table th{color:rgb(var(--mt-fg-2));font-weight:800;white-space:nowrap;background:rgb(var(--mt-fg)/.03)}
+.intl-page .ip-table td small{display:block;color:rgb(var(--mt-fg-2));font-size:.63rem;line-height:1.7}
+.intl-page .ip-bar{height:.42rem;border-radius:999px;background:rgb(var(--mt-fg)/.06);overflow:hidden;min-width:3rem}
+.intl-page .ip-bar i{display:block;height:100%;border-radius:999px;background:rgb(var(--mt-primary))}
 .intl-page .ip-split{display:grid;gap:.9rem}
 .intl-page .ip-trend{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.35rem;align-items:end;min-height:9rem}
-.intl-page .ip-trend .ip-col{display:flex;flex-direction:column;gap:.2rem;align-items:center;font-size:.6rem;color:var(--color-mute)}
+.intl-page .ip-trend .ip-col{display:flex;flex-direction:column;gap:.2rem;align-items:center;font-size:.6rem;color:rgb(var(--mt-fg-2))}
 .intl-page .ip-trend .ip-bars{display:flex;gap:.15rem;align-items:end;height:6.5rem}
-.intl-page .ip-trend .ip-bars i{display:block;width:.55rem;border-radius:.2rem .2rem 0 0;background:var(--color-forest-600, #3f7a5c);min-height:.15rem}
-.intl-page .ip-trend .ip-bars i.ip-dom{background:var(--color-paper-3, #d8d2c4)}
-.intl-page .ip-trend .ip-bars i.ip-ord{background:#b9782e}
-.intl-page .ip-legend{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:.6rem;font-size:.66rem;color:var(--color-mute)}
-.intl-page .ip-legend span::before{content:'';display:inline-block;width:.55rem;height:.55rem;border-radius:.15rem;margin-inline-end:.3rem;background:var(--color-forest-600, #3f7a5c)}
-.intl-page .ip-legend .ip-dom::before{background:var(--color-paper-3, #d8d2c4)}
-.intl-page .ip-legend .ip-ord::before{background:#b9782e}
-.intl-page .ip-empty{padding:1.1rem .7rem;text-align:center;color:var(--color-mute);font-size:.75rem;line-height:2}
-.intl-page .ip-hint{margin:0 0 .9rem;padding:.55rem .75rem;border-radius:.7rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.7rem;line-height:1.9}
+.intl-page .ip-trend .ip-bars i{display:block;width:.55rem;border-radius:.2rem .2rem 0 0;background:rgb(var(--mt-primary));min-height:.15rem}
+.intl-page .ip-trend .ip-bars i.ip-dom{background:rgb(var(--mt-line))}
+.intl-page .ip-trend .ip-bars i.ip-ord{background:rgb(var(--mt-accent))}
+.intl-page .ip-legend{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:.6rem;font-size:.66rem;color:rgb(var(--mt-fg-2))}
+.intl-page .ip-legend span::before{content:'';display:inline-block;width:.55rem;height:.55rem;border-radius:.15rem;margin-inline-end:.3rem;background:rgb(var(--mt-primary))}
+.intl-page .ip-legend .ip-dom::before{background:rgb(var(--mt-line))}
+.intl-page .ip-legend .ip-ord::before{background:rgb(var(--mt-accent))}
+.intl-page .ip-empty{padding:1.1rem .7rem;text-align:center;color:rgb(var(--mt-fg-2));font-size:.75rem;line-height:2}
+.intl-page .ip-hint{margin:0 0 .9rem;padding:.6rem .8rem;border-radius:1rem;background:rgb(var(--mt-fg)/.03);color:rgb(var(--mt-fg-2));font-size:.7rem;line-height:1.9}
 @media(min-width:860px){.intl-page .ip-split{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `
 
@@ -69,7 +71,7 @@ export function mountIntl(db, el, role) {
   const st = { from: addDays(today, -89), to: today, data: null }
 
   function hero() {
-    return `<div class="ip-hero"><h2>داشبورد بین‌المللی</h2><div class="ip-badges">
+    return `<div class="ip-hero"><div><p class="ip-kicker">متالینو · بازار بین‌الملل</p><h1>داشبورد بین‌المللی</h1></div><div class="ip-badges">
       <span class="ip-badge">${esc(role === 'super_admin' ? 'مدیر ارشد' : role === 'admin' ? 'مدیر' : 'عملیات')}</span>
       <span class="ip-badge ip-badge--mute">دادهٔ واقعی CRM، سفارش و پیشنهاد</span>
     </div></div>

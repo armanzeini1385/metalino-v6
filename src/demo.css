@@ -1,0 +1,276 @@
+/* لایهٔ طراحی «نمونهٔ تازه» روی برند نسخهٔ شش — سطح، سربرگ صفحه، آمار، تراشه و حرکت */
+:root{
+  --ml-paper: color-mix(in srgb, var(--brand-primary) 3%, #fdfaf4);
+  --ml-surface: #fff;
+  --ml-elevated: color-mix(in srgb, var(--brand-accent) 4%, #fffaf2);
+  --ml-soft: color-mix(in srgb, var(--brand-accent) 7%, #fff);
+  --ml-line: color-mix(in srgb, var(--brand-primary) 14%, #e7dfcd);
+  --ml-ink: var(--color-ink);
+  --ml-ink-2: var(--color-ink-2);
+  --ml-mute: var(--color-mute);
+  --ml-accent: var(--brand-accent);
+  --ml-accent-ink: color-mix(in srgb, var(--brand-accent) 55%, #2a1606);
+  --ml-radius: 1.6rem;
+  --ml-radius-sm: 1.05rem;
+  --ml-shadow: 0 1px 1px color-mix(in srgb, var(--brand-primary) 7%, transparent), 0 22px 48px -30px color-mix(in srgb, var(--brand-primary) 38%, transparent);
+  --ml-shadow-lift: 0 2px 4px color-mix(in srgb, var(--brand-primary) 8%, transparent), 0 32px 60px -26px color-mix(in srgb, var(--brand-primary) 46%, transparent);
+  --ml-inset: inset 0 1px 0 rgb(255 255 255 / .85);
+  --ml-sheen: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 250 240 / .35));
+  --ml-ease: cubic-bezier(.22, .61, .36, 1);
+}
+:root[data-theme="dark"]{
+  --ml-paper: var(--dark-base, #0c1f18);
+  --ml-surface: var(--t-surface);
+  --ml-elevated: color-mix(in srgb, var(--brand-primary) 22%, var(--dark-base, #0c1f18));
+  --ml-soft: color-mix(in srgb, var(--brand-primary) 26%, var(--dark-base, #0c1f18));
+  --ml-line: color-mix(in srgb, var(--brand-primary) 34%, var(--dark-base, #0c1f18));
+  --ml-shadow: 0 22px 48px -30px rgb(0 0 0 / .8);
+  --ml-shadow-lift: 0 32px 64px -26px rgb(0 0 0 / .85);
+  --ml-inset: inset 0 1px 0 rgb(255 255 255 / .06);
+  --ml-sheen: linear-gradient(180deg, rgb(255 255 255 / .04), rgb(255 255 255 / .01));
+  --ml-accent-ink: color-mix(in srgb, var(--brand-accent) 88%, white);
+}
+
+/* ── سطح‌ها ─────────────────────────────────────────────── */
+.ml-surface{
+  position: relative;
+  border-radius: var(--ml-radius);
+  border: 1px solid var(--ml-line);
+  background: var(--ml-sheen), var(--ml-surface);
+  box-shadow: var(--ml-shadow), var(--ml-inset);
+}
+.ml-soft{
+  border-radius: var(--ml-radius-sm);
+  border: 1px solid var(--ml-line);
+  background: var(--ml-elevated);
+  box-shadow: var(--ml-inset);
+}
+.ml-lift{transition: transform .3s var(--ml-ease), box-shadow .3s var(--ml-ease), border-color .3s var(--ml-ease)}
+.ml-lift:hover{transform: translateY(-2px); box-shadow: var(--ml-shadow-lift), var(--ml-inset); border-color: color-mix(in srgb, var(--brand-primary) 26%, var(--ml-line))}
+
+/* ── سربرگ صفحه ─────────────────────────────────────────── */
+.pg-head.ml-head, .ml-head{
+  position: relative;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 1.25rem;
+  max-width: 80rem; margin: 1rem auto 0;
+  padding: clamp(1.5rem, 4vw, 2.6rem);
+  border-radius: var(--ml-radius);
+  border: 1px solid var(--ml-line);
+  overflow: hidden;
+  background:
+    radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, var(--brand-accent) 16%, transparent), transparent 62%),
+    radial-gradient(55% 100% at 0% 100%, color-mix(in srgb, var(--brand-primary) 10%, transparent), transparent 60%),
+    var(--ml-sheen), var(--ml-surface);
+  box-shadow: var(--ml-shadow), var(--ml-inset);
+}
+.ml-head::after{
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--brand-primary) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--brand-primary) 5%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(70% 80% at 85% 0%, #000, transparent 72%);
+  -webkit-mask-image: radial-gradient(70% 80% at 85% 0%, #000, transparent 72%);
+}
+.ml-head > *{position: relative; z-index: 1}
+.ml-head-copy{min-width: 0; max-width: 52rem}
+.ml-eyebrow{
+  display: inline-flex; align-items: center; gap: .5rem;
+  font-size: .68rem; font-weight: 800; letter-spacing: .14em;
+  color: var(--ml-accent-ink);
+}
+.ml-eyebrow::before{content: ""; width: 1.6rem; height: 2px; border-radius: 2px; background: var(--brand-accent)}
+.ml-head h1{margin: .55rem 0 0; font-size: clamp(1.55rem, 3vw, 2.35rem); font-weight: 900; line-height: 1.35; color: var(--ml-ink); text-wrap: balance}
+.ml-head p{margin: .6rem 0 0; max-width: 46rem; color: var(--ml-mute); font-size: .95rem; line-height: 2}
+.ml-head-actions{display: flex; flex-wrap: wrap; gap: .55rem}
+.ml-head-actions button{white-space: nowrap}
+@media (max-width: 520px){
+  .ml-head-actions{width: 100%}
+  .ml-head-actions button{flex: 1 1 auto}
+}
+
+/* صفحه‌هایی که هنوز فقط pageShell دارند هم همین سربرگ را بگیرند */
+.pg-head:not(.ml-head){
+  max-width: 80rem; margin: 0 auto; padding: 2.2rem 1rem .75rem;
+}
+.pg-head:not(.ml-head) .eyebrow{color: var(--ml-accent-ink)}
+.pg-head:not(.ml-head) h1{font-weight: 900; letter-spacing: -.01em}
+.pg-head:not(.ml-head) p{color: var(--ml-mute)}
+
+/* ── اعداد و آمار ───────────────────────────────────────── */
+.ml-display{font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: .95}
+.ml-kpis{display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .9rem}
+.ml-kpi{
+  display: grid; gap: .3rem; padding: 1.05rem 1.15rem;
+  border-radius: var(--ml-radius-sm); border: 1px solid var(--ml-line);
+  background: var(--ml-sheen), var(--ml-surface);
+  box-shadow: var(--ml-inset);
+}
+.ml-kpi span{font-size: .74rem; font-weight: 700; color: var(--ml-mute)}
+.ml-kpi b{font-size: clamp(1.35rem, 2.4vw, 1.9rem); font-weight: 900; color: var(--ml-ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em}
+.ml-kpi em{font-style: normal; font-size: .7rem; color: var(--ml-mute)}
+@media (max-width: 520px){
+  .ml-kpis{grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .ml-kpi{padding: .85rem .9rem}
+  .ml-kpi b{font-size: 1.25rem}
+}
+
+/* ── تراشه و آیکن ───────────────────────────────────────── */
+.ml-chip{
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .3rem .7rem; border-radius: 999px;
+  border: 1px solid var(--ml-line); background: var(--ml-elevated);
+  font-size: .72rem; font-weight: 700; color: var(--ml-ink-2);
+}
+.ml-pill{display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .7rem; border-radius: 999px; font-size: .72rem; font-weight: 800}
+.ml-pill.is-ok{color: color-mix(in srgb, #1c6a4a 85%, var(--ml-ink)); background: color-mix(in srgb, #1c6a4a 12%, var(--ml-surface)); border: 1px solid color-mix(in srgb, #1c6a4a 26%, var(--ml-line))}
+.ml-pill.is-warn{color: color-mix(in srgb, #9a5406 85%, var(--ml-ink)); background: color-mix(in srgb, #9a5406 10%, var(--ml-surface)); border: 1px solid color-mix(in srgb, #9a5406 26%, var(--ml-line))}
+.ml-pill.is-muted{color: var(--ml-mute); background: var(--ml-elevated); border: 1px solid var(--ml-line)}
+:root[data-theme="dark"] .ml-pill.is-ok{color: #9fe3c6}
+:root[data-theme="dark"] .ml-pill.is-warn{color: #f0b47a}
+.ml-icon-tile{
+  display: inline-grid; place-items: center; width: 2.9rem; height: 2.9rem; flex: none;
+  border-radius: .95rem; border: 1px solid var(--ml-line);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand-accent) 14%, var(--ml-surface)), var(--ml-surface));
+  color: var(--brand-primary);
+}
+.ml-icon-tile .icon{width: 1.25rem; height: 1.25rem}
+:root[data-theme="dark"] .ml-icon-tile{color: var(--ml-accent-ink)}
+.ml-divider{height: 1px; width: 100%; background: var(--ml-line); border: 0}
+
+/* ── شبکه و بخش ─────────────────────────────────────────── */
+.ml-grid{display: grid; gap: 1rem}
+.ml-grid.is-3{grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr))}
+.ml-grid.is-2{grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr))}
+.ml-section-head{display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 0 .9rem}
+.ml-section-head h2{margin: 0; font-size: clamp(1.1rem, 2vw, 1.45rem); font-weight: 900; color: var(--ml-ink)}
+.ml-section-head p{margin: .25rem 0 0; color: var(--ml-mute); font-size: .86rem; line-height: 1.9}
+.ml-rail{display: flex; gap: .8rem; overflow-x: auto; padding-bottom: .35rem; scroll-snap-type: x mandatory; scrollbar-width: none}
+.ml-rail::-webkit-scrollbar{display: none}
+.ml-rail > *{scroll-snap-align: start; flex: 0 0 auto}
+
+/* ── حرکت ورود ──────────────────────────────────────────── */
+.ml-reveal > *{animation: mlRise .7s var(--ml-ease) both}
+.ml-reveal > *:nth-child(1){animation-delay: 40ms}
+.ml-reveal > *:nth-child(2){animation-delay: 110ms}
+.ml-reveal > *:nth-child(3){animation-delay: 180ms}
+.ml-reveal > *:nth-child(4){animation-delay: 250ms}
+.ml-reveal > *:nth-child(5){animation-delay: 320ms}
+.ml-reveal > *:nth-child(6){animation-delay: 390ms}
+.ml-reveal.is-late > *{animation-name: mlFade}
+.ml-page-in{animation: mlPageIn .45s var(--ml-ease) both}
+@keyframes mlRise{from{opacity: 0; transform: translateY(20px) scale(.992); filter: blur(2px)}to{opacity: 1; transform: none; filter: none}}
+@keyframes mlFade{from{opacity: 0; transform: translateY(10px)}to{opacity: 1; transform: none}}
+@keyframes mlPageIn{from{opacity: 0; transform: translateY(8px)}to{opacity: 1; transform: none}}
+
+/* ── صفحه‌های تازه ──────────────────────────────────────── */
+.ml-page{max-width: 80rem; margin: 0 auto; padding: 1.1rem 1rem 4.5rem; display: grid; gap: 1.4rem}
+@media (min-width: 768px){.ml-page{padding: 1.4rem 1.5rem 5.5rem}}
+.ml-page > .ml-head{margin-inline: 0; max-width: none}
+.ml-page .vendor-grid{grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr))}
+.ml-page .service-card{text-align: start; align-content: start}
+.ml-page .service-card .ml-icon-tile{justify-self: start}
+
+.ml-about-split{display: grid; gap: 1rem; grid-template-columns: 1fr}
+@media (min-width: 900px){.ml-about-split{grid-template-columns: 1.05fr .95fr}}
+.ml-about-media{position: relative; min-height: 17rem; border-radius: var(--ml-radius); overflow: hidden; border: 1px solid var(--ml-line); box-shadow: var(--ml-inset)}
+.ml-about-media img{width: 100%; height: 100%; object-fit: cover; display: block}
+.ml-about-media::after{content: ""; position: absolute; inset: 0; background: linear-gradient(200deg, transparent 45%, rgb(8 20 16 / .55))}
+.ml-about-badge{
+  position: absolute; inset-inline-start: 1rem; bottom: 1rem; z-index: 1;
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .45rem .8rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--ml-surface) 92%, transparent);
+  border: 1px solid var(--ml-line); font-size: .74rem; font-weight: 800; color: var(--ml-ink);
+  backdrop-filter: blur(10px);
+}
+.ml-about-body{display: grid; gap: 1rem; align-content: start}
+.ml-about-body h2{margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 900; line-height: 1.5; color: var(--ml-ink)}
+.ml-about-body p{margin: 0; color: var(--ml-mute); line-height: 2.05; font-size: .93rem}
+.ml-pillars{display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr))}
+.ml-pillar{display: grid; gap: .65rem; padding: 1.15rem; align-content: start}
+.ml-pillar h3{margin: 0; font-size: .98rem; font-weight: 900; color: var(--ml-ink)}
+.ml-pillar p{margin: 0; color: var(--ml-mute); font-size: .84rem; line-height: 1.95}
+.ml-pillar small{font-size: .72rem; font-weight: 800; color: var(--ml-accent-ink)}
+.ml-capability{display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .85rem 1rem; border-radius: var(--ml-radius-sm); border: 1px solid var(--ml-line); background: var(--ml-elevated)}
+.ml-capability b{font-size: .86rem; color: var(--ml-ink)}
+.ml-capability span{font-size: .72rem; color: var(--ml-mute); font-variant-numeric: tabular-nums}
+
+.ml-contact-split{display: grid; gap: 1rem; grid-template-columns: 1fr}
+@media (min-width: 960px){.ml-contact-split{grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr)}}
+.ml-form{display: grid; gap: .9rem; padding: 1.4rem}
+.ml-form h2{margin: 0 0 .2rem; font-size: 1.15rem; font-weight: 900; color: var(--ml-ink)}
+.ml-form p{margin: 0 0 .3rem; color: var(--ml-mute); font-size: .82rem; line-height: 1.9}
+.ml-form label{display: grid; gap: .35rem; font-size: .76rem; font-weight: 700; color: var(--ml-ink-2)}
+.ml-form input, .ml-form select, .ml-form textarea{
+  width: 100%; min-height: 2.85rem; padding: .6rem .85rem;
+  border-radius: .95rem; border: 1px solid var(--ml-line);
+  background: var(--ml-elevated); color: var(--ml-ink);
+  font: inherit; font-size: .9rem; outline: none;
+  transition: border-color .2s var(--ml-ease), box-shadow .2s var(--ml-ease);
+}
+.ml-form textarea{min-height: 7rem; resize: vertical}
+.ml-form input:focus, .ml-form select:focus, .ml-form textarea:focus{
+  border-color: color-mix(in srgb, var(--brand-accent) 55%, var(--ml-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-accent) 16%, transparent);
+}
+.ml-channels{display: grid; gap: .7rem; align-content: start}
+.ml-channel{display: flex; gap: .85rem; padding: 1rem 1.1rem; align-items: flex-start}
+.ml-channel div{display: grid; gap: .2rem}
+.ml-channel b{font-size: .86rem; color: var(--ml-ink)}
+.ml-channel p{margin: 0; color: var(--ml-mute); font-size: .8rem; line-height: 1.9}
+.ml-faq{display: grid; gap: .55rem}
+.ml-faq details{border: 1px solid var(--ml-line); border-radius: var(--ml-radius-sm); background: var(--ml-surface); padding: .85rem 1rem}
+.ml-faq summary{cursor: pointer; font-weight: 800; font-size: .86rem; color: var(--ml-ink); list-style: none; display: flex; justify-content: space-between; gap: 1rem}
+.ml-faq summary::-webkit-details-marker{display: none}
+.ml-faq summary::after{content: "+"; font-weight: 900; color: var(--ml-accent-ink)}
+.ml-faq details[open] summary::after{content: "−"}
+.ml-faq p{margin: .6rem 0 0; color: var(--ml-mute); font-size: .82rem; line-height: 1.95}
+
+.ml-service-card{
+  display: grid; gap: .7rem; padding: 1.2rem; text-align: start; cursor: pointer;
+  border: 1px solid var(--ml-line); border-radius: var(--ml-radius-sm);
+  background: var(--ml-sheen), var(--ml-surface); color: inherit; font: inherit;
+  box-shadow: var(--ml-inset);
+  transition: transform .28s var(--ml-ease), box-shadow .28s var(--ml-ease), border-color .28s var(--ml-ease);
+}
+.ml-service-card:hover{transform: translateY(-3px); box-shadow: var(--ml-shadow-lift), var(--ml-inset); border-color: color-mix(in srgb, var(--brand-accent) 40%, var(--ml-line))}
+.ml-service-card h3{margin: 0; font-size: .96rem; font-weight: 900; color: var(--ml-ink)}
+.ml-service-card p{margin: 0; color: var(--ml-mute); font-size: .82rem; line-height: 1.95}
+.ml-service-card b{display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; font-weight: 800; color: var(--ml-accent-ink)}
+.ml-service-card b .icon{width: .9rem; height: .9rem}
+
+.ml-empty{display: grid; gap: .5rem; justify-items: center; text-align: center; padding: 2.4rem 1.2rem; border: 1px dashed var(--ml-line); border-radius: var(--ml-radius-sm); background: var(--ml-elevated)}
+.ml-empty h3{margin: 0; font-size: .98rem; color: var(--ml-ink)}
+.ml-empty p{margin: 0; color: var(--ml-mute); font-size: .84rem; line-height: 1.95; max-width: 34rem}
+.ml-empty .primary-button, .ml-empty .secondary-button{margin-top: .35rem}
+
+/* ── کاتالوگ، تابلو، جزئیات، مقایسه، علاقه‌مندی ─────────── */
+.ml-page .ux-catalog{padding: 0; max-width: none}
+.ml-page .ux-products.content-section{padding: 0; max-width: none}
+.ml-page .ux-products.has-tray{padding-bottom: 7.5rem}
+.ml-page .catalog-strip{margin: .4rem 0 0}
+.ml-page .ux-toolbar{
+  padding: 1.1rem; border-radius: var(--ml-radius); border: 1px solid var(--ml-line);
+  background: var(--ml-sheen), var(--ml-surface); box-shadow: var(--ml-inset);
+}
+.ml-page .ux-search input{background: var(--ml-elevated); border-color: var(--ml-line); border-radius: 1rem}
+.ml-page .chips .chip{background: var(--ml-elevated); border-color: var(--ml-line); color: var(--ml-ink-2)}
+.ml-page .chips .chip.active{background: var(--brand-primary); border-color: var(--brand-primary); color: #fff}
+.ml-page .ux-badge{background: var(--brand-primary); color: #fff}
+.ml-page .ux-empty{border-radius: var(--ml-radius-sm); background: var(--ml-elevated); border-color: var(--ml-line)}
+.ml-page .ux-card{border-radius: var(--ml-radius); border-color: var(--ml-line); box-shadow: var(--ml-inset)}
+.ml-page .ux-card:hover{border-color: color-mix(in srgb, var(--brand-primary) 26%, var(--ml-line))}
+@media (min-width: 640px){.ml-page .product-grid--combo{grid-template-columns: repeat(auto-fill, minmax(28.5rem, 1fr))}}
+.ml-page .market-board{border-radius: var(--ml-radius); border-color: var(--ml-line); box-shadow: var(--ml-shadow), var(--ml-inset)}
+.ml-page .market-board .board-head{background: var(--ml-elevated); color: var(--ml-ink-2)}
+.pm3d-card .detail-grid{border-radius: var(--ml-radius-sm); border-color: var(--ml-line); background: var(--ml-line)}
+.pm3d-card .detail-grid span{background: var(--ml-elevated)}
+#uxCompareModal .ux-modal-card{border-radius: var(--ml-radius)}
+#uxCompareModal .ux-modal-head{background: var(--ml-sheen), var(--ml-surface)}
+#uxCompareModal .ux-modal-foot{background: var(--ml-elevated)}
+
+@media (prefers-reduced-motion: reduce){
+  .ml-reveal > *, .ml-page-in, .ml-service-card, .ml-lift{animation: none !important; transition: none !important}
+}

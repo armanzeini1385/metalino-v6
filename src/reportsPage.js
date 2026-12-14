@@ -1,7 +1,7 @@
 import { esc, faNumber, faDate, loading, emptyState, confirmDialog, toast as kitToast, errorText } from './uiKit.js'
 import { jpDate, jpDateTime } from './jalali.js'
 
-const ROLES = { operations: 'عملیات', support: 'پشتیبانی', qc: 'کیفیت', admin: 'مدیر', super_admin: 'مدیر ارشد' }
+const ROLES = { operations: 'عملیات', support: 'پشتیبانی', qc: 'کیفیت', admin: 'مدیر', super_admin: 'مدیر ارشد', marketer: 'بازاریاب', sales_agent: 'کارشناس فروش', sales_manager: 'مدیر فروش', finance_agent: 'کارشناس مالی', warehouse_agent: 'انباردار', office_agent: 'کارمند اداری', tech_manager: 'مدیر فنی', tech_support: 'پشتیبان فنی' }
 const STATUS = { draft: 'پیش‌نویس', submitted: 'ارسال‌شده', reviewed: 'بازبینی‌شده' }
 const DIRECTIONS = { out: 'خروجی', in: 'ورودی' }
 const OUTCOMES = {
@@ -11,41 +11,43 @@ const OUTCOMES = {
 }
 
 const CSS = `
-.reports-page{direction:rtl;text-align:right}
-.reports-page .rp-intro{margin:0 0 1rem;color:var(--color-mute);font-size:.8rem;line-height:2}
-.reports-page .rp-hero{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;margin-bottom:.9rem}
-.reports-page .rp-hero h2{margin:0;font-size:1.05rem;color:var(--color-forest-950)}
+.reports-page{direction:rtl;text-align:right;color:rgb(var(--mt-fg))}
+.reports-page .rp-kicker{margin:0 0 .3rem;color:rgb(var(--mt-primary));font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.reports-page .rp-intro{margin:.55rem 0 1rem;color:rgb(var(--mt-fg-2));font-size:.82rem;line-height:2;max-width:50rem}
+.reports-page .rp-hero{display:flex;flex-wrap:wrap;gap:.7rem;align-items:flex-end;justify-content:space-between;margin-bottom:.2rem}
+.reports-page .rp-hero h1{margin:0;font-size:clamp(1.45rem,2.6vw,2rem);font-weight:800;line-height:1.4;letter-spacing:-.01em}
 .reports-page .rp-badges{display:flex;flex-wrap:wrap;gap:.4rem}
-.reports-page .rp-badge{display:inline-flex;align-items:center;padding:.2rem .6rem;border-radius:999px;background:var(--color-forest-100);color:var(--color-forest-800);font-size:.66rem;font-weight:900}
-.reports-page .rp-badge--mute{background:var(--color-paper-2);color:var(--color-mute)}
-.reports-page .rp-badge--warn{background:#fdf1d8;color:#8a5a12}
-.reports-page .rp-card{padding:1rem;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface);margin-bottom:.9rem}
-.reports-page .rp-card h3,.reports-page .rp-card h4{margin:0 0 .7rem;font-size:.86rem;font-weight:900;color:var(--color-forest-950)}
+.reports-page .rp-badge{display:inline-flex;align-items:center;padding:.25rem .65rem;border:1px solid rgb(var(--mt-primary)/.25);border-radius:999px;background:rgb(var(--mt-primary)/.09);color:rgb(var(--mt-primary));font-size:.66rem;font-weight:800}
+.reports-page .rp-badge--mute{background:rgb(var(--mt-fg)/.04);border-color:rgb(var(--mt-line)/.8);color:rgb(var(--mt-fg-2))}
+.reports-page .rp-badge--warn{background:rgb(var(--mt-warn-bg));border-color:rgb(var(--mt-warn)/.3);color:rgb(var(--mt-warn))}
+.reports-page .rp-card{padding:1.1rem;border:1px solid rgb(var(--mt-line)/.75);border-radius:1.25rem;background:rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset);margin-bottom:.9rem}
+.reports-page .rp-card h3,.reports-page .rp-card h4{margin:0 0 .7rem;font-size:.88rem;font-weight:800;color:rgb(var(--mt-fg))}
 .reports-page .rp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin-bottom:.9rem}
-.reports-page .rp-stat{padding:.75rem .8rem;border:1px solid var(--color-line);border-radius:.9rem;background:var(--t-surface)}
-.reports-page .rp-stat b{display:block;font-size:1.1rem;color:var(--color-forest-900)}
-.reports-page .rp-stat span{font-size:.68rem;color:var(--color-mute)}
+.reports-page .rp-stat{padding:.85rem .9rem;border:1px solid rgb(var(--mt-line)/.75);border-radius:1.1rem;background:linear-gradient(180deg,var(--mt-sheen),var(--mt-sheen-2)),rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset)}
+.reports-page .rp-stat b{display:block;font-size:1.2rem;font-weight:800;color:rgb(var(--mt-fg))}
+.reports-page .rp-stat span{font-size:.68rem;color:rgb(var(--mt-fg-2))}
 .reports-page .rp-form{display:grid;gap:.7rem}
-.reports-page .rp-form label{margin:0;font-size:.73rem;font-weight:700;color:var(--color-ink-2)}
+.reports-page .rp-form label{margin:0;font-size:.73rem;font-weight:700;color:rgb(var(--mt-fg-2))}
 .reports-page .rp-form input,.reports-page .rp-form select,.reports-page .rp-form textarea{width:100%;margin-top:.28rem}
-.reports-page .rp-form small{display:block;margin-top:.2rem;font-size:.65rem;color:var(--color-mute);line-height:1.8}
+.reports-page .rp-form small{display:block;margin-top:.2rem;font-size:.65rem;color:rgb(var(--mt-fg-2));line-height:1.8}
 .reports-page .rp-grid{display:grid;gap:.7rem}
 .reports-page .rp-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.2rem}
-.reports-page .rp-msg{margin:.4rem 0 0;min-height:1rem;font-size:.72rem;font-weight:800;color:#a43d35}
-.reports-page .rp-hint{margin:0;padding:.55rem .75rem;border-radius:.7rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.7rem;line-height:1.9}
-.reports-page .rp-review{margin:.5rem 0 0;padding:.6rem .8rem;border-radius:.7rem;background:#dff2e4;color:#1d6b3a;font-size:.72rem;line-height:1.9}
+.reports-page .rp-actions button{border-radius:999px}
+.reports-page .rp-msg{margin:.4rem 0 0;min-height:1rem;font-size:.72rem;font-weight:800;color:rgb(var(--mt-bad))}
+.reports-page .rp-hint{margin:0;padding:.6rem .8rem;border-radius:1rem;background:rgb(var(--mt-fg)/.03);color:rgb(var(--mt-fg-2));font-size:.7rem;line-height:1.9}
+.reports-page .rp-review{margin:.5rem 0 0;padding:.6rem .8rem;border-radius:1rem;background:rgb(var(--mt-ok-bg));color:rgb(var(--mt-ok));font-size:.72rem;line-height:1.9}
 .reports-page .rp-range{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end;margin-bottom:.9rem}
-.reports-page .rp-range label{margin:0;font-size:.7rem;font-weight:700;color:var(--color-ink-2)}
+.reports-page .rp-range label{margin:0;font-size:.7rem;font-weight:700;color:rgb(var(--mt-fg-2))}
 .reports-page .rp-range input{margin-top:.25rem}
-.reports-page .rp-table{width:100%;border-collapse:collapse;font-size:.7rem}
-.reports-page .rp-table th,.reports-page .rp-table td{padding:.45rem .4rem;border-bottom:1px solid var(--color-line);text-align:right;vertical-align:top}
-.reports-page .rp-table th{color:var(--color-mute);font-weight:800;white-space:nowrap}
-.reports-page .rp-table td small{display:block;color:var(--color-mute);font-size:.63rem;line-height:1.7}
-.reports-page .rp-follow{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;justify-content:space-between;padding:.55rem .65rem;border:1px solid var(--color-line);border-radius:.75rem;margin-bottom:.45rem;font-size:.72rem}
-.reports-page .rp-follow b{color:var(--color-forest-900)}
-.reports-page .rp-empty{padding:1.1rem .7rem;text-align:center;color:var(--color-mute);font-size:.75rem;line-height:2}
+.reports-page .rp-table{width:100%;border-collapse:collapse;font-size:.72rem}
+.reports-page .rp-table th,.reports-page .rp-table td{padding:.55rem .5rem;border-bottom:1px solid rgb(var(--mt-line)/.6);text-align:right;vertical-align:top}
+.reports-page .rp-table th{color:rgb(var(--mt-fg-2));font-weight:800;white-space:nowrap;background:rgb(var(--mt-fg)/.03)}
+.reports-page .rp-table td small{display:block;color:rgb(var(--mt-fg-2));font-size:.63rem;line-height:1.7}
+.reports-page .rp-follow{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;justify-content:space-between;padding:.55rem .7rem;border:1px solid rgb(var(--mt-line)/.7);border-radius:.9rem;margin-bottom:.45rem;font-size:.72rem}
+.reports-page .rp-follow b{color:rgb(var(--mt-primary))}
+.reports-page .rp-empty{padding:1.1rem .7rem;text-align:center;color:rgb(var(--mt-fg-2));font-size:.75rem;line-height:2}
 .reports-page .rp-list{margin:0;padding:0;list-style:none;display:grid;gap:.35rem}
-.reports-page .rp-list li{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;justify-content:space-between;padding:.45rem .6rem;border:1px solid var(--color-line);border-radius:.65rem;font-size:.7rem}
+.reports-page .rp-list li{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;justify-content:space-between;padding:.5rem .65rem;border:1px solid rgb(var(--mt-line)/.7);border-radius:.85rem;font-size:.7rem}
 @media(min-width:760px){.reports-page .rp-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}.reports-page .rp-form{grid-template-columns:repeat(3,minmax(0,1fr))}.reports-page .rp-form .rp-wide{grid-column:1/-1}}
 `
 
@@ -77,7 +79,7 @@ export function mountReports(db, user, el, role, { toast } = {}) {
   const statusBadge = s => `<span class="rp-badge ${s === 'reviewed' ? '' : s === 'submitted' ? 'rp-badge--warn' : 'rp-badge--mute'}">${esc(STATUS[s] || s)}</span>`
 
   function hero() {
-    return `<div class="rp-hero"><h2>گزارش روزانه و تلفنی</h2><div class="rp-badges">
+    return `<div class="rp-hero"><div><p class="rp-kicker">متالینو · گزارش عملیات</p><h1>گزارش روزانه و تلفنی</h1></div><div class="rp-badges">
       <span class="rp-badge">${esc(roleFa(role))}</span>
       <span class="rp-badge ${team ? '' : 'rp-badge--mute'}">${team ? 'نمای تیمی' : 'نمای شخصی'}</span>
       <span class="rp-badge rp-badge--mute">امروز ${esc(faDate(today))}</span>

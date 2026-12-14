@@ -1,4 +1,4 @@
-const labels={pending:'در انتظار تأیید',confirmed:'تأیید شده',quality_control:'کنترل کیفیت',loading:'بارگیری',shipped:'ارسال شده',delivered:'تحویل شده',cancelled:'لغو شده'};
+const labels={pending:'در انتظار تأیید',confirmed:'تأیید شده',quality_check:'کنترل کیفیت',loading:'بارگیری',shipped:'ارسال شده',delivered:'تحویل شده',cancelled:'لغو شده'};
 export function mountUpdates(root,db){
  const button=root.querySelector('button'),list=root.querySelector('ol'),msg=root.querySelector('[role=status]');let cursor=null;
  button.onclick=async()=>{if(button.disabled)return;button.disabled=true;msg.textContent='در حال دریافت…';try{

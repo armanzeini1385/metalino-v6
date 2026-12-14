@@ -1,11 +1,12 @@
-import { esc, faNumber, faDate, setMessage, toast, loading, emptyState, promptDialog, confirmDialog } from './uiKit.js'
+import { esc, faNumber, faDate, setMessage, toast, loading, emptyState, confirmDialog } from './uiKit.js'
 
 const TYPES = { quality_cert: 'گواهی کیفیت', waybill: 'بارنامه', payment_receipt: 'رسید پرداخت', legal: 'مدرک حقوقی', proforma: 'پیش‌فاکتور', other: 'سایر' }
+const TYPE_ICON = { quality_cert: 'shield', waybill: 'truck', payment_receipt: 'wallet', legal: 'scale', proforma: 'sheet', other: 'file' }
 const STATUS = {
-  submitted: ['ارسال‌شده', 'docs-status--submitted'],
-  in_review: ['در حال بررسی', 'docs-status--review'],
-  approved: ['تأییدشده', 'docs-status--approved'],
-  rejected: ['ردشده', 'docs-status--rejected']
+  submitted: { label: 'ارسال‌شده', tone: 'warning' },
+  in_review: { label: 'در حال بررسی', tone: 'info' },
+  approved: { label: 'تأییدشده', tone: 'primary' },
+  rejected: { label: 'ردشده', tone: 'danger' }
 }
 const OK_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
 const MIME_EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -14,94 +15,120 @@ const MIME_LABELS = { 'application/pdf': 'فایل PDF', 'image/jpeg': 'تصوی
 const MAX = 10 * 1024 * 1024
 const BUCKET = 'sazeyar-docs'
 const ORDER_PAGE_SIZE = 25
-const STYLE_ID = 'sazeyar-documents-style'
 const PENDING = new Set(['submitted', 'in_review'])
+const STYLE_ID = 'metalino-documents-style'
 let mountSequence = 0
 
 const ICONS = {
   upload: '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
+  files: '<path d="M15 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M15 2v5h5"/><path d="M4 8v12a2 2 0 0 0 2 2h9"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  xcircle: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
   refresh: '<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 8a7 7 0 0 1 11.6-2L20 8M4 16l2.3 2A7 7 0 0 0 18 16"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
-  inbox: '<path d="M4 4h16l2 11v5H2v-5Z"/><path d="M2 15h6l2 3h4l2-3h6"/>'
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  truck: '<path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/>',
+  scale: '<path d="M12 3v18M7 21h10"/><path d="m6 7 6-4 6 4"/><path d="M6 7 3 13a3 3 0 0 0 6 0Z"/><path d="M18 7l-3 6a3 3 0 0 0 6 0Z"/>',
+  sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>'
 }
 
 const PAGE_CSS = `
-.docs-page{--docs-submitted-bg:#edf2f7;--docs-submitted-fg:#475569;--docs-review-bg:#fff4dc;--docs-review-fg:#92540b;--docs-approved-bg:#e5f5ec;--docs-approved-fg:#176442;--docs-rejected-bg:#fbecea;--docs-rejected-fg:#a23535;--docs-danger:#a43d35;display:grid;gap:1.5rem}.docs-page .kpi-grid{grid-template-columns:minmax(0,1fr)}
-.docs-page *{box-sizing:border-box}.docs-page [hidden]{display:none!important}
-.docs-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.docs-hero h1{margin:.35rem 0 0;font-size:clamp(1.65rem,3vw,2.35rem);font-weight:900;line-height:1.6;color:var(--color-forest-950)}
-.docs-hero p{margin:.55rem 0 0;color:var(--color-ink-2);line-height:1.9;max-width:44rem;font-size:.9rem}
-.docs-admin-badge{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--color-forest-200);background:var(--color-forest-50);color:var(--color-forest-800);border-radius:9999px;padding:.45rem .8rem;font-size:.75rem;font-weight:800}
-.docs-upload-layout{display:grid;gap:1.25rem;align-items:start}.docs-page .panel{min-width:0;grid-template-columns:minmax(0,1fr)}.docs-page .panel>*{min-width:0}
-.docs-form-head,.docs-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.docs-form-head h2,.docs-section-head h2{margin:0;font-size:1.15rem;font-weight:900;color:var(--color-forest-950)}
-.docs-form-head p,.docs-section-head p{margin:.3rem 0 0;font-size:.8rem;line-height:1.8;color:var(--color-mute)}
-.docs-page .docs-form{gap:1rem}.docs-page .docs-form .form-grid{gap:.85rem}
-.docs-dropzone{position:relative;display:flex;align-items:center;gap:1rem;min-height:9.5rem;padding:1.25rem;border:1.5px dashed var(--color-forest-300);border-radius:1rem;background:var(--color-forest-50);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
-.docs-dropzone:hover,.docs-dropzone:focus-within,.docs-dropzone.is-dragging{border-color:var(--color-forest-700);background:var(--color-forest-100)}
-.docs-dropzone.is-busy{opacity:.65;cursor:wait}.docs-dropzone.is-invalid{border-color:var(--docs-danger);background:var(--docs-rejected-bg)}
-.docs-upload-mark{display:grid;place-items:center;width:3.4rem;height:3.4rem;flex:none;border-radius:1rem;background:var(--color-forest-800);color:var(--color-forest-50);box-shadow:var(--shadow-card)}
-.docs-upload-mark .icon{width:1.6rem;height:1.6rem}.docs-drop-copy{min-width:0}.docs-drop-copy strong{display:block;font-size:.95rem;font-weight:800;color:var(--color-forest-900)}
-.docs-drop-copy span{display:block;margin-top:.35rem;font-size:.78rem;line-height:1.8;color:var(--color-ink-2)}
-.docs-file-input{position:absolute!important;inline-size:1px!important;block-size:1px!important;padding:0!important;margin:0!important;opacity:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
-.docs-file-preview{display:flex;align-items:center;gap:.75rem;padding:.85rem;border:1px solid var(--color-line);border-radius:.85rem;background:var(--t-surface)}
-.docs-file-symbol{display:grid;place-items:center;width:2.6rem;height:2.6rem;flex:none;border-radius:.7rem;background:var(--color-paper-2);color:var(--color-forest-800)}
-.docs-file-copy{min-width:0;flex:1}.docs-file-name{display:block;font-weight:800;font-size:.85rem;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
-.docs-file-copy small{display:block;margin-top:.25rem;color:var(--color-mute);font-size:.72rem}.docs-remove-file{flex:none;border:0;background:transparent;color:var(--docs-danger);font-size:.75rem;font-weight:800;padding:.45rem}
-.docs-field-error{margin:.4rem 0 0;color:var(--docs-danger);font-size:.76rem;line-height:1.8}.docs-field-error:empty{display:none}
-.docs-hint,.docs-orders-warning{margin:0;color:var(--color-mute);font-size:.73rem;line-height:1.8}.docs-orders-warning{color:var(--docs-review-fg)}
-.docs-message-slot:empty{display:none}.docs-page .sy-notice,.sy-notice{padding:.8rem 1rem;border:1px solid var(--color-line);border-inline-start-width:4px;border-radius:.75rem;font-size:.82rem;line-height:1.9;background:var(--color-paper)}
-.docs-page .sy-notice-info,.sy-notice-info{border-inline-start-color:var(--color-forest-600);background:var(--color-forest-50);color:var(--color-forest-900)}
-.docs-page .sy-notice-success,.sy-notice-success{border-inline-start-color:var(--color-forest-600);background:var(--docs-approved-bg);color:var(--docs-approved-fg)}
-.docs-page .sy-notice-warning,.sy-notice-warning{border-inline-start-color:var(--color-rust);background:var(--docs-review-bg);color:var(--docs-review-fg)}
-.docs-page .sy-notice-error,.sy-notice-error{border-inline-start-color:var(--docs-danger);background:var(--docs-rejected-bg);color:var(--docs-rejected-fg)}
-.docs-submit{width:100%;min-height:2.9rem}.docs-submit .icon{width:1.1rem;height:1.1rem}
-.docs-guide{background:var(--color-forest-50);border-color:var(--color-forest-200)}.docs-guide h2{display:flex;align-items:center;gap:.5rem;margin:0;font-size:1rem;font-weight:900;color:var(--color-forest-900)}
-.docs-guide>p{margin:0;color:var(--color-ink-2);font-size:.82rem;line-height:1.9}
-.docs-guide-list{display:grid;gap:.85rem;margin:0;padding:0;list-style:none}.docs-guide-list li{display:flex;align-items:flex-start;gap:.65rem;font-size:.8rem;line-height:1.8;color:var(--color-ink-2)}
-.docs-guide-list .icon{width:1.1rem;height:1.1rem;margin-top:.25rem;color:var(--color-forest-700);flex:none}.docs-guide-list strong{color:var(--color-forest-900)}
-.docs-order-tools{display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;padding:.75rem;border:1px solid var(--color-line);border-radius:.8rem;background:var(--color-paper-2)}.docs-order-tools label{flex:1;min-width:12rem;margin:0}.docs-order-tools button{min-height:2.65rem}.docs-order-status{margin:0;color:var(--color-mute);font-size:.72rem;line-height:1.8}.docs-pending-note{margin:0;padding:.75rem;border:1px solid var(--color-forest-200);border-radius:.75rem;background:var(--color-forest-50);color:var(--color-forest-900);font-size:.78rem;line-height:1.9}
-.docs-filters{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;padding-top:.25rem}.docs-filters label{margin:0}.docs-reset{width:100%;min-height:2.75rem}.docs-filter-summary{margin:0;font-size:.76rem;color:var(--color-mute)}
-.docs-refresh{flex:none}.docs-refresh .icon{width:1rem;height:1rem}
-.docs-table-wrap{display:none;overflow-x:auto;min-width:0;border:1px solid var(--color-line);border-radius:.9rem;background:var(--t-surface)}
-.docs-table{width:100%;min-width:52rem;border-collapse:collapse;text-align:start;font-size:.82rem}.docs-table th{padding:.85rem 1rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.73rem;font-weight:800;white-space:nowrap;text-align:start}
-.docs-table td{padding:1rem;border-top:1px solid var(--color-line);vertical-align:middle}.docs-table tbody tr:hover{background:var(--color-forest-50)}
-.docs-table-file{display:flex;align-items:center;gap:.65rem;min-width:12rem}.docs-table-file>.icon{color:var(--color-forest-700);flex:none}.docs-table-file strong{display:block;max-width:18rem;font-size:.82rem;overflow-wrap:anywhere;unicode-bidi:plaintext}.docs-table-file small{display:block;margin-top:.2rem;color:var(--color-mute);font-size:.7rem}
-.docs-date{white-space:nowrap;color:var(--color-ink-2);font-size:.76rem}.docs-order{display:block;max-width:10rem;overflow-wrap:anywhere;font-size:.78rem}.docs-table td small.docs-table-sub{display:block;margin-top:.2rem;color:var(--color-mute);font-size:.7rem}
-.docs-status{display:inline-flex;align-items:center;gap:.3rem;border-radius:9999px;padding:.28rem .65rem;font-size:.7rem;font-weight:800;white-space:nowrap;background:var(--docs-submitted-bg);color:var(--docs-submitted-fg)}
-.docs-status::before{content:"";width:.4rem;height:.4rem;border-radius:50%;background:currentColor}.docs-status--review{background:var(--docs-review-bg);color:var(--docs-review-fg)}.docs-status--approved{background:var(--docs-approved-bg);color:var(--docs-approved-fg)}.docs-status--rejected{background:var(--docs-rejected-bg);color:var(--docs-rejected-fg)}
-.docs-review-note{max-width:20rem;margin-top:.5rem;padding:.45rem .6rem;border-radius:.5rem;background:var(--docs-rejected-bg);color:var(--docs-rejected-fg);font-size:.72rem;line-height:1.8;overflow-wrap:anywhere;white-space:pre-line}
-.docs-actions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}.docs-actions .primary-button,.docs-actions .secondary-button{padding:.5rem .7rem;font-size:.72rem;border-radius:.6rem;gap:.3rem;min-height:2.2rem}.docs-actions .icon{width:.95rem;height:.95rem}
-.docs-review-button.docs-approve{color:var(--docs-approved-fg);border-color:var(--docs-approved-fg)}.docs-review-button.docs-reject{color:var(--docs-rejected-fg);border-color:var(--docs-rejected-fg)}
-.docs-cards{display:grid;gap:.85rem}.docs-card{display:grid;gap:.9rem;padding:1rem;border:1px solid var(--color-line);border-radius:.9rem;background:var(--t-surface);box-shadow:var(--shadow-card)}
-.docs-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}.docs-card-file{display:flex;align-items:flex-start;gap:.65rem;min-width:0}.docs-card-file>.icon{width:1.25rem;height:1.25rem;color:var(--color-forest-700);flex:none;margin-top:.15rem}.docs-card-file h3{margin:0;font-size:.88rem;font-weight:800;line-height:1.7;overflow-wrap:anywhere;unicode-bidi:plaintext}.docs-card-file p{margin:.15rem 0 0;font-size:.7rem;color:var(--color-mute)}
-.docs-meta{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:0;padding:.75rem;border-radius:.7rem;background:var(--color-paper)}.docs-meta dt{color:var(--color-mute);font-size:.68rem}.docs-meta dd{margin:.15rem 0 0;color:var(--color-ink-2);font-size:.77rem;font-weight:700;overflow-wrap:anywhere}.docs-card .docs-actions{padding-top:.75rem;border-top:1px dashed var(--color-line)}
-.docs-page .sy-empty{display:grid;justify-items:center;gap:.55rem;padding:2rem 1rem;text-align:center;color:var(--color-mute)}.docs-page .sy-empty-mark{display:grid;place-items:center;width:3.2rem;height:3.2rem;border-radius:1rem;background:var(--color-forest-100);color:var(--color-forest-800);font-weight:900}.docs-page .sy-empty h3{color:var(--color-ink);font-size:.95rem;font-weight:800}.docs-page .sy-empty p{max-width:26rem;font-size:.78rem;line-height:1.9}.docs-page .sy-empty .primary-button,.docs-page .sy-empty .secondary-button{margin-top:.4rem}
-.docs-page .sy-loading{display:flex;align-items:center;justify-content:center;gap:.65rem;min-height:11rem;border:1px dashed var(--color-line);border-radius:.9rem;color:var(--color-mute);font-size:.82rem;background:var(--color-paper)}
-.sy-spinner{display:inline-block;width:1.1rem;height:1.1rem;flex:none;border:2px solid currentColor;border-inline-start-color:transparent;border-radius:50%;animation:docs-spin .8s linear infinite}
-.docs-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-.docs-spin{animation:docs-spin .9s linear infinite}@keyframes docs-spin{to{transform:rotate(360deg)}}
-.docs-page button:focus-visible,.docs-dropzone:focus-within,.sy-dialog button:focus-visible{outline:3px solid var(--color-forest-300);outline-offset:3px}
-.sy-dialog-backdrop{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:1rem;background:color-mix(in srgb,var(--brand-primary) 58%,transparent);backdrop-filter:blur(5px);animation:docs-fade .18s ease-out}
-.sy-dialog{position:relative;width:100%;max-width:31rem;max-height:90vh;overflow:auto;padding:1.5rem;border:1px solid var(--color-line);border-radius:1.25rem;background:var(--color-paper);box-shadow:var(--shadow-lift);animation:docs-rise .2s ease-out;direction:rtl}
-.sy-dialog-close{position:absolute;inset-inline-end:.85rem;top:.85rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;border:0;border-radius:50%;background:var(--color-paper-2);color:var(--color-ink-2);font-size:1.35rem;line-height:1}
-.sy-dialog-head{display:grid;gap:.45rem;padding-inline-end:2rem}.sy-dialog-head h2{margin:0;font-size:1.2rem;font-weight:900;color:var(--color-forest-950)}.sy-dialog-head p{margin:0;color:var(--color-mute);font-size:.8rem;line-height:1.9}
-.sy-dialog-form{display:grid;gap:1rem;margin-top:1.25rem}.sy-dialog-form label small{display:block;margin-top:.35rem;color:var(--color-mute);font-size:.7rem;font-weight:500;line-height:1.8}.sy-dialog-actions{display:flex;justify-content:flex-end;gap:.65rem;flex-wrap:wrap;margin-top:.25rem}.sy-dialog-actions button{min-width:7rem}
-.sy-danger-button{background:var(--docs-danger,#a43d35)!important}.sy-danger-button:hover{background:#853029!important}.docs-dialog-error{margin:.4rem 0 0;color:var(--docs-danger,#a43d35);font-size:.75rem;font-weight:700;line-height:1.8}
-@keyframes docs-fade{from{opacity:0}to{opacity:1}}@keyframes docs-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-:root[data-theme="dark"] .docs-page{--docs-submitted-bg:#293744;--docs-submitted-fg:#c4d2df;--docs-review-bg:#3c3221;--docs-review-fg:#f1cb83;--docs-approved-bg:#1d3b2d;--docs-approved-fg:#a5dfbd;--docs-rejected-bg:#402725;--docs-rejected-fg:#f0b2ac;--docs-danger:#e38d85}
-:root[data-theme="dark"] .docs-page .panel,:root[data-theme="dark"] .docs-card,:root[data-theme="dark"] .docs-table-wrap,:root[data-theme="dark"] .docs-file-preview{background:var(--t-surface)!important;border-color:var(--color-line)}:root[data-theme="dark"] .docs-dropzone,:root[data-theme="dark"] .docs-guide{background:var(--color-paper-2)!important;border-color:var(--color-line)}:root[data-theme="dark"] .docs-table tbody tr:hover{background:var(--color-paper-2)}:root[data-theme="dark"] .sy-dialog{background:var(--t-surface)!important;border-color:var(--color-line)}
-@media(min-width:640px){.docs-page .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.docs-filters{grid-template-columns:1fr 1fr auto;align-items:end}.docs-reset{width:auto}.docs-submit{width:auto;min-width:12rem}.docs-meta{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:900px){.docs-upload-layout{grid-template-columns:minmax(0,1.35fr) minmax(17rem,.65fr)}.docs-page .sy-loading{min-height:13rem}}
-@media(min-width:1100px){.docs-table-wrap{display:block}.docs-cards{display:none}}
-@media(max-width:420px){.docs-page .panel{padding:1.1rem}.docs-dropzone{align-items:flex-start;padding:1rem}.docs-upload-mark{width:2.8rem;height:2.8rem}.docs-filters{grid-template-columns:1fr}.docs-card-head{align-items:stretch;flex-direction:column}.docs-meta{grid-template-columns:1fr 1fr}.sy-dialog{padding:1.2rem}.sy-dialog-actions{flex-direction:column-reverse}.sy-dialog-actions button{width:100%}}
-@media(prefers-reduced-motion:reduce){.docs-page *,.sy-dialog *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.doc-page{display:grid;gap:1rem}
+.doc-page [hidden]{display:none!important}
+.doc-kpis{display:grid;gap:.7rem;grid-template-columns:1fr}
+@media(min-width:560px){.doc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.doc-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.doc-filter{display:grid;gap:.75rem}
+.doc-filter-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.doc-filter-row .mt-searchbox{flex:1 1 15rem;min-width:0}
+.doc-filter .mt-select{width:auto;min-width:9rem;flex:0 0 auto}
+.doc-count{margin-inline-start:auto;font-size:.74rem;font-weight:700;color:rgb(var(--mt-fg-2));white-space:nowrap}
+.doc-chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.doc-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.34rem .68rem;border:1px solid rgb(var(--mt-line)/.9);border-radius:999px;background:rgb(var(--mt-surface));color:rgb(var(--mt-fg-2));font:inherit;font-size:.72rem;font-weight:700;cursor:pointer;transition:border-color .18s,background .18s,color .18s}
+.doc-chip .icon{width:.95rem;height:.95rem}
+.doc-chip b{font-size:.7rem;font-weight:900;color:rgb(var(--mt-fg-2))}
+.doc-chip:hover{border-color:rgb(var(--mt-primary)/.4);color:rgb(var(--mt-primary))}
+.doc-chip.is-active{border-color:rgb(var(--mt-primary)/.55);background:rgb(var(--mt-primary)/.1);color:rgb(var(--mt-primary))}
+.doc-chip.is-active b{color:rgb(var(--mt-primary))}
+.doc-msg:empty{display:none}
+.doc-mine{border:1px solid rgb(var(--mt-line)/.8);border-radius:1rem;padding:.85rem;background:rgb(var(--mt-fg)/.02);display:grid;gap:.6rem}
+.doc-mine-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
+.doc-mine-file{display:flex;align-items:center;gap:.55rem;min-width:0}
+.doc-mine-ico{display:grid;place-items:center;width:2.2rem;height:2.2rem;flex:none;border-radius:.7rem;background:rgb(var(--mt-primary)/.1);color:rgb(var(--mt-primary))}
+.doc-mine-ico .icon{width:1.1rem;height:1.1rem}
+.doc-mine-file b{display:block;font-size:.82rem;font-weight:800;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.doc-mine-file small{display:block;margin-top:.15rem;font-size:.68rem;color:rgb(var(--mt-fg-2))}
+.doc-meta{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .8rem;margin:0;padding:.6rem .7rem;border-radius:.7rem;background:rgb(var(--mt-surface)/.7)}
+.doc-meta dt{font-size:.66rem;color:rgb(var(--mt-fg-2))}
+.doc-meta dd{margin:.1rem 0 0;font-size:.75rem;font-weight:700;overflow-wrap:anywhere}
+.doc-note{margin:0;padding:.5rem .62rem;border-radius:.55rem;background:rgb(var(--mt-bad)/.08);color:rgb(var(--mt-bad));font-size:.72rem;font-weight:600;line-height:1.9;white-space:pre-line;overflow-wrap:anywhere}
+.doc-note--ok{background:rgb(var(--mt-primary)/.08);color:rgb(var(--mt-primary))}
+.doc-actions{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.doc-actions .mt-btn{padding:.38rem .62rem;font-size:.7rem;min-height:2rem}
+.doc-actions .icon{width:.95rem;height:.95rem}
+.doc-approve{color:rgb(var(--mt-primary));border-color:rgb(var(--mt-primary)/.4)}
+.doc-approve:hover{background:rgb(var(--mt-primary)/.08)}
+.doc-reject{color:rgb(var(--mt-bad));border-color:rgb(var(--mt-bad)/.35)}
+.doc-reject:hover{background:rgb(var(--mt-bad)/.07)}
+.doc-desktop-table{display:none}
+.doc-cards{display:grid;gap:.65rem}
+@media(min-width:1024px){.doc-desktop-table{display:block}.doc-cards{display:none}}
+.doc-date{white-space:nowrap;color:rgb(var(--mt-fg-2));font-size:.74rem}
+.doc-card-actions{padding-top:.6rem;border-top:1px dashed rgb(var(--mt-line))}
+.doc-foot{display:flex;gap:.55rem;align-items:flex-start;padding:.8rem .9rem;border:1px dashed rgb(var(--mt-line));border-radius:.85rem;background:rgb(var(--mt-fg)/.02);color:rgb(var(--mt-fg-2));font-size:.73rem;line-height:1.95}
+.doc-foot .icon{width:1rem;height:1rem;flex:none;margin-top:.25rem;color:rgb(var(--mt-info))}
+.doc-upload-grid{display:grid;gap:.9rem;align-items:start}
+@media(min-width:960px){.doc-upload-grid{grid-template-columns:minmax(0,1.5fr) minmax(15rem,.5fr)}}
+.doc-form-grid{display:grid;gap:.7rem;grid-template-columns:1fr}
+@media(min-width:560px){.doc-form-grid{grid-template-columns:1fr 1fr}}
+.doc-drop{position:relative;display:flex;align-items:center;gap:.8rem;min-height:8rem;padding:1rem;border:1.5px dashed rgb(var(--mt-primary)/.35);border-radius:.95rem;background:rgb(var(--mt-primary)/.05);cursor:pointer;transition:border-color .2s,background .2s}
+.doc-drop:hover,.doc-drop:focus-within,.doc-drop.is-dragging{border-color:rgb(var(--mt-primary)/.65);background:rgb(var(--mt-primary)/.09)}
+.doc-drop.is-invalid{border-color:rgb(var(--mt-bad)/.6);background:rgb(var(--mt-bad)/.06)}
+.doc-drop.is-busy{opacity:.65;cursor:wait}
+.doc-drop-mark{display:grid;place-items:center;width:2.9rem;height:2.9rem;flex:none;border-radius:.85rem;background:rgb(var(--mt-primary));color:#fff}
+.doc-drop-mark .icon{width:1.35rem;height:1.35rem}
+.doc-drop b{display:block;font-size:.85rem;font-weight:800;color:rgb(var(--mt-fg))}
+.doc-drop span{display:block;margin-top:.3rem;font-size:.72rem;line-height:1.8;color:rgb(var(--mt-fg-2))}
+.doc-file-input{position:absolute!important;inline-size:1px!important;block-size:1px!important;padding:0!important;margin:0!important;opacity:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+.doc-preview{display:flex;align-items:center;gap:.6rem;padding:.62rem .72rem;border:1px solid rgb(var(--mt-line));border-radius:.8rem;background:rgb(var(--mt-surface))}
+.doc-preview-ico{display:grid;place-items:center;width:2.3rem;height:2.3rem;flex:none;border-radius:.65rem;background:rgb(var(--mt-fg)/.04);color:rgb(var(--mt-primary))}
+.doc-preview-ico .icon{width:1.1rem;height:1.1rem}
+.doc-preview b{display:block;font-size:.8rem;font-weight:800;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.doc-preview small{display:block;margin-top:.15rem;font-size:.68rem;color:rgb(var(--mt-fg-2))}
+.doc-preview button{margin-inline-start:auto}
+.doc-error{margin:.35rem 0 0;color:rgb(var(--mt-bad));font-size:.73rem;font-weight:700;line-height:1.8}
+.doc-error:empty{display:none}
+.doc-orders{display:flex;gap:.5rem;align-items:end;flex-wrap:wrap;padding:.65rem;border:1px solid rgb(var(--mt-line));border-radius:.8rem;background:rgb(var(--mt-fg)/.02)}
+.doc-orders .mt-label{flex:1 1 13rem;margin:0}
+.doc-orders-status{margin:0;font-size:.7rem;color:rgb(var(--mt-fg-2));line-height:1.8}
+.doc-hint{margin:0;font-size:.7rem;color:rgb(var(--mt-fg-2));line-height:1.8}
+.doc-guide{border-color:rgb(var(--mt-primary)/.22)!important;background:rgb(var(--mt-primary)/.05)!important}
+.doc-guide-list{display:grid;gap:.65rem;margin:.7rem 0 0;padding:0;list-style:none}
+.doc-guide-list li{display:flex;gap:.5rem;align-items:flex-start;font-size:.73rem;line-height:1.9;color:rgb(var(--mt-fg-2))}
+.doc-guide-list .icon{width:1rem;height:1rem;flex:none;margin-top:.25rem;color:rgb(var(--mt-primary))}
+.doc-guide-list strong{color:rgb(var(--mt-fg))}
+.doc-modal-backdrop{position:fixed;inset:0;z-index:160;display:grid;place-items:center;padding:1rem;background:rgb(7 40 30/.45);backdrop-filter:blur(5px)}
+.doc-modal{width:min(30rem,100%);max-height:90vh;overflow:auto;padding:1.2rem;border:1px solid rgb(var(--mt-line)/.8);border-radius:1.2rem;background:rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow);display:grid;gap:.7rem;direction:rtl}
+.doc-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
+.doc-modal-head h2{margin:.15rem 0 0;font-size:1.05rem;font-weight:900;color:rgb(var(--mt-fg))}
+.doc-modal-head p{margin:.25rem 0 0;font-size:.75rem;color:rgb(var(--mt-fg-2));line-height:1.9}
+.doc-modal-head .mt-eyebrow{color:rgb(var(--mt-primary)/.85)}
+.doc-summary{display:grid;gap:.3rem;padding:.7rem .8rem;border:1px solid rgb(var(--mt-line));border-radius:.75rem;background:rgb(var(--mt-fg)/.02);font-size:.76rem;line-height:1.9;color:rgb(var(--mt-fg-2))}
+.doc-summary b{color:rgb(var(--mt-fg))}
+.doc-review-form{display:grid;gap:.7rem;margin:0}
+.doc-modal .mt-textarea{min-height:6.5rem}
+.doc-modal-actions{display:flex;justify-content:flex-end;gap:.5rem;flex-wrap:wrap;margin-top:.15rem}
+.doc-page :focus-visible{outline:2px solid rgb(var(--mt-primary)/.55);outline-offset:2px}
+@keyframes doc-spin{to{transform:rotate(360deg)}}
+.doc-spin{animation:doc-spin .9s linear infinite}
+@media(max-width:420px){.doc-modal-actions{flex-direction:column-reverse}.doc-modal-actions .mt-btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.doc-page *{animation-duration:.01ms!important;transition-duration:.01ms!important}.doc-spin{animation:none}}
 `
 
 function ensureStyles() {
@@ -121,7 +148,7 @@ function typeLabel(value) {
 }
 
 function statusInfo(value) {
-  return Object.prototype.hasOwnProperty.call(STATUS, value) ? STATUS[value] : ['وضعیت نامشخص', 'docs-status--submitted']
+  return STATUS[value] || { label: 'وضعیت نامشخص', tone: 'neutral' }
 }
 
 function safeFileName(value) {
@@ -155,14 +182,14 @@ function friendlyError(error, fallback) {
 }
 
 function statusBadge(value) {
-  const [label, className] = statusInfo(value)
-  return `<span class="docs-status ${className}">${esc(label)}</span>`
+  const info = statusInfo(value)
+  return `<span class="mt-badge mt-badge--${info.tone}">${esc(info.label)}</span>`
 }
 
 function reviewNote(doc) {
   if (!doc.review_note) return ''
   const label = doc.status === 'rejected' ? 'دلیل رد' : 'یادداشت بررسی'
-  return `<div class="docs-review-note"><strong>${label}:</strong> ${esc(doc.review_note)}</div>`
+  return `<p class="doc-note${doc.status === 'approved' ? ' doc-note--ok' : ''}"><b>${label}:</b> ${esc(doc.review_note)}</p>`
 }
 
 export async function mountDocuments(db, user, el, isAdmin) {
@@ -175,8 +202,8 @@ export async function mountDocuments(db, user, el, isAdmin) {
     docs: [], orders: [], loading: true, loadError: '', ordersError: '', loadPromise: null,
     ordersLoading: false, ordersHasMore: false, orderSearch: '', orderRequest: 0,
     selectedOrderId: '', selectedOrderNumber: '',
-    statusFilter: 'all', typeFilter: 'all', selectedFile: null, fileError: '', uploading: false,
-    pendingRegistration: null,
+    q: '', statusFilter: 'all', typeFilter: 'all', selectedFile: null, fileError: '', uploading: false,
+    showUpload: !admin, pendingRegistration: null, reviewTarget: null,
     viewing: new Set(), reviewing: new Set(), available: Boolean(user?.id && typeof db?.from === 'function')
   }
 
@@ -186,50 +213,68 @@ export async function mountDocuments(db, user, el, isAdmin) {
   const findDocument = id => state.docs.find(doc => String(doc.id) === String(id))
   const orderMap = () => new Map(state.orders.map(order => [String(order.id), order]))
   const allDocuments = () => state.docs
-  const visibleDocuments = () => allDocuments()
-    .filter(doc => (state.statusFilter === 'all' || doc.status === state.statusFilter) && (state.typeFilter === 'all' || doc.doc_type === state.typeFilter))
   const orderLabel = id => {
     if (!id) return 'بدون سفارش'
     const number = orderMap().get(String(id))?.order_number
     return number ? `سفارش ${esc(number)}` : 'سفارش مرتبط'
   }
+  const matchesFilters = doc => {
+    if (state.statusFilter !== 'all' && doc.status !== state.statusFilter) return false
+    if (state.typeFilter !== 'all' && doc.doc_type !== state.typeFilter) return false
+    const needle = state.q.trim().toLowerCase()
+    if (!needle) return true
+    const number = orderMap().get(String(doc.order_id))?.order_number || ''
+    const haystack = `${safeFileName(doc.file_name)} ${typeLabel(doc.doc_type)} ${number} ${doc.id} ${statusInfo(doc.status).label}`.toLowerCase()
+    return haystack.includes(needle)
+  }
+  const visibleDocuments = () => {
+    const pendingRank = doc => PENDING.has(doc.status) ? 0 : 1
+    return allDocuments()
+      .filter(matchesFilters)
+      .sort((a, b) => pendingRank(a) - pendingRank(b) || new Date(b.created_at || 0) - new Date(a.created_at || 0))
+  }
+  const anyFilterActive = () => Boolean(state.q.trim()) || state.statusFilter !== 'all' || state.typeFilter !== 'all'
 
   function actionButtons(doc) {
     const id = esc(doc.id)
     const viewing = state.viewing.has(String(doc.id))
     const canView = Boolean(doc.storage_path && doc.id)
-    const view = `<button type="button" class="secondary-button" data-action="view" data-doc-id="${id}" ${viewing || !canView ? 'disabled' : ''} aria-label="${viewing ? 'در حال آماده‌سازی فایل' : `مشاهده ${esc(safeFileName(doc.file_name))}`}">${icon(viewing ? 'refresh' : 'eye', viewing ? 'docs-spin' : '')}<span>${viewing ? 'در حال آماده‌سازی…' : canView ? 'مشاهده' : 'مشاهدهٔ فایل ممکن نیست'}</span></button>`
-    if (!admin || !PENDING.has(doc.status)) return `<div class="docs-actions">${view}</div>`
+    const view = `<button type="button" class="mt-btn mt-btn--outline mt-btn--sm" data-action="view" data-doc-id="${id}" ${viewing || !canView ? 'disabled' : ''} aria-label="${viewing ? 'در حال آماده‌سازی فایل' : `مشاهده ${esc(safeFileName(doc.file_name))}`}">${icon(viewing ? 'refresh' : 'eye', viewing ? 'doc-spin' : '')}<span>${viewing ? 'در حال آماده‌سازی…' : canView ? 'مشاهده' : 'فایل موجود نیست'}</span></button>`
+    if (!admin || !PENDING.has(doc.status)) return view
     const disabled = state.uploading || state.reviewing.size > 0 ? 'disabled' : ''
-    const review = status => `<button type="button" class="secondary-button docs-review-button docs-${status === 'approved' ? 'approve' : status === 'rejected' ? 'reject' : 'review'}" data-action="review" data-doc-id="${id}" data-next-status="${status}" ${disabled}>${status === 'in_review' ? 'در حال بررسی' : status === 'approved' ? 'تأیید' : 'رد'}</button>`
-    return `<div class="docs-actions">${view}${doc.status === 'submitted' ? review('in_review') : ''}${review('approved')}${review('rejected')}</div>`
+    const review = status => `<button type="button" class="mt-btn mt-btn--outline mt-btn--sm ${status === 'approved' ? 'doc-approve' : status === 'rejected' ? 'doc-reject' : ''}" data-action="review" data-doc-id="${id}" data-next-status="${status}" ${disabled}>${status === 'in_review' ? 'در حال بررسی' : status === 'approved' ? 'تأیید' : 'رد'}</button>`
+    return `${view}${doc.status === 'submitted' ? review('in_review') : ''}${review('approved')}${review('rejected')}`
   }
 
   function documentCard(doc) {
-    return `<article class="docs-card">
-      <div class="docs-card-head"><div class="docs-card-file">${icon('file')}<div><h3>${esc(safeFileName(doc.file_name))}</h3><p>${esc(typeLabel(doc.doc_type))}</p></div></div>${statusBadge(doc.status)}</div>
-      <dl class="docs-meta"><div><dt>تاریخ ارسال</dt><dd>${esc(safeDate(doc.created_at))}</dd></div><div><dt>سفارش</dt><dd>${orderLabel(doc.order_id)}</dd></div><div><dt>وضعیت</dt><dd>${esc(statusInfo(doc.status)[0])}</dd></div></dl>
-      ${reviewNote(doc)}${actionButtons(doc)}
+    return `<article class="doc-mine">
+      <div class="doc-mine-head"><div class="doc-mine-file"><span class="doc-mine-ico">${icon(TYPE_ICON[doc.doc_type] || 'file')}</span><div><b>${esc(safeFileName(doc.file_name))}</b><small>${esc(typeLabel(doc.doc_type))}</small></div></div>${statusBadge(doc.status)}</div>
+      <dl class="doc-meta"><div><dt>سفارش مرتبط</dt><dd>${orderLabel(doc.order_id)}</dd></div><div><dt>تاریخ ارسال</dt><dd>${esc(safeDate(doc.created_at))}</dd></div></dl>
+      ${reviewNote(doc)}
+      <div class="doc-actions doc-card-actions">${actionButtons(doc)}</div>
     </article>`
   }
 
   function documentRow(doc) {
     return `<tr>
-      <td><div class="docs-table-file">${icon('file')}<div><strong>${esc(safeFileName(doc.file_name))}</strong><small>${esc(typeLabel(doc.doc_type))}</small></div></div></td>
-      <td><span class="docs-order">${orderLabel(doc.order_id)}</span></td>
+      <td><div class="doc-mine-file"><span class="doc-mine-ico">${icon(TYPE_ICON[doc.doc_type] || 'file')}</span><div><b>${esc(safeFileName(doc.file_name))}</b><small>شناسه ${esc(String(doc.id).slice(0, 8))}</small></div></div></td>
+      <td>${esc(typeLabel(doc.doc_type))}</td>
+      <td>${orderLabel(doc.order_id)}</td>
+      <td><span class="doc-date">${esc(safeDate(doc.created_at))}</span></td>
       <td>${statusBadge(doc.status)}${reviewNote(doc)}</td>
-      <td><span class="docs-date">${esc(safeDate(doc.created_at))}</span></td>
-      <td>${actionButtons(doc)}</td>
+      <td><div class="doc-actions">${actionButtons(doc)}</div></td>
     </tr>`
   }
 
-  function documentsMarkup(list, queue = false) {
-    const caption = queue ? 'صف بررسی مدارک' : admin ? 'فهرست تمام مدارک' : 'فهرست مدارک در دسترس'
-    return `<div class="docs-table-wrap"><table class="docs-table"><caption class="docs-sr-only">${caption}</caption><thead><tr><th scope="col">مدرک</th><th scope="col">سفارش</th><th scope="col">وضعیت</th><th scope="col">تاریخ ارسال</th><th scope="col">عملیات</th></tr></thead><tbody>${list.map(documentRow).join('')}</tbody></table></div><div class="docs-cards">${list.map(documentCard).join('')}</div>`
+  function documentsMarkup(list) {
+    return `<div class="mt-table-wrap doc-desktop-table"><table class="mt-table docs-table" style="min-width:56rem">
+      <thead><tr><th>مدرک</th><th>نوع</th><th>سفارش مرتبط</th><th>تاریخ ارسال</th><th>وضعیت</th><th>اقدامات</th></tr></thead>
+      <tbody>${list.map(documentRow).join('')}</tbody>
+    </table></div><div class="doc-cards">${list.map(documentCard).join('')}</div>`
   }
 
   function errorMarkup(title, description) {
-    return `<div role="alert">${emptyState(title, description, '<button type="button" class="secondary-button" data-action="refresh">تلاش دوباره</button>')}</div>`
+    return `<div role="alert">${emptyState(title, description, '<button type="button" class="mt-btn mt-btn--outline mt-btn--sm" data-action="refresh">تلاش دوباره</button>')}</div>`
   }
 
   function renderMetrics() {
@@ -237,7 +282,8 @@ export async function mountDocuments(db, user, el, isAdmin) {
     const values = {
       total: docs.length,
       pending: docs.filter(doc => PENDING.has(doc.status)).length,
-      approved: docs.filter(doc => doc.status === 'approved').length
+      approved: docs.filter(doc => doc.status === 'approved').length,
+      rejected: docs.filter(doc => doc.status === 'rejected').length
     }
     el.querySelectorAll('[data-metric]').forEach(node => {
       node.textContent = state.loading || state.loadError ? '—' : faNumber(values[node.dataset.metric] || 0)
@@ -245,11 +291,12 @@ export async function mountDocuments(db, user, el, isAdmin) {
   }
 
   function renderFilters() {
-    const types = [...new Set([...Object.keys(TYPES), ...state.docs.map(doc => doc.doc_type).filter(value => value && value !== 'all')])]
+    const docs = allDocuments()
+    const types = [...new Set([...Object.keys(TYPES), ...docs.map(doc => doc.doc_type).filter(value => value && value !== 'all')])]
     if (state.typeFilter !== 'all' && !types.includes(state.typeFilter)) state.typeFilter = 'all'
     const typeSelect = el.querySelector('#docTypeFilter')
     if (typeSelect) {
-      typeSelect.innerHTML = `<option value="all">همه انواع</option>${types.map(value => `<option value="${esc(value)}">${esc(typeLabel(value))}</option>`).join('')}`
+      typeSelect.innerHTML = `<option value="all">همهٔ انواع</option>${types.map(value => `<option value="${esc(value)}">${esc(typeLabel(value))}</option>`).join('')}`
       typeSelect.value = state.typeFilter
       typeSelect.disabled = state.loading || Boolean(state.loadError)
     }
@@ -258,42 +305,48 @@ export async function mountDocuments(db, user, el, isAdmin) {
       statusSelect.value = state.statusFilter
       statusSelect.disabled = state.loading || Boolean(state.loadError)
     }
+    const search = el.querySelector('#docSearch')
+    if (search && document.activeElement !== search) search.value = state.q
+    if (search) search.disabled = state.loading || Boolean(state.loadError)
+    const chips = el.querySelector('#docKindChips')
+    if (chips) {
+      chips.innerHTML = types.map(value => {
+        const count = docs.filter(doc => doc.doc_type === value).length
+        return `<button type="button" class="doc-chip${state.typeFilter === value ? ' is-active' : ''}" data-kind="${esc(value)}" aria-pressed="${state.typeFilter === value}">${icon(TYPE_ICON[value] || 'file')}<span>${esc(typeLabel(value))}</span><b class="mt-num">${faNumber(count)}</b></button>`
+      }).join('')
+    }
     const summary = el.querySelector('#docFilterSummary')
-    if (summary) summary.textContent = state.loading ? 'در حال دریافت فهرست مدارک…' : state.loadError ? 'فهرست مدارک دریافت نشد.' : `${faNumber(visibleDocuments().length)} مدرک با این فیلترها نمایش داده می‌شود.`
+    if (summary) {
+      summary.textContent = state.loading
+        ? 'در حال دریافت فهرست مدارک…'
+        : state.loadError
+          ? 'فهرست مدارک دریافت نشد.'
+          : `${faNumber(visibleDocuments().length)} از ${faNumber(docs.length)} مدرک`
+    }
     const reset = el.querySelector('#docResetFilters')
-    if (reset) reset.disabled = state.loading || (state.statusFilter === 'all' && state.typeFilter === 'all')
+    if (reset) reset.disabled = state.loading || !anyFilterActive()
   }
 
   function renderLists() {
     const main = el.querySelector('#docMainList')
     if (!main) return
     main.setAttribute('aria-busy', String(state.loading))
+    const count = el.querySelector('#docListCount')
     if (state.loading) {
       main.innerHTML = loading('در حال دریافت مدارک…')
+      if (count) count.textContent = 'در حال دریافت'
     } else if (state.loadError) {
       main.innerHTML = errorMarkup('دریافت مدارک ممکن نشد', state.loadError)
+      if (count) count.textContent = 'دریافت نشد'
     } else {
       const docs = visibleDocuments()
-      const filtered = state.statusFilter !== 'all' || state.typeFilter !== 'all'
+      if (count) count.textContent = `${faNumber(docs.length)} مدرک`
       if (!docs.length) {
-        const empty = filtered
-          ? emptyState('مدرکی با این فیلترها پیدا نشد', 'نوع یا وضعیت را تغییر دهید تا مدارک دیگر دیده شوند.', '<button type="button" class="secondary-button" data-action="reset-filters">پاک‌کردن فیلترها</button>')
-          : emptyState(admin ? 'هنوز مدرکی ثبت نشده است' : 'مدرکی برای نمایش وجود ندارد', admin ? 'مدارک ارسال‌شدهٔ کاربران اینجا نمایش داده می‌شوند.' : 'مدارک خود را از بخش بارگذاری ارسال کنید.', admin ? '' : '<button type="button" class="primary-button" data-action="focus-upload">ارسال اولین مدرک</button>')
-        main.innerHTML = empty
+        const filtered = anyFilterActive()
+        main.innerHTML = filtered
+          ? emptyState('مدرکی با این فیلترها پیدا نشد', 'عبارت جست‌وجو یا فیلترها را تغییر دهید تا مدارک دیگر دیده شوند.', '<button type="button" class="mt-btn mt-btn--outline mt-btn--sm" data-action="reset-filters">پاک‌کردن فیلترها</button>')
+          : emptyState(admin ? 'هنوز مدرکی ثبت نشده است' : 'مدرکی برای نمایش وجود ندارد', admin ? 'مدارک ارسال‌شدهٔ کاربران اینجا نمایش داده می‌شوند.' : 'مدارک خود را از بخش بارگذاری ارسال کنید.', admin ? '' : '<button type="button" class="mt-btn mt-btn--primary mt-btn--sm" data-action="focus-upload">ارسال اولین مدرک</button>')
       } else main.innerHTML = documentsMarkup(docs)
-    }
-
-    const queue = el.querySelector('#docPendingList')
-    if (queue && admin) {
-      queue.setAttribute('aria-busy', String(state.loading))
-      if (state.loading) queue.innerHTML = loading('در حال دریافت صف بررسی…')
-      else if (state.loadError) queue.innerHTML = errorMarkup('دریافت صف بررسی ممکن نشد', state.loadError)
-      else {
-        const pending = state.docs.filter(doc => PENDING.has(doc.status) && (state.typeFilter === 'all' || doc.doc_type === state.typeFilter))
-        queue.innerHTML = pending.length
-          ? documentsMarkup(pending, true)
-          : emptyState('صف بررسی خالی است', state.typeFilter === 'all' ? 'در حال حاضر مدرک منتظر بررسی وجود ندارد.' : 'مدرکی با این نوع در صف بررسی نیست.')
-      }
     }
   }
 
@@ -303,7 +356,7 @@ export async function mountDocuments(db, user, el, isAdmin) {
     const busy = state.loading || state.uploading || state.reviewing.size > 0
     button.disabled = busy
     button.setAttribute('aria-busy', String(state.loading))
-    button.innerHTML = `${icon('refresh', state.loading ? 'docs-spin' : '')}<span>${state.loading ? 'در حال تازه‌سازی…' : 'تازه‌سازی'}</span>`
+    button.innerHTML = `${icon('refresh', state.loading ? 'doc-spin' : '')}<span>${state.loading ? 'در حال تازه‌سازی…' : 'تازه‌سازی'}</span>`
   }
 
   function syncUploadForm() {
@@ -356,7 +409,7 @@ export async function mountDocuments(db, user, el, isAdmin) {
     el.querySelector('#docDropzone')?.classList.toggle('is-invalid', Boolean(state.fileError))
     if (preview) {
       preview.hidden = !state.selectedFile
-      preview.innerHTML = state.selectedFile ? `<span class="docs-file-symbol">${icon('file')}</span><span class="docs-file-copy"><span class="docs-file-name">${esc(safeFileName(state.selectedFile.name))}</span><small>${esc(fileSize(state.selectedFile.size))} · ${esc(MIME_LABELS[state.selectedFile.type] || 'فرمت فایل')}</small></span><button type="button" class="docs-remove-file" data-action="clear-file" aria-label="حذف فایل انتخاب‌شده" ${state.uploading || state.pendingRegistration || !state.available ? 'disabled' : ''}>حذف</button>` : ''
+      preview.innerHTML = state.selectedFile ? `<span class="doc-preview-ico">${icon('file')}</span><span><b>${esc(safeFileName(state.selectedFile.name))}</b><small>${esc(fileSize(state.selectedFile.size))} · ${esc(MIME_LABELS[state.selectedFile.type] || 'فرمت فایل')}</small></span><button type="button" class="mt-btn mt-btn--ghost mt-btn--sm" data-action="clear-file" aria-label="حذف فایل انتخاب‌شده" ${state.uploading || state.pendingRegistration || !state.available ? 'disabled' : ''}>حذف</button>` : ''
     }
     const pendingNote = el.querySelector('#docPendingRegistration')
     if (pendingNote) {
@@ -709,42 +762,6 @@ export async function mountDocuments(db, user, el, isAdmin) {
     }
   }
 
-  async function askRejectionReason(doc) {
-    const promise = promptDialog('ثبت دلیل رد مدرک', [{
-      name: 'reason', label: 'دلیل رد', type: 'textarea', required: true, maxlength: 1000,
-      placeholder: 'دلیل رد را واضح و قابل پیگیری بنویسید…', hint: 'این متن برای ارسال‌کنندهٔ مدرک نمایش داده می‌شود.'
-    }], {
-      description: `مدرک «${safeFileName(doc.file_name)}» رد می‌شود. نوشتن دلیل رد الزامی است.`,
-      confirmText: 'رد و ثبت دلیل', cancelText: 'انصراف'
-    })
-    const backdrop = [...document.querySelectorAll('.sy-dialog-backdrop')].at(-1)
-    const form = backdrop?.querySelector('form')
-    const textarea = form?.querySelector('textarea[name="reason"]')
-    if (form && textarea) {
-      form.noValidate = true
-      const inlineError = document.createElement('p')
-      inlineError.className = 'docs-dialog-error'
-      inlineError.setAttribute('role', 'alert')
-      inlineError.hidden = true
-      textarea.closest('label')?.appendChild(inlineError)
-      textarea.addEventListener('input', () => {
-        inlineError.hidden = true
-        textarea.removeAttribute('aria-invalid')
-      })
-      form.addEventListener('submit', event => {
-        if (textarea.value.trim().length >= 3) return
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        inlineError.textContent = 'دلیل رد را در حداقل ۳ نویسه بنویسید؛ این بخش نمی‌تواند خالی باشد.'
-        inlineError.hidden = false
-        textarea.setAttribute('aria-invalid', 'true')
-        textarea.focus()
-      }, { capture: true })
-    }
-    const values = await promise
-    return values ? { reason: String(values.reason || '').trim() } : null
-  }
-
   function updateReviewButtons() {
     const busy = state.uploading || state.reviewing.size > 0
     el.querySelectorAll('[data-action="review"]').forEach(button => { button.disabled = busy })
@@ -752,27 +769,70 @@ export async function mountDocuments(db, user, el, isAdmin) {
     syncUploadForm()
   }
 
-  async function reviewDocument(doc, nextStatus) {
-    if (!admin || !doc || state.uploading || state.reviewing.size > 0 || !PENDING.has(doc.status)) return
-    if (!['in_review', 'approved', 'rejected'].includes(nextStatus)) return
-    if (doc.status === 'in_review' && nextStatus === 'in_review') return
+  function closeReviewModal() {
+    const modal = el.querySelector('#docReviewModal')
+    if (!modal || modal.hidden) return
+    modal.hidden = true
+    document.body.style.overflow = ''
+    state.reviewTarget = null
+    el.querySelector('#docReviewError').hidden = true
+    el.querySelector('#docReviewNote').value = ''
+  }
+
+  function openReviewModal(doc, nextStatus) {
+    const modal = el.querySelector('#docReviewModal')
+    if (!modal) return
+    state.reviewTarget = { doc, nextStatus }
+    const rejecting = nextStatus === 'rejected'
+    el.querySelector('#docReviewTitle').textContent = rejecting ? 'رد مدرک' : 'تأیید مدرک'
+    el.querySelector('#docReviewHint').textContent = rejecting
+      ? 'دلیل رد برای ارسال‌کننده نمایش داده می‌شود؛ لحن آن باید روشن و قابل پیگیری باشد.'
+      : 'تأیید مدرک فقط وضعیت بررسی را ثبت می‌کند و سفارش یا مبلغی را تغییر نمی‌دهد.'
+    el.querySelector('#docReviewSummary').innerHTML = `<span>مدرک: <b>${esc(safeFileName(doc.file_name))}</b></span><span>نوع: <b>${esc(typeLabel(doc.doc_type))}</b></span><span>سفارش مرتبط: <b>${orderLabel(doc.order_id)}</b></span>`
+    el.querySelector('#docReviewReq').textContent = rejecting ? '(الزامی)' : '(اختیاری)'
+    const note = el.querySelector('#docReviewNote')
+    note.value = ''
+    note.placeholder = rejecting ? 'دلیل رد را واضح و قابل پیگیری بنویسید…' : 'در صورت نیاز، توضیح کوتاهی برای تأیید بنویسید…'
+    note.setAttribute('aria-invalid', 'false')
+    const error = el.querySelector('#docReviewError')
+    error.hidden = true
+    error.textContent = ''
+    const submit = el.querySelector('#docReviewSubmit')
+    submit.className = `mt-btn ${rejecting ? 'mt-btn--danger' : 'mt-btn--primary'}`
+    submit.textContent = rejecting ? 'رد و ثبت دلیل' : 'تأیید مدرک'
+    modal.hidden = false
+    document.body.style.overflow = 'hidden'
+    requestAnimationFrame(() => note.focus())
+  }
+
+  function reviewError(text) {
+    const error = el.querySelector('#docReviewError')
+    const note = el.querySelector('#docReviewNote')
+    error.textContent = text
+    error.hidden = false
+    note.setAttribute('aria-invalid', 'true')
+    note.focus()
+  }
+
+  async function submitReview() {
+    const target = state.reviewTarget
+    if (!target || state.reviewing.size > 0) return
+    const noteEl = el.querySelector('#docReviewNote')
+    const note = String(noteEl?.value || '').trim()
+    if (target.nextStatus === 'rejected' && note.length < 3) {
+      reviewError('دلیل رد را در حداقل ۳ نویسه بنویسید؛ این بخش نمی‌تواند خالی باشد.')
+      return
+    }
+    closeReviewModal()
+    await performReview(target.doc, target.nextStatus, note || null)
+  }
+
+  async function performReview(doc, nextStatus, note) {
     const id = String(doc.id)
+    if (!admin || state.uploading || state.reviewing.size > 0 || !PENDING.has(doc.status)) return
     state.reviewing.add(id)
     updateReviewButtons()
     try {
-      let note = null
-      if (nextStatus === 'rejected') {
-        const values = await askRejectionReason(doc)
-        if (!values) return
-        note = values.reason
-      } else {
-        const title = nextStatus === 'approved' ? 'تأیید مدرک' : 'انتقال به بررسی'
-        const description = nextStatus === 'approved'
-          ? `مدرک «${safeFileName(doc.file_name)}» تأیید شود؟ این وضعیت برای ارسال‌کننده ثبت می‌شود.`
-          : `مدرک «${safeFileName(doc.file_name)}» به صف «در حال بررسی» منتقل شود؟`
-        const confirmed = await confirmDialog(title, description, { danger: false, confirmText: nextStatus === 'approved' ? 'تأیید مدرک' : 'انتقال به بررسی', cancelText: 'انصراف' })
-        if (!confirmed) return
-      }
       if (!current()) return
       if (typeof db.rpc !== 'function') {
         const text = 'لطفاً دوباره تلاش کنید و در صورت ادامهٔ مشکل با پشتیبانی تماس بگیرید.'
@@ -803,68 +863,128 @@ export async function mountDocuments(db, user, el, isAdmin) {
     }
   }
 
-  el.innerHTML = `<section class="content-section docs-page" dir="rtl" aria-labelledby="docsPageTitle">
-    <header class="docs-hero">
-      <div><span class="eyebrow">متالینو · فضای مستندات</span><h1 id="docsPageTitle">${admin ? 'مدیریت مدارک' : 'مدارک و پیوست‌ها'}</h1><p>${admin ? 'همهٔ مدارک ثبت‌شده را پیگیری کنید، فایل‌ها را ببینید و مدارک منتظر بررسی را نهایی کنید.' : 'مدارک خود و سفارش‌های قابل دسترسی را یک‌جا ارسال و وضعیت بررسی آن‌ها را پیگیری کنید.'}</p></div>
-      ${admin ? '<span class="docs-admin-badge">دسترسی مدیر سامانه</span>' : ''}
-    </header>
-    <div class="kpi-grid" aria-label="خلاصهٔ مدارک">
-      <div class="kpi-card"><span>${admin ? 'کل مدارک' : 'مدارک در دسترس'}</span><b data-metric="total">—</b><em>مجموع فایل‌های ثبت‌شده</em></div>
-      <div class="kpi-card"><span>در انتظار بررسی</span><b data-metric="pending">—</b><em>ارسال‌شده یا در حال بررسی</em></div>
-      <div class="kpi-card"><span>تأییدشده</span><b data-metric="approved">—</b><em>بررسی نهایی‌شده</em></div>
-    </div>
-    <div class="docs-upload-layout">
-      <section class="panel form-card" aria-labelledby="docsUploadTitle">
-        <div class="docs-form-head"><div><h2 id="docsUploadTitle">ارسال مدرک جدید</h2><p>اطلاعات مدرک را انتخاب کنید و فایل معتبر را بارگذاری کنید.</p></div>${icon('upload')}</div>
-        <form id="docForm" class="docs-form" novalidate>
-          <div class="form-grid">
-            <label>نوع مدرک<select name="type" required aria-required="true">${Object.entries(TYPES).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}</select></label>
-            <label>سفارش مرتبط<select name="order"><option value="">بدون سفارش</option>${state.orders.map(order => `<option value="${esc(order.id)}">سفارش ${esc(order.order_number || 'ثبت‌شده')}</option>`).join('')}</select></label>
-          </div>
-          <div class="docs-order-tools">
-            <label>جستجوی شماره سفارش<input id="docOrderSearch" type="search" inputmode="search" autocomplete="off" placeholder="مثلاً شمارهٔ سفارش"></label>
-            <button type="button" class="secondary-button" data-action="search-orders">جستجو</button>
-            <button type="button" class="secondary-button" data-action="more-orders" hidden>سفارش‌های بیشتر</button>
-          </div>
-          <p id="docOrdersStatus" class="docs-order-status" aria-live="polite"></p>
-          <p id="docOrdersWarning" class="docs-orders-warning" role="status" hidden></p>
-          <p id="docPendingRegistration" class="docs-pending-note" role="status" hidden></p>
-          <div>
-            <label id="docDropzone" class="docs-dropzone" for="docFile" aria-describedby="docFileHint docFileError">
-              <span class="docs-upload-mark">${icon('upload')}</span>
-              <span class="docs-drop-copy"><strong id="docDropTitle">مدرک را اینجا رها کنید یا انتخاب کنید</strong><span id="docDropText">PDF یا تصویر JPEG، PNG و WebP؛ حداکثر ۱۰ مگابایت</span><span id="docFileHint" class="docs-hint">هر مدرک به‌صورت جداگانه ارسال می‌شود.</span></span>
-              <input id="docFile" class="docs-file-input" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required aria-required="true">
-            </label>
-            <div id="docFilePreview" class="docs-file-preview" hidden></div>
-            <p id="docFileError" class="docs-field-error" role="alert"></p>
-          </div>
-          <div id="docMsg" class="docs-message-slot" aria-live="polite"></div>
-          <button id="docSubmit" class="primary-button docs-submit" type="submit">${icon('upload')}<span>ارسال مدرک</span></button>
-        </form>
-      </section>
-      <aside class="panel docs-guide" aria-labelledby="docsGuideTitle">
-        <h2 id="docsGuideTitle">${icon('shield')}راهنمای ارسال و بررسی</h2>
-        <p>فایل‌های خوانا و کامل بفرستید تا بررسی مدرک سریع‌تر انجام شود.</p>
-        <ul class="docs-guide-list">
-          <li>${icon('check')}<span><strong>فرمت مجاز:</strong> PDF و تصاویر JPEG، PNG و WebP با حداکثر حجم ۱۰ مگابایت.</span></li>
-          <li>${icon('clock')}<span><strong>پیگیری وضعیت:</strong> پس از ارسال، مدرک در حالت «ارسال‌شده» قرار می‌گیرد و تا پایان بررسی قابل پیگیری است.</span></li>
-          <li>${icon('info')}<span><strong>دلیل رد:</strong> اگر مدرکی تأیید نشود، یادداشت بررسی در کنار همان مدرک نمایش داده می‌شود.</span></li>
-        </ul>
-      </aside>
-    </div>
-    <div id="docListMsg" class="docs-message-slot" aria-live="polite"></div>
-    <section class="panel" aria-labelledby="docsListTitle">
-      <div class="docs-section-head"><div><h2 id="docsListTitle">${admin ? 'همهٔ مدارک' : 'مدارک در دسترس'}</h2><p>مدارک خود و سفارش‌هایی که به آن‌ها دسترسی دارید؛ بر اساس نوع و وضعیت فهرست را محدود کنید.</p></div><button id="docRefresh" type="button" class="secondary-button docs-refresh" data-action="refresh">${icon('refresh')}<span>تازه‌سازی</span></button></div>
-      <div class="docs-filters">
-        <label>وضعیت مدرک<select id="docStatusFilter"><option value="all">همهٔ وضعیت‌ها</option>${Object.entries(STATUS).map(([key, value]) => `<option value="${key}">${value[0]}</option>`).join('')}</select></label>
-        <label>نوع مدرک<select id="docTypeFilter"><option value="all">همه انواع</option></select></label>
-        <button id="docResetFilters" class="secondary-button docs-reset" type="button" data-action="reset-filters">پاک‌کردن فیلترها</button>
+  async function reviewDocument(doc, nextStatus) {
+    if (!admin || !doc || state.uploading || state.reviewing.size > 0 || !PENDING.has(doc.status)) return
+    if (!['in_review', 'approved', 'rejected'].includes(nextStatus)) return
+    if (doc.status === 'in_review' && nextStatus === 'in_review') return
+    if (nextStatus === 'in_review') {
+      const confirmed = await confirmDialog('انتقال به بررسی', `مدرک «${safeFileName(doc.file_name)}» به صف «در حال بررسی» منتقل شود؟`, { danger: false, confirmText: 'انتقال به بررسی', cancelText: 'انصراف' })
+      if (!confirmed || !current()) return
+      await performReview(doc, 'in_review', null)
+      return
+    }
+    openReviewModal(doc, nextStatus)
+  }
+
+  function setUploadVisible(show) {
+    state.showUpload = Boolean(show)
+    const wrap = el.querySelector('#docUploadWrap')
+    if (wrap) wrap.hidden = !state.showUpload
+    const toggle = el.querySelector('[data-action="toggle-upload"]')
+    if (toggle) toggle.setAttribute('aria-expanded', String(state.showUpload))
+    if (state.showUpload) el.querySelector('#docUploadWrap')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
+
+  el.innerHTML = `<div class="mt-page doc-page" dir="rtl">
+    <header class="mt-pagehead">
+      <div>
+        <span class="mt-eyebrow">${admin ? 'مدیریت مدارک' : 'میز اسناد و مدارک'}</span>
+        <h1>${admin ? 'بررسی مدارک سفارش‌ها' : 'مدارک و پیوست‌ها'}</h1>
+        <p>${admin ? 'مدارک ارسال‌شده را بررسی، تأیید یا رد کنید؛ وضعیت هر مدرک بلافاصله برای ارسال‌کننده ثبت می‌شود.' : 'مدارک سفارش‌های خود را ارسال کنید و وضعیت بررسی آن‌ها را یک‌جا پیگیری کنید.'}</p>
       </div>
-      <p id="docFilterSummary" class="docs-filter-summary" aria-live="polite"></p>
+      <div class="mt-pagehead-actions">
+        ${admin ? `<button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-action="toggle-upload" aria-expanded="${state.showUpload}">${icon('upload')} ارسال مدرک</button>` : ''}
+        <button id="docRefresh" class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-action="refresh">${icon('refresh')}<span>تازه‌سازی</span></button>
+      </div>
+    </header>
+
+    <div class="doc-kpis" aria-label="خلاصهٔ مدارک">
+      <article class="mt-surface mt-stat mt-lift"><div class="mt-stat-top"><span class="mt-stat-label">کل مدارک</span><span class="mt-stat-icon">${icon('files')}</span></div><b class="mt-stat-value mt-num" data-metric="total">—</b><span class="mt-stat-hint">همهٔ مدارک در دسترس</span></article>
+      <article class="mt-surface mt-stat mt-lift"><div class="mt-stat-top"><span class="mt-stat-label">در انتظار بررسی</span><span class="mt-stat-icon mt-stat-icon--warning">${icon('clock')}</span></div><b class="mt-stat-value mt-num" data-metric="pending">—</b><span class="mt-stat-hint">ارسال‌شده یا در حال بررسی</span></article>
+      <article class="mt-surface mt-stat mt-lift"><div class="mt-stat-top"><span class="mt-stat-label">تأییدشده</span><span class="mt-stat-icon mt-stat-icon--deep">${icon('check')}</span></div><b class="mt-stat-value mt-num" data-metric="approved">—</b><span class="mt-stat-hint">بررسی نهایی‌شده</span></article>
+      <article class="mt-surface mt-stat mt-lift"><div class="mt-stat-top"><span class="mt-stat-label">ردشده</span><span class="mt-stat-icon mt-stat-icon--danger">${icon('xcircle')}</span></div><b class="mt-stat-value mt-num" data-metric="rejected">—</b><span class="mt-stat-hint">نیازمند اصلاح و ارسال دوباره</span></article>
+    </div>
+
+    <div id="docUploadWrap" ${admin && !state.showUpload ? 'hidden' : ''}>
+      <div class="doc-upload-grid">
+        <section class="mt-surface mt-panel" aria-labelledby="docsUploadTitle">
+          <div class="mt-panel-head"><div><h2 id="docsUploadTitle">ارسال مدرک جدید</h2><p>اطلاعات مدرک را انتخاب کنید و فایل معتبر را بارگذاری کنید.</p></div></div>
+          <form id="docForm" novalidate>
+            <div class="doc-form-grid">
+              <label class="mt-label">نوع مدرک<select class="mt-select" name="type" required aria-required="true">${Object.entries(TYPES).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}</select></label>
+              <label class="mt-label">سفارش مرتبط<select class="mt-select" name="order"><option value="">بدون سفارش</option>${state.orders.map(order => `<option value="${esc(order.id)}">سفارش ${esc(order.order_number || 'ثبت‌شده')}</option>`).join('')}</select></label>
+            </div>
+            <div class="doc-orders" style="margin-top:.7rem">
+              <label class="mt-label">جستجوی شماره سفارش<input id="docOrderSearch" class="mt-input" type="search" inputmode="search" autocomplete="off" placeholder="مثلاً شمارهٔ سفارش"></label>
+              <button type="button" class="mt-btn mt-btn--outline mt-btn--sm" data-action="search-orders">${icon('search')} جستجو</button>
+              <button type="button" class="mt-btn mt-btn--ghost mt-btn--sm" data-action="more-orders" hidden>سفارش‌های بیشتر</button>
+            </div>
+            <p id="docOrdersStatus" class="doc-orders-status" aria-live="polite"></p>
+            <p id="docOrdersWarning" class="doc-error" role="status" hidden></p>
+            <p id="docPendingRegistration" class="doc-note doc-note--ok" role="status" hidden></p>
+            <div style="margin-top:.7rem">
+              <label id="docDropzone" class="doc-drop" for="docFile" aria-describedby="docFileHint docFileError">
+                <span class="doc-drop-mark">${icon('upload')}</span>
+                <span><b id="docDropTitle">مدرک را اینجا رها کنید یا انتخاب کنید</b><span id="docDropText">PDF یا تصویر JPEG، PNG و WebP؛ حداکثر ۱۰ مگابایت</span><span id="docFileHint" class="doc-hint">هر مدرک به‌صورت جداگانه ارسال می‌شود.</span></span>
+                <input id="docFile" class="doc-file-input" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required aria-required="true">
+              </label>
+              <div id="docFilePreview" class="doc-preview" style="margin-top:.55rem" hidden></div>
+              <p id="docFileError" class="doc-error" role="alert"></p>
+            </div>
+            <div id="docMsg" class="doc-msg" aria-live="polite" style="margin-top:.6rem"></div>
+            <button id="docSubmit" class="mt-btn mt-btn--primary" type="submit" style="width:100%;margin-top:.7rem">${icon('upload')}<span>ارسال مدرک</span></button>
+          </form>
+        </section>
+        <aside class="mt-surface mt-panel doc-guide" aria-labelledby="docsGuideTitle">
+          <div class="mt-panel-head"><div><h2 id="docsGuideTitle">راهنمای ارسال و بررسی</h2><p>فایل خوانا و کامل بفرستید تا بررسی سریع‌تر انجام شود.</p></div>${icon('shield')}</div>
+          <ul class="doc-guide-list">
+            <li>${icon('check')}<span><strong>فرمت مجاز:</strong> PDF و تصاویر JPEG، PNG و WebP با حداکثر حجم ۱۰ مگابایت.</span></li>
+            <li>${icon('clock')}<span><strong>پیگیری وضعیت:</strong> پس از ارسال، مدرک در حالت «ارسال‌شده» قرار می‌گیرد و تا پایان بررسی قابل پیگیری است.</span></li>
+            <li>${icon('info')}<span><strong>دلیل رد:</strong> اگر مدرکی تأیید نشود، یادداشت بررسی در کنار همان مدرک نمایش داده می‌شود.</span></li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+
+    <section class="mt-surface mt-panel doc-filter" aria-label="پالایش مدارک">
+      <div class="doc-filter-row">
+        <label class="mt-searchbox">${icon('search')}<input id="docSearch" type="search" maxlength="80" autocomplete="off" placeholder="نام فایل، نوع مدرک، شمارهٔ سفارش…" aria-label="جست‌وجوی مدرک"></label>
+        <select id="docStatusFilter" class="mt-select" aria-label="وضعیت مدرک"><option value="all">همهٔ وضعیت‌ها</option>${Object.entries(STATUS).map(([key, value]) => `<option value="${key}">${value.label}</option>`).join('')}</select>
+        <select id="docTypeFilter" class="mt-select" aria-label="نوع مدرک"><option value="all">همهٔ انواع</option></select>
+        <button id="docResetFilters" class="mt-btn mt-btn--ghost mt-btn--sm" type="button" data-action="reset-filters">${icon('refresh')} پاک‌کردن</button>
+        <span id="docFilterSummary" class="doc-count" aria-live="polite"></span>
+      </div>
+      <div id="docKindChips" class="doc-chips" aria-label="پالایش بر اساس نوع مدرک"></div>
+    </section>
+
+    <div id="docListMsg" class="doc-msg" aria-live="polite"></div>
+    <section class="mt-surface mt-panel" aria-labelledby="docsListTitle">
+      <div class="mt-panel-head"><div><h2 id="docsListTitle">${admin ? 'همهٔ مدارک' : 'مدارک من'}</h2><p>مدارک در انتظار بررسی بالای فهرست می‌آیند؛ با جست‌وجو و نوع مدرک فهرست را محدود کنید.</p></div><span id="docListCount" class="mt-badge mt-badge--neutral">—</span></div>
       <div id="docMainList"></div>
     </section>
-    ${admin ? `<section class="panel" aria-labelledby="docsPendingTitle"><div class="docs-section-head"><div><h2 id="docsPendingTitle">صف بررسی مدارک</h2><p>مدارک ارسال‌شده و در حال بررسی؛ فیلتر نوع روی این صف نیز اعمال می‌شود.</p></div><span class="status-pill">ویژهٔ مدیر</span></div><div id="docPendingList"></div></section>` : ''}
-  </section>`
+
+    <div class="doc-foot">${icon('info')}<span>تأیید یا رد مدرک فقط وضعیت بررسی را ثبت می‌کند و هیچ مبلغ یا سفارشی را جابه‌جا نمی‌کند. یادداشت بررسی برای ارسال‌کننده نمایش داده می‌شود.</span></div>
+
+    <div id="docReviewModal" class="sy-dialog-backdrop doc-modal-backdrop" hidden>
+      <section class="sy-dialog doc-modal" role="dialog" aria-modal="true" aria-labelledby="docReviewTitle" aria-describedby="docReviewHint">
+        <div class="doc-modal-head">
+          <div><span class="mt-eyebrow">بررسی مدرک</span><h2 id="docReviewTitle">تأیید مدرک</h2><p id="docReviewHint"></p></div>
+          <button class="mt-icon-btn" type="button" data-action="close-review" aria-label="بستن">${icon('close')}</button>
+        </div>
+        <form id="docReviewForm" class="doc-review-form" novalidate>
+          <div id="docReviewSummary" class="doc-summary"></div>
+          <label class="mt-label" for="docReviewNote">یادداشت بررسی <span id="docReviewReq">(اختیاری)</span>
+            <textarea id="docReviewNote" name="reason" class="mt-textarea" maxlength="1000" aria-describedby="docReviewError"></textarea>
+          </label>
+          <p id="docReviewError" class="docs-dialog-error doc-error" role="alert" hidden></p>
+          <div class="doc-modal-actions">
+            <button id="docReviewSubmit" class="mt-btn mt-btn--primary" type="submit">تأیید مدرک</button>
+            <button class="mt-btn mt-btn--outline" type="button" data-action="close-review">انصراف</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>`
 
   const form = el.querySelector('#docForm')
   const fileInput = el.querySelector('#docFile')
@@ -901,8 +1021,37 @@ export async function mountDocuments(db, user, el, isAdmin) {
     const files = [...(event.dataTransfer?.files || [])]
     if (files.length) selectFile(files[0], files.length > 1)
   }
+  const search = el.querySelector('#docSearch')
+  search.oninput = event => {
+    state.q = event.target.value
+    renderFilters()
+    renderLists()
+    const reset = el.querySelector('#docResetFilters')
+    if (reset) reset.disabled = !anyFilterActive()
+  }
   el.querySelector('#docStatusFilter').onchange = event => { state.statusFilter = event.target.value; renderFilters(); renderLists() }
   el.querySelector('#docTypeFilter').onchange = event => { state.typeFilter = event.target.value; renderFilters(); renderLists() }
+  el.querySelector('#docKindChips').onclick = event => {
+    const chip = event.target?.closest?.('[data-kind]')
+    if (!chip) return
+    const value = chip.dataset.kind
+    state.typeFilter = state.typeFilter === value ? 'all' : value
+    renderFilters()
+    renderLists()
+  }
+  const modal = el.querySelector('#docReviewModal')
+  modal.addEventListener('click', event => { if (event.target === modal) closeReviewModal() })
+  el.querySelector('#docReviewForm').addEventListener('submit', event => { event.preventDefault(); submitReview() })
+  el.querySelector('#docReviewNote').addEventListener('input', () => {
+    const note = el.querySelector('#docReviewNote')
+    note.setAttribute('aria-invalid', 'false')
+    el.querySelector('#docReviewError').hidden = true
+  })
+  const onKey = event => {
+    if (!current()) { document.removeEventListener('keydown', onKey); return }
+    if (event.key === 'Escape' && !modal.hidden) closeReviewModal()
+  }
+  document.addEventListener('keydown', onKey)
   el.onclick = event => {
     const button = event.target?.closest?.('[data-action]')
     if (!button || button.disabled || !el.contains(button)) return
@@ -910,11 +1059,21 @@ export async function mountDocuments(db, user, el, isAdmin) {
     if (action === 'refresh') { if (!state.uploading && state.reviewing.size === 0) loadDocuments() }
     else if (action === 'search-orders') { if (!button.disabled) loadOrders() }
     else if (action === 'more-orders') { if (!button.disabled) loadOrders(true) }
-    else if (action === 'reset-filters') { state.statusFilter = 'all'; state.typeFilter = 'all'; renderFilters(); renderLists() }
-    else if (action === 'focus-upload') { form.scrollIntoView({ block: 'center' }); fileInput.focus({ preventScroll: true }) }
+    else if (action === 'reset-filters') {
+      state.q = ''
+      state.statusFilter = 'all'
+      state.typeFilter = 'all'
+      const searchInput = el.querySelector('#docSearch')
+      if (searchInput) searchInput.value = ''
+      renderFilters()
+      renderLists()
+    }
+    else if (action === 'toggle-upload') setUploadVisible(!state.showUpload)
+    else if (action === 'focus-upload') { setUploadVisible(true); requestAnimationFrame(() => el.querySelector('#docFile')?.focus({ preventScroll: true })) }
     else if (action === 'clear-file') clearFile()
     else if (action === 'view') { const doc = findDocument(button.dataset.docId); if (doc) viewDocument(doc) }
     else if (action === 'review') { const doc = findDocument(button.dataset.docId); if (doc) reviewDocument(doc, button.dataset.nextStatus) }
+    else if (action === 'close-review') closeReviewModal()
   }
 
   renderAll()

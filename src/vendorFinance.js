@@ -8,21 +8,37 @@ import './charts.css'
 
 const STYLE_ID = 'vendor-finance-styles'
 const PAGE_CSS = `
-.vf-page{--vf-warning-bg:#fff6df;--vf-warning:#94631c;--vf-danger-bg:#fff0ed;--vf-danger:#a43d35;direction:rtl;text-align:right;color:var(--color-ink)}
-.vf-page *{box-sizing:border-box}.vf-hero,.vf-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.vf-hero{margin-bottom:1.25rem}.vf-hero h2{margin:0;color:var(--color-forest-950);font-size:clamp(1.55rem,3vw,2.1rem);font-weight:900;line-height:1.6}.vf-hero p{max-width:48rem;margin:.5rem 0 0;color:var(--color-mute);font-size:.84rem;line-height:2}
-.vf-page button{min-height:2.65rem}.vf-page button:focus-visible{outline:3px solid var(--color-forest-300);outline-offset:3px}.vf-page button:disabled{cursor:not-allowed;opacity:.55}
-.vf-page #vendorFinanceMessage:empty{display:none}.vf-page .sy-notice{margin:0 0 1rem}.vf-section{display:grid;gap:.9rem;min-width:0;margin-top:1.25rem;padding:1.1rem;background:var(--color-paper);border:1px solid var(--color-line);border-radius:1rem;box-shadow:var(--shadow-card)}
-.vf-section-head h3{margin:0;color:var(--color-forest-950);font-size:1rem;font-weight:900}.vf-section-head p{margin:.3rem 0 0;color:var(--color-mute);font-size:.76rem;line-height:1.9}
-.vf-balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.85rem}.vf-balance{display:grid;gap:.8rem;min-width:0;padding:1rem;border:1px solid var(--color-line);border-radius:.85rem;background:var(--color-paper-2)}
-.vf-balance h4{margin:0;font-size:.9rem;font-weight:900;overflow-wrap:anywhere}.vf-primary{display:grid;gap:.2rem;min-width:0}.vf-primary strong{font-size:.82rem;overflow-wrap:anywhere}.vf-primary small,.vf-sub{color:var(--color-mute);font-size:.68rem;line-height:1.8;overflow-wrap:anywhere}
-.vf-money{font-weight:900;color:var(--color-forest-900);white-space:nowrap;font-variant-numeric:tabular-nums}.vf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:0}.vf-stats div{min-width:0}.vf-stats dt{color:var(--color-mute);font-size:.65rem}.vf-stats dd{margin:.25rem 0 0;font-size:.76rem;font-weight:800;overflow-wrap:anywhere}
-.vf-table-wrap{min-width:0;overflow-x:auto;border:1px solid var(--color-line);border-radius:.8rem}.vf-table{width:100%;min-width:46rem;border-collapse:collapse;font-size:.78rem}.vf-table th{padding:.75rem .85rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.69rem;text-align:right;white-space:nowrap}.vf-table td{padding:.85rem;border-top:1px solid var(--color-line);vertical-align:middle}.vf-table tbody tr:hover{background:var(--color-forest-50)}
-.vf-status{display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .6rem;border-radius:999px;background:var(--color-forest-100);color:var(--color-forest-800);font-size:.66rem;font-weight:800;white-space:nowrap}.vf-status::before{content:"";width:.35rem;height:.35rem;border-radius:50%;background:currentColor}.vf-status--warning{background:var(--vf-warning-bg);color:var(--vf-warning)}.vf-status--danger{background:var(--vf-danger-bg);color:var(--vf-danger)}
-.vf-page .sy-empty{padding:1.5rem .8rem}.vf-page .sy-loading{min-height:11rem}.vf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.vf-page{direction:rtl;text-align:right;color:rgb(var(--mt-fg))}
+.vf-page *{box-sizing:border-box}
+.vf-page button:focus-visible{outline:3px solid rgb(var(--mt-primary)/.35);outline-offset:3px}
+.vf-page button:disabled{cursor:not-allowed;opacity:.55}
+.vf-page #vendorFinanceMessage:empty{display:none}
+.vf-page .sy-notice{margin:0 0 1rem}
+.vf-page .sy-empty{padding:1.6rem 1rem;border:1px dashed rgb(var(--mt-line));border-radius:1.25rem;background:rgb(var(--mt-fg)/.02)}
+.vf-page .sy-loading{min-height:11rem}
+.vf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(min-width:900px){.vf-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+.vf-kpi-value{font-size:1.4rem!important;line-height:1.3!important;white-space:nowrap}
+.vf-section{display:grid;gap:.95rem;min-width:0;padding:1.25rem;background:linear-gradient(180deg,var(--mt-sheen),var(--mt-sheen-2)),rgb(var(--mt-surface));border:1px solid rgb(var(--mt-line)/.75);border-radius:1.5rem;box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset)}
+.vf-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.vf-section-head h3{margin:0;color:rgb(var(--mt-fg));font-size:1rem;font-weight:800}
+.vf-section-head p{margin:.3rem 0 0;max-width:44rem;color:rgb(var(--mt-fg-2));font-size:.74rem;line-height:1.95}
+.vf-balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.9rem}
+.vf-balance{display:flex;flex-direction:column;gap:.9rem;min-width:0;padding:1rem 1.05rem;border:1px solid rgb(var(--mt-line)/.85);border-radius:1.15rem;background:rgb(var(--mt-fg)/.025)}
+.vf-balance h4{margin:0;font-size:.92rem;font-weight:800;color:rgb(var(--mt-fg));overflow-wrap:anywhere}
+.vf-balance .mt-btn{width:100%}
+.vf-primary{display:grid;gap:.2rem;min-width:0}.vf-primary strong{font-size:.82rem;color:rgb(var(--mt-fg));overflow-wrap:anywhere}.vf-primary small,.vf-sub{color:rgb(var(--mt-fg-2));font-size:.68rem;line-height:1.8;overflow-wrap:anywhere}
+.vf-money{font-weight:800;color:rgb(var(--mt-primary));white-space:nowrap;font-variant-numeric:tabular-nums}
+.vf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:0}.vf-stats div{min-width:0}.vf-stats dt{color:rgb(var(--mt-fg-2));font-size:.65rem}.vf-stats dd{margin:.25rem 0 0;font-size:.76rem;font-weight:800;color:rgb(var(--mt-fg));overflow-wrap:anywhere}
+.vf-table-wrap{min-width:0;overflow-x:auto;border:1px solid rgb(var(--mt-line)/.8);border-radius:1.1rem;background:rgb(var(--mt-surface))}
+.vf-table{width:100%;min-width:46rem;border-collapse:collapse;font-size:.78rem}.vf-table caption{text-align:right}
+.vf-table th{padding:.8rem 1rem;background:rgb(var(--mt-fg)/.03);color:rgb(var(--mt-fg-2));font-size:.66rem;font-weight:700;text-align:right;white-space:nowrap;border-bottom:1px solid rgb(var(--mt-line)/.8)}
+.vf-table td{padding:.85rem 1rem;border-top:1px solid rgb(var(--mt-line)/.55);vertical-align:middle;color:rgb(var(--mt-fg))}
+.vf-table tbody tr:hover{background:rgb(var(--mt-primary)/.03)}
+.vf-table td small{display:block;margin-top:.2rem}
+.vf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .vf-dialog .sy-dialog{max-width:35rem}.vf-dialog .sy-dialog-form label small{font-weight:500}
-:root[data-theme="dark"] .vf-page{--vf-warning-bg:#3c3221;--vf-warning:#f1cb83;--vf-danger-bg:#402725;--vf-danger:#f0b2ac}:root[data-theme="dark"] .vf-section,:root[data-theme="dark"] .vf-balance{background:var(--t-surface);border-color:var(--color-line)}:root[data-theme="dark"] .vf-table th{background:var(--color-paper-2)}
-@media(max-width:640px){.vf-section{padding:.9rem}.vf-hero{gap:.75rem}.vf-hero .secondary-button{width:100%}.vf-table{min-width:0}.vf-table thead{display:none}.vf-table tbody,.vf-table tr,.vf-table td{display:block;width:100%}.vf-table tr{padding:.8rem}.vf-table td{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem 0;border:0;text-align:end}.vf-table td::before{content:attr(data-label);color:var(--color-mute);font-size:.68rem;font-weight:700;white-space:nowrap}.vf-stats{grid-template-columns:1fr}.vf-stats div{display:flex;justify-content:space-between;gap:1rem}.vf-stats dd{margin:0}.vf-balance button{width:100%}}
+@media(max-width:640px){.vf-section{padding:.95rem;border-radius:1.25rem}.vf-kpis{grid-template-columns:1fr!important}.vf-table{min-width:0}.vf-table thead{display:none}.vf-table tbody,.vf-table tr,.vf-table td{display:block;width:100%}.vf-table tr{padding:.8rem}.vf-table td{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem 0;border:0;text-align:end}.vf-table td::before{content:attr(data-label);color:rgb(var(--mt-fg-2));font-size:.68rem;font-weight:700;white-space:nowrap}.vf-stats{grid-template-columns:1fr}.vf-stats div{display:flex;justify-content:space-between;gap:1rem}.vf-stats dd{margin:0}}
 @media(prefers-reduced-motion:reduce){.vf-page *,.vf-dialog *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 `
 
@@ -95,8 +111,8 @@ const vendorName = id => {
 const methodLabel = value => Object.hasOwn(methodLabels, value) ? methodLabels[value] : 'روش نامشخص'
 const orderOf = payment => Array.isArray(payment.ls_orders) ? payment.ls_orders[0] : payment.ls_orders
 const statusBadge = value => {
-  const tone = Object.hasOwn(statusTones, value) ? statusTones[value] : ''
-  return `<span class="vf-status${tone ? ` vf-status--${tone}` : ''}">${esc(statusLabelOf(value))}</span>`
+  const tone = Object.hasOwn(statusTones, value) ? statusTones[value] : 'primary'
+  return `<span class="mt-badge mt-badge--${tone}">${esc(statusLabelOf(value))}</span>`
 }
 const statusLabelOf = value => Object.hasOwn(statusLabels, value) ? statusLabels[value] : 'وضعیت نامشخص'
 const vfMonthKey = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? null : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}` }
@@ -166,6 +182,34 @@ function requestableFor(data, id) {
   return Math.max(0, Math.round((value - committed) * 100) / 100)
 }
 
+const VF_ICONS = {
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A3 3 0 0 1 6.5 5.5h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3z"/><path d="M3.5 9.5h13"/><circle cx="16.5" cy="13.5" r="1.1"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.8V12l2.9 1.9"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6v8.8M9.4 9.6h3.8a1.9 1.9 0 1 1 0 3.8h-2.4a1.9 1.9 0 1 0 0 3.8h3.8"/></svg>',
+  receipt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h12v15l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 19.5z"/><path d="M9 8.5h6M9 12h6"/></svg>',
+  refresh: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4.8V11h-6.2"/></svg>'
+}
+
+function summaryPanel(data) {
+  const balances = state.vendorIds.map(id => balanceFor(data, id))
+  const balancesKnown = balances.every(balance => balance && !balance.error && balance.value != null && Number.isFinite(Number(balance.value)))
+  const totalBalance = balancesKnown ? balances.reduce((sum, balance) => sum + Number(balance.value), 0) : null
+  const committedRows = state.vendorIds.reduce((rows, id) => rows.concat(data.commitments.filter(row => String(row.vendor_id) === String(id))), [])
+  const committedKnown = !data.errors.commitments && state.vendorIds.map(id => committedFor(data, id)).every(value => value != null)
+  const totalCommitted = committedKnown ? committedRows.reduce((sum, row) => sum + commitmentAmount(row), 0) : null
+  const availableValues = state.vendorIds.map(id => requestableFor(data, id))
+  const totalAvailable = availableValues.every(value => value != null) ? availableValues.reduce((sum, value) => sum + value, 0) : null
+  const paidRows = data.payments.filter(row => ['confirmed', 'paid'].includes(row.status))
+  const totalPaid = paidRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
+  const card = (tone, icon, label, value, hint) => `<article class="mt-surface mt-stat"><div class="mt-stat-top"><span class="mt-stat-label">${esc(label)}</span><span class="mt-stat-icon mt-stat-icon--${tone}">${VF_ICONS[icon]}</span></div><span class="mt-stat-value mt-num vf-kpi-value">${value}</span><span class="mt-stat-hint">${hint}</span></article>`
+  return `<section class="mt-statgrid vf-kpis" aria-label="خلاصهٔ مالی فروشگاه">
+    ${card('deep', 'wallet', 'موجودی کل حساب', totalBalance == null ? 'نامشخص' : `${money(totalBalance)} ریال`, `جمع <b>${faNumber(state.vendorIds.length)}</b> فروشگاه متصل`)}
+    ${card('warning', 'clock', 'تسویه در جریان', totalCommitted == null ? 'نامشخص' : `${money(totalCommitted)} ریال`, committedKnown ? `<b>${faNumber(committedRows.length)}</b> درخواست باز` : 'وضعیت درخواست‌های باز نامشخص است')}
+    ${card('deep', 'coin', 'قابل درخواست', totalAvailable == null ? 'نامشخص' : `${money(totalAvailable)} ریال`, 'پس از کسر تسویه‌های در جریان')}
+    ${card('warning', 'receipt', 'پرداخت قطعی', `${money(totalPaid)} ریال`, `از <b>${faNumber(data.payments.length)}</b> پرداخت ثبت‌شده`)}
+  </section>`
+}
+
 function balancesPanel(data) {
   return `<section class="vf-section" aria-labelledby="vfBalancesTitle">
     <div class="vf-section-head"><div><h3 id="vfBalancesTitle">موجودی فروشگاه‌ها</h3><p>موجودی از رویدادهای مالی ثبت‌شده محاسبه می‌شود. مبلغ قابل درخواست، پس از کسر تسویه‌های در جریان نمایش داده می‌شود.</p></div></div>
@@ -178,10 +222,10 @@ function balancesPanel(data) {
         : balance?.error ? 'دریافت موجودی ممکن نشد.'
           : available == null ? 'موجودی قابل محاسبه نیست.' : available <= 0 ? 'موجودی قابل درخواستی ندارید.' : ''
       const label = busy ? 'در حال ثبت…' : reason || 'درخواست تسویه'
-      return `<article class="vf-balance"><div class="vf-primary"><h4>${esc(vendorName(id))}</h4></div>
+      return `<article class="vf-balance"><h4>${esc(vendorName(id))}</h4>
         <dl class="vf-stats"><div><dt>موجودی حساب</dt><dd class="vf-money">${balance?.value != null ? `${money(balance.value)} ریال` : 'نامشخص'}</dd></div><div><dt>تسویه در جریان</dt><dd>${committed == null ? 'نامشخص' : `${money(committed)} ریال`}</dd></div><div><dt>قابل درخواست</dt><dd class="vf-money">${available == null ? 'نامشخص' : `${money(available)} ریال`}</dd></div></dl>
         ${balance?.error ? `<p class="vf-sub">${esc(friendlyError(balance.error, 'دریافت موجودی این فروشگاه ممکن نشد.'))}</p>` : ''}
-        <button type="button" class="primary-button" data-vendor-finance-action="request-settlement" data-id="${esc(id)}" aria-label="درخواست تسویه برای ${esc(vendorName(id))}" title="${esc(reason)}" ${available == null || available <= 0 || state.loading || state.busyKey ? 'disabled' : ''} ${busy ? 'aria-busy="true"' : ''}>${esc(label)}</button>
+        <button type="button" class="mt-btn mt-btn--primary" data-vendor-finance-action="request-settlement" data-id="${esc(id)}" aria-label="درخواست تسویه برای ${esc(vendorName(id))}" title="${esc(reason)}" ${available == null || available <= 0 || state.loading || state.busyKey ? 'disabled' : ''} ${busy ? 'aria-busy="true"' : ''}>${esc(label)}</button>
       </article>`
     }).join('')}</div>
   </section>`
@@ -312,8 +356,8 @@ function settlementsPanel(data) {
 
 function pageShell(content) {
   const feedback = state.feedback ? notice(state.feedback.message, state.feedback.tone) : ''
-  return `<section class="content-section vf-page" dir="rtl" lang="fa" data-vendor-finance-page aria-labelledby="vendorFinanceTitle" aria-busy="${state.loading || state.busyKey ? 'true' : 'false'}">
-    <header class="vf-hero"><div><h2 id="vendorFinanceTitle">مالی فروشگاه</h2><p>موجودی، پرداخت‌های سفارش‌ها و تسویه‌های فروشگاه‌های متصل به حساب شما.</p></div><button type="button" class="secondary-button" data-vendor-finance-action="refresh" data-id="" ${state.loading ? 'disabled' : ''}>${state.loading ? 'در حال دریافت…' : 'به‌روزرسانی'}</button></header>
+  return `<section class="mt-page vf-page" dir="rtl" lang="fa" data-vendor-finance-page aria-labelledby="vendorFinanceTitle" aria-busy="${state.loading || state.busyKey ? 'true' : 'false'}">
+    <header class="mt-pagehead"><div><p class="mt-eyebrow">متالینو · پنل فروشنده</p><h1 id="vendorFinanceTitle">مالی فروشگاه</h1><p>موجودی، پرداخت‌های سفارش‌ها و تسویه‌های فروشگاه‌های متصل به حساب شما؛ همه از رویدادهای واقعی ثبت‌شده.</p></div><div class="mt-pagehead-actions"><button type="button" class="mt-btn mt-btn--outline" data-vendor-finance-action="refresh" data-id="" ${state.loading ? 'disabled' : ''}>${VF_ICONS.refresh}${state.loading ? 'در حال دریافت…' : 'به‌روزرسانی'}</button></div></header>
     <div id="vendorFinanceMessage" aria-live="polite">${feedback}</div>${content}
   </section>`
 }
@@ -483,10 +527,10 @@ export function vendorFinancePage(options = {}) {
   if (!state.vendorIds.length) return pageShell(emptyState('فروشگاهی به حساب شما متصل نیست', 'تا زمانی که مدیر سامانه، فروشگاه فعال و تأییدشده را به حساب شما متصل نکند، اطلاعات مالی نمایش داده نمی‌شود.'))
   if (!state.db) return pageShell(`${notice('دریافت اطلاعات مالی ممکن نشد؛ لطفاً دوباره تلاش کنید.', 'error')}${emptyState('دریافت اطلاعات مالی ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.')}`)
   if (state.loading) return pageShell(loading('در حال دریافت موجودی، پرداخت‌ها و تسویه‌ها…'))
-  if (state.error) return pageShell(`${notice(friendlyError(state.error, 'دریافت اطلاعات مالی ممکن نشد.'), 'error')}${emptyState('دریافت اطلاعات مالی ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.', '<button type="button" class="primary-button" data-vendor-finance-action="refresh" data-id="">تلاش دوباره</button>')}`)
+  if (state.error) return pageShell(`${notice(friendlyError(state.error, 'دریافت اطلاعات مالی ممکن نشد.'), 'error')}${emptyState('دریافت اطلاعات مالی ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.', '<button type="button" class="mt-btn mt-btn--primary" data-vendor-finance-action="refresh" data-id="">تلاش دوباره</button>')}`)
   if (!state.data) return pageShell(loading('در حال دریافت موجودی، پرداخت‌ها و تسویه‌ها…'))
   const commitmentWarning = state.data.errors.commitments ? notice('وضعیت تسویه‌های در جریان خوانده نشد؛ برای جلوگیری از درخواست بیش از موجودی، ثبت درخواست موقتاً غیرفعال است.', 'warning') : ''
-  return pageShell(`${commitmentWarning}${balancesPanel(state.data)}${analyticsPanel(state.data)}${paymentsPanel(state.data)}${settlementsPanel(state.data)}${notice('درخواست تسویه فقط برای بررسی ثبت می‌شود و مبلغی را پرداخت نمی‌کند.', 'info')}`)
+  return pageShell(`${commitmentWarning}${summaryPanel(state.data)}${balancesPanel(state.data)}${analyticsPanel(state.data)}${paymentsPanel(state.data)}${settlementsPanel(state.data)}${notice('درخواست تسویه فقط برای بررسی ثبت می‌شود و مبلغی را پرداخت نمی‌کند.', 'info')}`)
 }
 
 export async function mountVendorFinance(root, options = {}) {

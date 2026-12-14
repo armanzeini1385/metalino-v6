@@ -1,105 +1,103 @@
 import { esc, faNumber, loading, confirmDialog, toast as kitToast, errorText } from './uiKit.js'
 
-const ROLE_LABELS = { customer: 'خریدار', vendor_owner: 'مدیر فروشگاه', vendor_staff: 'کاربر فروشگاه', operations: 'کارشناس عملیات', support: 'کارشناس پشتیبانی', qc: 'کارشناس کنترل کیفیت', admin: 'مدیر سیستم', super_admin: 'مدیر ارشد' }
-const SCOPES = [['all', 'همهٔ نقش‌ها'], ['customer', 'خریدار'], ['vendor', 'همهٔ نقش‌های فروشگاه'], ['vendor_owner', 'مدیر فروشگاه'], ['vendor_staff', 'کاربر فروشگاه'], ['operations', 'عملیات'], ['support', 'پشتیبانی'], ['qc', 'کنترل کیفیت'], ['admin', 'مدیر سیستم'], ['super_admin', 'مدیر ارشد']]
+const ROLE_LABELS = { customer: 'خریدار', vendor_owner: 'مدیر فروشگاه', vendor_staff: 'کاربر فروشگاه', operations: 'کارشناس عملیات', support: 'کارشناس پشتیبانی', qc: 'کارشناس کنترل کیفیت', admin: 'مدیر سیستم', super_admin: 'مدیر ارشد', marketer: 'بازاریاب', sales_agent: 'کارشناس فروش', sales_manager: 'مدیر فروش', finance_agent: 'کارشناس مالی', warehouse_agent: 'انباردار', office_agent: 'کارمند اداری', tech_manager: 'مدیر فنی', tech_support: 'پشتیبان فنی' }
+const SCOPES = [['all', 'همهٔ نقش‌ها'], ['customer', 'خریدار'], ['vendor', 'همهٔ نقش‌های فروشگاه'], ['vendor_owner', 'مدیر فروشگاه'], ['vendor_staff', 'کاربر فروشگاه'], ['operations', 'عملیات'], ['support', 'پشتیبانی'], ['qc', 'کنترل کیفیت'], ['marketer', 'بازاریاب'], ['sales_agent', 'کارشناس فروش'], ['sales_manager', 'مدیر فروش'], ['finance_agent', 'کارشناس مالی'], ['warehouse_agent', 'انباردار'], ['office_agent', 'کارمند اداری'], ['tech_manager', 'مدیر فنی'], ['tech_support', 'پشتیبان فنی'], ['admin', 'مدیر سیستم'], ['super_admin', 'مدیر ارشد']]
 const scopeLabel = s => (SCOPES.find(([k]) => k === s) || ['', s])[1]
 
 const CSS = `
-.guide-page{direction:rtl;text-align:right}
-.guide-page .gp-hero{display:grid;gap:1rem;padding:1.2rem;border:1px solid var(--color-line);border-radius:1.1rem;background:linear-gradient(135deg,var(--color-forest-950),var(--color-forest-800));color:var(--color-paper)}
-.guide-page .gp-hero small{font-size:.7rem;font-weight:800;letter-spacing:.02em;color:var(--color-forest-200)}
-.guide-page .gp-hero h2{margin:.2rem 0 0;font-size:1.25rem;font-weight:900;color:#fff}
-.guide-page .gp-hero p{margin:.4rem 0 0;font-size:.75rem;line-height:2;color:var(--color-forest-100)}
-.guide-page .gp-progress{display:grid;gap:.4rem}
-.guide-page .gp-progress .gp-bar{height:.55rem;border-radius:999px;background:#ffffff2b;overflow:hidden}
-.guide-page .gp-progress .gp-bar i{display:block;height:100%;border-radius:999px;background:#8ee6b8;transition:width .4s}
-.guide-page .gp-progress span{font-size:.7rem;font-weight:800;color:var(--color-forest-100)}
+.guide-page{direction:rtl;text-align:right;color:rgb(var(--mt-fg))}
+.guide-page .gp-hero{display:flex;flex-direction:column;gap:1.2rem;padding:1.35rem;border:1px solid rgb(var(--mt-line)/.75);border-radius:1.5rem;background:linear-gradient(180deg,var(--mt-sheen),var(--mt-sheen-2)),rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset)}
+@media(min-width:860px){.guide-page .gp-hero{flex-direction:row;align-items:center;justify-content:space-between}}
+.guide-page .gp-hero .mt-eyebrow{color:rgb(var(--mt-primary)/.85)}
+.guide-page .gp-hero h1{margin:.3rem 0 0;font-size:clamp(1.4rem,2.4vw,1.9rem);font-weight:800;color:rgb(var(--mt-fg));line-height:1.4;letter-spacing:-.01em}
+.guide-page .gp-hero p{margin:.45rem 0 0;max-width:46rem;font-size:.82rem;line-height:2;color:rgb(var(--mt-fg-2))}
+.guide-page .gp-hero-side{display:grid;gap:.75rem;min-width:min(100%,17rem)}
+.guide-page .gp-progress{display:grid;gap:.45rem}
+.guide-page .gp-progress .gp-bar{height:.55rem;border-radius:999px;background:rgb(var(--mt-fg)/.08);overflow:hidden}
+.guide-page .gp-progress .gp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgb(var(--mt-primary)),rgb(var(--mt-primary-bright)));transition:width .4s}
+.guide-page .gp-progress span{font-size:.7rem;font-weight:700;color:rgb(var(--mt-fg-2))}
 .guide-page .gp-actions{display:flex;flex-wrap:wrap;gap:.5rem}
-.guide-page .gp-actions .btn-light,.guide-page .gp-actions .btn-outline{min-height:2.4rem}
-.guide-page .gp-body{display:grid;gap:1rem;margin-top:1rem}
-.guide-page .gp-layout{display:grid;gap:1rem}
-.guide-page .gp-card{padding:1rem;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface)}
-.guide-page .gp-card h3{margin:0 0 .7rem;font-size:.9rem;font-weight:900;color:var(--color-forest-950)}
-.guide-page .gp-steps{margin:0;padding:0;list-style:none;display:grid;gap:.6rem}
-.guide-page .gp-step{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.7rem;padding:.75rem;border:1px solid var(--color-line);border-radius:.9rem;background:var(--color-paper-2)}
-.guide-page .gp-step.is-done{background:var(--color-forest-100);border-color:transparent}
-.guide-page .gp-step .gp-num{display:grid;place-items:center;width:2rem;height:2rem;border-radius:999px;background:var(--color-forest-900);color:#fff;font-size:.75rem;font-weight:900}
-.guide-page .gp-step.is-done .gp-num{background:var(--color-forest-700)}
-.guide-page .gp-step b{display:block;font-size:.8rem;font-weight:900;color:var(--color-forest-950)}
-.guide-page .gp-step p{margin:.3rem 0 0;font-size:.72rem;line-height:1.9;color:var(--color-ink-2)}
-.guide-page .gp-step .gp-links{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}
-.guide-page .gp-step .gp-links a,.guide-page .gp-step .gp-links button{display:inline-flex;align-items:center;gap:.3rem;min-height:2rem;padding:.25rem .7rem;border-radius:.6rem;font-size:.68rem;font-weight:800;border:1px solid var(--color-line);background:var(--t-surface);color:var(--color-forest-800);cursor:pointer}
-.guide-page .gp-step .gp-links button[data-act="complete"]{background:var(--color-forest-900);border-color:transparent;color:#fff}
-.guide-page .gp-step .gp-done-tag{display:inline-flex;align-items:center;gap:.25rem;font-size:.66rem;font-weight:900;color:var(--color-forest-700)}
-.guide-page .gp-faq{display:grid;gap:.5rem}
-.guide-page .gp-faq details{border:1px solid var(--color-line);border-radius:.8rem;padding:.6rem .8rem;background:var(--color-paper-2)}
-.guide-page .gp-faq summary{cursor:pointer;font-size:.75rem;font-weight:800;color:var(--color-forest-950)}
-.guide-page .gp-faq p{margin:.5rem 0 0;font-size:.72rem;line-height:2;color:var(--color-ink-2)}
-.guide-page .gp-bot{display:grid;gap:.6rem}
+.guide-page .gp-body{display:grid;gap:1rem;min-width:0}
+.guide-page .gp-layout{display:grid;gap:1rem;align-items:start}
+@media(min-width:900px){.guide-page .gp-layout{grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr)}}
+.guide-page .gp-card{display:grid;gap:.9rem;min-width:0;padding:1.25rem;border:1px solid rgb(var(--mt-line)/.75);border-radius:1.5rem;background:linear-gradient(180deg,var(--mt-sheen),var(--mt-sheen-2)),rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset)}
+.guide-page .gp-card h3{margin:0;font-size:1rem;font-weight:800;color:rgb(var(--mt-fg))}
+.guide-page .gp-steps{margin:0;padding:0;list-style:none;display:grid;gap:.7rem}
+.guide-page .gp-step{display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:.8rem;padding:.85rem;border:1px solid rgb(var(--mt-line)/.8);border-radius:1.1rem;background:rgb(var(--mt-fg)/.025)}
+.guide-page .gp-step.is-done{background:rgb(var(--mt-primary)/.06);border-color:rgb(var(--mt-primary)/.18)}
+.guide-page .gp-step .gp-num{display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:999px;background:rgb(var(--mt-primary));color:rgb(var(--mt-on-primary));font-size:.78rem;font-weight:800}
+.guide-page .gp-step.is-done .gp-num{background:rgb(var(--mt-primary)/.16);color:rgb(var(--mt-primary))}
+.guide-page .gp-step b{display:block;font-size:.85rem;font-weight:800;color:rgb(var(--mt-fg))}
+.guide-page .gp-step p{margin:.3rem 0 0;font-size:.74rem;line-height:1.95;color:rgb(var(--mt-fg-2))}
+.guide-page .gp-step .gp-links{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-top:.65rem}
+.guide-page .gp-step .gp-done-tag{display:inline-flex;align-items:center;gap:.25rem;font-size:.68rem;font-weight:800;color:rgb(var(--mt-primary))}
+.guide-page .gp-faq{display:grid;gap:.55rem}
+.guide-page .gp-faq details{border:1px solid rgb(var(--mt-line)/.8);border-radius:1rem;padding:.7rem .9rem;background:rgb(var(--mt-fg)/.025)}
+.guide-page .gp-faq summary{cursor:pointer;font-size:.78rem;font-weight:800;color:rgb(var(--mt-fg))}
+.guide-page .gp-faq p{margin:.55rem 0 0;font-size:.74rem;line-height:2;color:rgb(var(--mt-fg-2))}
+.guide-page .gp-bot{display:grid;gap:.7rem}
 .guide-page .gp-bot form{display:flex;gap:.5rem}
-.guide-page .gp-bot input{flex:1;min-width:0}
-.guide-page .gp-bot .gp-results{display:grid;gap:.5rem}
-.guide-page .gp-bot .gp-result{padding:.65rem .75rem;border:1px solid var(--color-line);border-radius:.8rem;background:var(--color-paper-2);font-size:.72rem;line-height:1.9}
-.guide-page .gp-bot .gp-result b{display:block;color:var(--color-forest-900);margin-bottom:.2rem}
-.guide-page .gp-bot .gp-result a{font-weight:800;color:var(--color-forest-700)}
-.guide-page .gp-chips{display:flex;flex-wrap:wrap;gap:.35rem}
-.guide-page .gp-chips button{padding:.25rem .6rem;border-radius:999px;border:1px solid var(--color-line);background:var(--t-surface);font-size:.66rem;font-weight:700;color:var(--color-ink-2);cursor:pointer}
-.guide-page .gp-muted{margin:0;font-size:.7rem;color:var(--color-mute);line-height:1.9}
-.guide-page .gp-admin{margin-top:1rem}
-.guide-page .gp-admin .gp-tabs{display:flex;gap:.4rem;margin-bottom:.8rem}
-.guide-page .gp-admin .gp-tabs button{padding:.35rem .7rem;border-radius:.6rem;border:1px solid var(--color-line);background:var(--t-surface);font-size:.7rem;font-weight:800;color:var(--color-ink-2);cursor:pointer}
-.guide-page .gp-admin .gp-tabs button.is-active{background:var(--color-forest-900);color:#fff;border-color:transparent}
-.guide-page .gp-admin details{border:1px solid var(--color-line);border-radius:.8rem;padding:.6rem .8rem;margin-bottom:.5rem;background:var(--color-paper-2)}
-.guide-page .gp-admin summary{cursor:pointer;font-size:.74rem;font-weight:800;color:var(--color-forest-950)}
-.guide-page .gp-admin summary small{font-weight:600;color:var(--color-mute)}
-.guide-page .gp-admin .gp-form{display:grid;gap:.5rem;margin-top:.6rem}
-.guide-page .gp-admin .gp-form label{margin:0;font-size:.68rem;font-weight:700;color:var(--color-ink-2)}
-.guide-page .gp-admin .gp-form input,.guide-page .gp-admin .gp-form select,.guide-page .gp-admin .gp-form textarea{margin-top:.2rem}
-.guide-page .gp-admin .gp-form .gp-row{display:flex;flex-wrap:wrap;gap:.5rem}
-.guide-page .gp-admin .gp-form .gp-row label{flex:1 1 8rem}
-.guide-page .gp-admin .gp-check{display:flex;align-items:center;gap:.35rem}
-.guide-page .gp-admin .gp-check input{width:auto;margin:0}
-.guide-page .gp-empty{padding:1rem;text-align:center;font-size:.74rem;color:var(--color-mute)}
-@media(min-width:860px){.guide-page .gp-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}.guide-page .gp-hero{grid-template-columns:1.2fr .8fr;align-items:center}}
+.guide-page .gp-bot .mt-input{flex:1;min-width:0}
+.guide-page .gp-bot .gp-results{display:grid;gap:.55rem}
+.guide-page .gp-bot .gp-result{padding:.7rem .85rem;border:1px solid rgb(var(--mt-line)/.8);border-radius:1rem;background:rgb(var(--mt-fg)/.025);font-size:.74rem;line-height:1.95;color:rgb(var(--mt-fg-2))}
+.guide-page .gp-bot .gp-result b{display:block;color:rgb(var(--mt-fg));margin-bottom:.25rem}
+.guide-page .gp-bot .gp-result a{font-weight:800;color:rgb(var(--mt-primary))}
+.guide-page .gp-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.guide-page .gp-chips button{padding:.32rem .7rem;border-radius:999px;border:1px solid rgb(var(--mt-line)/.9);background:rgb(var(--mt-fg)/.03);font-size:.68rem;font-weight:700;color:rgb(var(--mt-fg-2));cursor:pointer;transition:border-color .18s,color .18s}
+.guide-page .gp-chips button:hover{border-color:rgb(var(--mt-primary)/.4);color:rgb(var(--mt-primary))}
+.guide-page .gp-muted{margin:0;font-size:.72rem;color:rgb(var(--mt-fg-2));line-height:1.95}
+.guide-page .gp-admin details{border:1px solid rgb(var(--mt-line)/.8);border-radius:1rem;padding:.7rem .9rem;margin-bottom:.55rem;background:rgb(var(--mt-fg)/.025)}
+.guide-page .gp-admin summary{cursor:pointer;font-size:.78rem;font-weight:800;color:rgb(var(--mt-fg))}
+.guide-page .gp-admin summary small{font-weight:600;color:rgb(var(--mt-fg-2))}
+.guide-page .gp-form{display:grid;gap:.65rem;margin-top:.75rem}
+.guide-page .gp-form label{display:grid;gap:.3rem;margin:0;font-size:.7rem;font-weight:700;color:rgb(var(--mt-fg-2))}
+.guide-page .gp-form input:not([type="checkbox"]),.guide-page .gp-form select,.guide-page .gp-form textarea{width:100%;min-height:2.6rem;border-radius:.9rem;border:1px solid rgb(var(--mt-line));background:rgb(var(--mt-surface)/.85);color:rgb(var(--mt-fg));padding:.5rem .85rem;font:inherit;font-size:.8rem;outline:none;transition:border-color .18s,box-shadow .18s}
+.guide-page .gp-form input:focus,.guide-page .gp-form select:focus,.guide-page .gp-form textarea:focus{border-color:rgb(var(--mt-primary)/.5);box-shadow:0 0 0 3px rgb(var(--mt-primary)/.14)}
+.guide-page .gp-form textarea{min-height:4.5rem;resize:vertical}
+.guide-page .gp-form .gp-row{display:flex;flex-wrap:wrap;gap:.65rem}
+.guide-page .gp-form .gp-row label{flex:1 1 9rem}
+.guide-page .gp-form .gp-check{display:flex;align-items:center;gap:.45rem;font-weight:700}
+.guide-page .gp-form .gp-check input{width:auto;min-height:0;margin:0;accent-color:rgb(var(--mt-primary))}
+.guide-page .gp-empty{padding:1.1rem;text-align:center;font-size:.76rem;color:rgb(var(--mt-fg-2))}
 .guide-dock{position:fixed;z-index:130;inset-inline-end:1.1rem;bottom:5.6rem;display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;direction:rtl;max-width:calc(100vw - 2rem)}
 body.dsk-active .guide-dock{bottom:1.1rem}
 body.dsk-active:has(.ux-tray) .guide-dock{bottom:4.6rem}
-.guide-dock .gd-launch{display:inline-flex;align-items:center;gap:.45rem;padding:.65rem .9rem;border-radius:999px;border:1px solid #2b8060;background:linear-gradient(145deg,#176448,#0d3e2d);color:#eafff3;font-size:.75rem;font-weight:900;box-shadow:0 8px 25px #073c2b45;cursor:pointer}
-.guide-dock .gd-launch small{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;padding:0 .3rem;border-radius:999px;background:#d7f4e5;color:#12563f;font-size:.66rem;font-weight:900}
-.guide-dock .gd-panel{width:min(23rem,calc(100vw - 2rem));max-height:min(34rem,70vh);overflow:auto;border:1px solid var(--color-line);border-radius:1rem;background:var(--t-surface);box-shadow:0 18px 45px #073c2b45;padding:.9rem;display:grid;gap:.65rem}
+.guide-dock .gd-launch{display:inline-flex;align-items:center;gap:.45rem;padding:.65rem .95rem;border-radius:999px;border:1px solid rgb(var(--mt-primary)/.5);background:linear-gradient(145deg,rgb(var(--mt-primary)),rgb(var(--mt-primary-hover)));color:rgb(var(--mt-on-primary));font-size:.75rem;font-weight:800;box-shadow:var(--mt-float-shadow);cursor:pointer}
+.guide-dock .gd-launch small{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;padding:0 .3rem;border-radius:999px;background:rgb(var(--mt-on-primary)/.2);color:rgb(var(--mt-on-primary));font-size:.66rem;font-weight:800}
+.guide-dock .gd-panel{width:min(23rem,calc(100vw - 2rem));max-height:min(34rem,70vh);overflow:auto;border:1px solid rgb(var(--mt-line));border-radius:1.25rem;background:var(--mt-dropdown, rgb(var(--mt-surface)));box-shadow:var(--mt-float-shadow);padding:1rem;display:grid;gap:.7rem}
 .guide-dock .gd-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.guide-dock .gd-head b{font-size:.85rem;color:var(--color-forest-950)}
-.guide-dock .gd-head button{border:1px solid var(--color-line);background:var(--t-surface);border-radius:.6rem;padding:.2rem .55rem;font-size:.7rem;color:var(--color-mute);cursor:pointer}
-.guide-dock .gd-progress{display:grid;gap:.3rem}
-.guide-dock .gd-progress .gd-bar{height:.4rem;border-radius:999px;background:var(--color-paper-2);overflow:hidden}
-.guide-dock .gd-progress .gd-bar i{display:block;height:100%;background:var(--color-forest-700)}
-.guide-dock .gd-progress span{font-size:.66rem;color:var(--color-mute);font-weight:700}
-.guide-dock .gd-step{padding:.6rem .7rem;border:1px solid var(--color-line);border-radius:.8rem;background:var(--color-paper-2)}
-.guide-dock .gd-step b{display:block;font-size:.75rem;color:var(--color-forest-950)}
-.guide-dock .gd-step p{margin:.25rem 0 0;font-size:.68rem;line-height:1.85;color:var(--color-ink-2)}
+.guide-dock .gd-head b{font-size:.85rem;color:rgb(var(--mt-fg))}
+.guide-dock .gd-head button{border:1px solid rgb(var(--mt-line));background:rgb(var(--mt-surface));border-radius:.7rem;padding:.25rem .6rem;font-size:.7rem;color:rgb(var(--mt-fg-2));cursor:pointer}
+.guide-dock .gd-progress{display:grid;gap:.35rem}
+.guide-dock .gd-progress .gd-bar{height:.4rem;border-radius:999px;background:rgb(var(--mt-fg)/.08);overflow:hidden}
+.guide-dock .gd-progress .gd-bar i{display:block;height:100%;background:rgb(var(--mt-primary))}
+.guide-dock .gd-progress span{font-size:.66rem;color:rgb(var(--mt-fg-2));font-weight:700}
+.guide-dock .gd-step{padding:.65rem .75rem;border:1px solid rgb(var(--mt-line)/.8);border-radius:1rem;background:rgb(var(--mt-fg)/.025)}
+.guide-dock .gd-step b{display:block;font-size:.76rem;color:rgb(var(--mt-fg))}
+.guide-dock .gd-step p{margin:.25rem 0 0;font-size:.68rem;line-height:1.9;color:rgb(var(--mt-fg-2))}
 .guide-dock .gd-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
-.guide-dock .gd-actions a,.guide-dock .gd-actions button{min-height:2rem;padding:.25rem .65rem;border-radius:.6rem;border:1px solid var(--color-line);background:var(--t-surface);font-size:.66rem;font-weight:800;color:var(--color-forest-800);cursor:pointer}
-.guide-dock .gd-actions button[data-gd="complete"]{background:var(--color-forest-900);color:#fff;border-color:transparent}
-.guide-dock .gd-list{display:grid;gap:.3rem;max-height:9.5rem;overflow:auto}
-.guide-dock .gd-list a{display:flex;justify-content:space-between;gap:.4rem;padding:.3rem .5rem;border-radius:.5rem;font-size:.66rem;font-weight:700;color:var(--color-ink-2);background:var(--color-paper-2)}
-.guide-dock .gd-list a.is-done{color:var(--color-forest-700)}
-.guide-dock .gd-list a span:last-child{color:var(--color-mute)}
+.guide-dock .gd-actions a,.guide-dock .gd-actions button{min-height:2rem;padding:.25rem .7rem;border-radius:.7rem;border:1px solid rgb(var(--mt-line));background:rgb(var(--mt-surface));font-size:.66rem;font-weight:800;color:rgb(var(--mt-primary));cursor:pointer}
+.guide-dock .gd-actions button[data-gd="complete"]{background:rgb(var(--mt-primary));color:rgb(var(--mt-on-primary));border-color:transparent}
+.guide-dock .gd-list{display:grid;gap:.35rem;max-height:9.5rem;overflow:auto}
+.guide-dock .gd-list a{display:flex;justify-content:space-between;gap:.4rem;padding:.35rem .55rem;border-radius:.6rem;font-size:.68rem;font-weight:700;color:rgb(var(--mt-fg-2));background:rgb(var(--mt-fg)/.03)}
+.guide-dock .gd-list a.is-done{color:rgb(var(--mt-primary))}
+.guide-dock .gd-list a span:last-child{color:rgb(var(--mt-fg-2))}
 .guide-dock .gd-bot{display:flex;gap:.4rem}
-.guide-dock .gd-bot input{flex:1;min-width:0}
-.guide-dock .gd-bot button{padding:.3rem .7rem;border-radius:.6rem;border:1px solid transparent;background:var(--color-forest-900);color:#fff;font-size:.68rem;font-weight:800;cursor:pointer}
-.guide-dock .gd-answers{display:grid;gap:.4rem}
-.guide-dock .gd-answer{padding:.5rem .6rem;border:1px solid var(--color-line);border-radius:.7rem;background:var(--color-paper-2);font-size:.68rem;line-height:1.85}
-.guide-dock .gd-answer b{display:block;color:var(--color-forest-900);margin-bottom:.2rem}
-.guide-dock .gd-foot{font-size:.64rem;color:var(--color-mute);display:flex;justify-content:space-between;gap:.4rem}
+.guide-dock .gd-bot input{flex:1;min-width:0;min-height:2.3rem;border-radius:.8rem;border:1px solid rgb(var(--mt-line));background:rgb(var(--mt-surface));color:rgb(var(--mt-fg));padding:.35rem .7rem;font:inherit;font-size:.74rem}
+.guide-dock .gd-bot button{padding:.35rem .8rem;border-radius:.8rem;border:1px solid transparent;background:rgb(var(--mt-primary));color:rgb(var(--mt-on-primary));font-size:.7rem;font-weight:800;cursor:pointer}
+.guide-dock .gd-answers{display:grid;gap:.45rem}
+.guide-dock .gd-answer{padding:.55rem .65rem;border:1px solid rgb(var(--mt-line)/.8);border-radius:.8rem;background:rgb(var(--mt-fg)/.025);font-size:.68rem;line-height:1.9;color:rgb(var(--mt-fg-2))}
+.guide-dock .gd-answer b{display:block;color:rgb(var(--mt-fg));margin-bottom:.2rem}
+.guide-dock .gd-foot{font-size:.64rem;color:rgb(var(--mt-fg-2));display:flex;justify-content:space-between;gap:.4rem}
 .guide-home{margin:0 0 1rem}
-.guide-home .gh-card{display:grid;gap:.6rem;padding:1rem 1.1rem;border:1px solid #2b8060;border-radius:1rem;background:linear-gradient(135deg,#0d3e2d,#176448);color:#eafff3}
-.guide-home .gh-card b{font-size:.9rem}
-.guide-home .gh-card p{margin:0;font-size:.72rem;line-height:1.9;color:#d6f5e6}
-.guide-home .gh-bar{height:.4rem;border-radius:999px;background:#ffffff2b;overflow:hidden}
-.guide-home .gh-bar i{display:block;height:100%;background:#8ee6b8}
+.guide-home .gh-card{display:grid;gap:.65rem;padding:1.1rem 1.2rem;border:1px solid rgb(var(--mt-line)/.75);border-radius:1.35rem;background:linear-gradient(180deg,var(--mt-sheen),var(--mt-sheen-2)),rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow),inset 0 1px 0 var(--mt-inset)}
+.guide-home .gh-card b{font-size:.9rem;color:rgb(var(--mt-fg))}
+.guide-home .gh-card p{margin:0;font-size:.74rem;line-height:1.9;color:rgb(var(--mt-fg-2))}
+.guide-home .gh-bar{height:.45rem;border-radius:999px;background:rgb(var(--mt-fg)/.08);overflow:hidden}
+.guide-home .gh-bar i{display:block;height:100%;background:linear-gradient(90deg,rgb(var(--mt-primary)),rgb(var(--mt-primary-bright)))}
 .guide-home .gh-actions{display:flex;flex-wrap:wrap;gap:.45rem}
-.guide-home .gh-actions a,.guide-home .gh-actions button{min-height:2.2rem;padding:.3rem .8rem;border-radius:.65rem;font-size:.7rem;font-weight:800;cursor:pointer;border:1px solid #ffffff55;background:#ffffff1a;color:#fff}
-.guide-home .gh-actions a{background:#eafff3;color:#0d3e2d;border-color:transparent}
+.guide-home .gh-actions a,.guide-home .gh-actions button{min-height:2.2rem;padding:.3rem .85rem;border-radius:.8rem;font-size:.72rem;font-weight:800;cursor:pointer;border:1px solid rgb(var(--mt-line));background:rgb(var(--mt-fg)/.03);color:rgb(var(--mt-fg-2))}
+.guide-home .gh-actions a{background:rgb(var(--mt-primary));color:rgb(var(--mt-on-primary));border-color:transparent}
 `
 
 function ensureStyles() {
@@ -126,8 +124,8 @@ function stepsHtml(d) {
       <b>${esc(s.title)}</b>
       <p>${esc(s.body)}</p>
       <div class="gp-links">
-        ${s.route ? `<a href="#/${esc(s.route)}" data-go="${esc(s.route)}">${esc(s.action_label || 'رفتن به بخش')}</a>` : ''}
-        ${s.completed ? '<span class="gp-done-tag">✓ انجام شد</span>' : `<button type="button" data-act="complete" data-key="${esc(s.key)}">انجام دادم</button>`}
+        ${s.route ? `<a class="mt-btn mt-btn--outline mt-btn--sm" href="#/${esc(s.route)}" data-go="${esc(s.route)}">${esc(s.action_label || 'رفتن به بخش')}</a>` : ''}
+        ${s.completed ? '<span class="gp-done-tag">✓ انجام شد</span>' : `<button type="button" class="mt-btn mt-btn--primary mt-btn--sm" data-act="complete" data-key="${esc(s.key)}">انجام دادم</button>`}
       </div>
     </div>
   </li>`).join('')}</ol>`
@@ -238,7 +236,7 @@ export function mountGuide(db, user, el, role, { toast } = {}) {
       <label>برچسب دکمه<input data-f="action_label" maxlength="40" value="${esc(s.action_label || '')}"></label>
     </div>
     <label class="gp-check"><input data-f="active" type="checkbox" ${s.active === false ? '' : 'checked'}> فعال برای نمایش</label>
-    <div><button type="button" class="btn-primary" data-act="save-step" data-id="${esc(s.id || '')}">ذخیرهٔ مرحله</button></div>
+    <div><button type="button" class="mt-btn mt-btn--primary mt-btn--sm" data-act="save-step" data-id="${esc(s.id || '')}">ذخیرهٔ مرحله</button></div>
   </div>`
   const faqForm = (f = {}) => `<div class="gp-form" data-form="faq">
     <label>پرسش<input data-f="question" maxlength="200" value="${esc(f.question || '')}"></label>
@@ -249,7 +247,7 @@ export function mountGuide(db, user, el, role, { toast } = {}) {
       <label>ترتیب<input data-f="sort_order" type="number" min="0" max="999" value="${esc(f.sort_order ?? 100)}"></label>
     </div>
     <label class="gp-check"><input data-f="active" type="checkbox" ${f.active === false ? '' : 'checked'}> فعال</label>
-    <div><button type="button" class="btn-primary" data-act="save-faq" data-id="${esc(f.id || '')}">ذخیرهٔ پرسش</button></div>
+    <div><button type="button" class="mt-btn mt-btn--primary mt-btn--sm" data-act="save-faq" data-id="${esc(f.id || '')}">ذخیرهٔ پرسش</button></div>
   </div>`
 
   const adminHtml = () => {
@@ -262,9 +260,9 @@ export function mountGuide(db, user, el, role, { toast } = {}) {
       : `<details><summary>افزودن مرحلهٔ جدید</summary>${stepForm()}</details>${steps.map(s => `<details><summary>${esc(s.title)} <small>${esc(scopeLabel(s.role_scope))} · ${faNumber(s.completed_users || 0)} کاربر${s.active ? '' : ' · غیرفعال'}</small></summary>${stepForm(s)}</details>`).join('')}`
     return `<section class="gp-card gp-admin">
       <h3>مدیریت محتوای آموزش</h3>
-      <div class="gp-tabs" role="tablist">
-        <button type="button" class="${S.tab === 'steps' ? 'is-active' : ''}" data-act="tab" data-tab="steps">مراحل (${faNumber(steps.length)})</button>
-        <button type="button" class="${S.tab === 'faq' ? 'is-active' : ''}" data-act="tab" data-tab="faq">پرسش‌های متداول (${faNumber(faqs.length)})</button>
+      <div class="mt-tabs gp-tabs" role="tablist">
+        <button type="button" class="mt-tab ${S.tab === 'steps' ? 'is-active' : ''}" data-act="tab" data-tab="steps">مراحل (${faNumber(steps.length)})</button>
+        <button type="button" class="mt-tab ${S.tab === 'faq' ? 'is-active' : ''}" data-act="tab" data-tab="faq">پرسش‌های متداول (${faNumber(faqs.length)})</button>
       </div>
       <p class="gp-muted">${faNumber(S.admin.stats?.learners || 0)} کاربر مسیر آموزش را آغاز کرده‌اند و ${faNumber(S.admin.stats?.completions || 0)} گام تکمیل شده است. هر تغییر در گزارش رویدادها ثبت می‌شود.</p>
       ${body || '<p class="gp-empty">محتوایی ثبت نشده است.</p>'}
@@ -276,19 +274,19 @@ export function mountGuide(db, user, el, role, { toast } = {}) {
     if (!S.data) return `<div class="guide-page">${loading('در حال آماده‌سازی مسیر آموزش…')}</div>`
     const d = S.data
     const next = (d.steps || []).find(s => !s.completed)
-    return `<div class="guide-page" dir="rtl">
+    return `<div class="mt-page guide-page" dir="rtl" lang="fa">
       <section class="gp-hero">
         <div>
-          <small>مسیر آموزش نقش‌ها · ${esc(ROLE_LABELS[d.role] || d.role || 'کاربر')}</small>
-          <h2>راهنمای شروع متالینو</h2>
+          <p class="mt-eyebrow">مسیر آموزش نقش‌ها · ${esc(ROLE_LABELS[d.role] || d.role || 'کاربر')}</p>
+          <h1>راهنمای شروع متالینو</h1>
           <p>گام‌های پیشنهادی برای نقش شما به‌ترتیب نمایش داده شده‌اند. هر گام را انجام دهید و همان‌جا «انجام دادم» را بزنید. پیشرفت شما فقط برای خودتان محاسبه می‌شود.</p>
         </div>
-        <div>
+        <div class="gp-hero-side">
           ${progressHtml(d)}
-          <div class="gp-actions" style="margin-top:.6rem">
-            ${next?.route ? `<a class="btn-light" href="#/${esc(next.route)}" data-go="${esc(next.route)}">ادامه: ${esc(next.title)}</a>` : '<span class="gp-done-tag">✓ همهٔ گام‌ها تکمیل شده است</span>'}
-            ${d.dismissed ? '<button type="button" class="btn-outline" data-act="undismiss">نمایش یادآوری در خانه</button>' : ''}
-            <button type="button" class="btn-outline" data-act="reset">شروع دوباره</button>
+          <div class="gp-actions">
+            ${next?.route ? `<a class="mt-btn mt-btn--primary" href="#/${esc(next.route)}" data-go="${esc(next.route)}">ادامه: ${esc(next.title)}</a>` : '<span class="mt-badge mt-badge--primary">✓ همهٔ گام‌ها تکمیل شده است</span>'}
+            ${d.dismissed ? '<button type="button" class="mt-btn mt-btn--outline" data-act="undismiss">نمایش یادآوری در خانه</button>' : ''}
+            <button type="button" class="mt-btn mt-btn--ghost" data-act="reset">شروع دوباره</button>
           </div>
         </div>
       </section>
@@ -301,7 +299,7 @@ export function mountGuide(db, user, el, role, { toast } = {}) {
           <section class="gp-card gp-bot">
             <h3>ربات راهنما</h3>
             <p class="gp-muted">پرسش خود را بنویسید؛ پاسخ از میان همین گام‌ها و پرسش‌های متداول انتخاب می‌شود.</p>
-            <form data-form="bot"><input name="q" maxlength="300" placeholder="مثلاً: چطور سفارشم را پیگیری کنم؟" aria-label="پرسش از ربات راهنما"><button type="submit" class="btn-primary">بپرس</button></form>
+            <form data-form="bot"><input class="mt-input" name="q" maxlength="300" placeholder="مثلاً: چطور سفارشم را پیگیری کنم؟" aria-label="پرسش از ربات راهنما"><button type="submit" class="mt-btn mt-btn--primary">بپرس</button></form>
             ${S.bot ? botResultHtml(S.bot.matches, S.bot.suggestions) : `<div class="gp-chips">${(d.faq_suggestions || []).map(f => `<button type="button" data-act="ask" data-q="${esc(f.question)}">${esc(f.question)}</button>`).join('')}</div>`}
           </section>
           <section class="gp-card"><h3>پرسش‌های متداول</h3>${faqHtml(d)}</section>
@@ -398,7 +396,7 @@ export function mountGuideBot(db, { toast } = {}) {
       <div class="gd-list">${(d?.steps || []).map(s => `<a href="#/${esc(s.route || 'guide')}" data-go="${esc(s.route || 'guide')}" data-gd="nav" class="${s.completed ? 'is-done' : ''}"><span>${s.completed ? '✓ ' : ''}${esc(s.title)}</span><span>${s.completed ? 'تکمیل' : ''}</span></a>`).join('')}</div>
       <form class="gd-bot" data-gd-form><input name="q" maxlength="300" placeholder="پرسش شما…" aria-label="پرسش از ربات راهنما"><button type="submit">بپرس</button></form>
       ${answers.length ? `<div class="gd-answers">${answers.map(m => `<div class="gd-answer"><b>${esc(m.question)}</b>${esc(m.answer)}${m.route ? ` <a href="#/${esc(m.route)}" data-go="${esc(m.route)}" data-gd="nav">رفتن</a>` : ''}</div>`).join('')}</div>` : ''}
-      <div class="gd-foot"><a href="#/guide" data-go="guide" data-gd="nav" style="font-weight:800;color:var(--color-forest-700)">صفحهٔ آموزش</a><span>پاسخ‌ها از محتوای ثبت‌شده است</span></div>
+      <div class="gd-foot"><a href="#/guide" data-go="guide" data-gd="nav" style="font-weight:800;color:rgb(var(--mt-primary))">صفحهٔ آموزش</a><span>پاسخ‌ها از محتوای ثبت‌شده است</span></div>
     </div>` : ''}
     <button type="button" class="gd-launch" data-gd="toggle" aria-expanded="${S.open}">راهنما${d ? `<small>${faNumber(d.percent)}٪</small>` : ''}</button>`
   }

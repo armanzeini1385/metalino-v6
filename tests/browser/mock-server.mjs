@@ -29,7 +29,7 @@ const password = 'local-only-password';
 const clone = value => JSON.parse(JSON.stringify(value));
 
 const vendors = [
-  { id: 'v1', name: 'فروشگاه آهن تهران', city: 'تهران', status: 'active', verified: true, owner_id: ids.vendor, created_at: PAST },
+  { id: 'v1', name: 'کاتالوگ مرجع متالینو', city: 'تهران', status: 'active', verified: true, owner_id: ids.vendor, created_at: PAST },
   { id: 'v2', name: 'فولاد اصفهان', city: 'اصفهان', status: 'active', verified: true, owner_id: '77777777-7777-4777-8777-777777777777', created_at: PAST },
 ];
 const products = [
@@ -265,6 +265,65 @@ let documentEvents = [
   { id: 'event3', document_id: 'doc2', status: 'approved', previous_status: 'submitted', note: null, actor_id: ids.admin, created_at: PAST },
   { id: 'event4', document_id: 'doc3', status: 'submitted', previous_status: null, note: 'ثبت مدرک', actor_id: '77777777-7777-4777-8777-777777777777', created_at: PAST }
 ];
+const crmDaysAgo = n => new Date(Date.now() - n * 864e5).toISOString()
+const crmHoursAgo = n => new Date(Date.now() - n * 36e5).toISOString()
+const crmStaff = [
+  { id: ids.operations, full_name: 'عملیات محلی', role: 'operations' },
+  { id: ids.support, full_name: 'پشتیبانی محلی', role: 'support' },
+  { id: ids.admin, full_name: 'مدیر محلی', role: 'admin' },
+  { id: ids.superAdmin, full_name: 'مدیر ارشد محلی', role: 'super_admin' }
+];
+const crmLeads = [
+  { id: 'lead-1', full_name: 'شرکت ساختمانی آرمان', phone: '09121234567', email: 'info@arman.test', country: 'ایران', city: 'تهران', activity_type: 'شرکت ساختمانی', business_type: 'شرکت ثبت‌شده', project_type: 'برج/ساختمان مسکونی', purchase_volume: '۴۰ تن در ماه', needed_products: ['میلگرد', 'تیرآهن'], tonnage: 40, purchase_timing: '1_month', delivery_location: 'تهران', budget: 2400000000, cooperation_type: 'قرارداد بلندمدت', preferred_contact: 'phone', source: 'signup_form', stage: 'negotiation', score: 86, owner_id: ids.operations, next_followup_at: crmHoursAgo(-20), activity_count: 4, customer_id: ids.customer, created_at: crmDaysAgo(12), updated_at: crmDaysAgo(1), notes: 'برای فاز دوم برج، تأمین میلگرد و تیرآهن', lost_reason: null },
+  { id: 'lead-2', full_name: 'گروه صنعتی فولاد شرق', phone: '03133445566', email: 'buy@foladsharg.test', country: 'ایران', city: 'اصفهان', activity_type: 'تولیدی/کارخانه', business_type: 'شرکت ثبت‌شده', project_type: 'سوله/کارخانه', purchase_volume: '۳۰ تن', needed_products: ['ورق', 'پروفیل'], tonnage: 30, purchase_timing: 'immediate', delivery_location: 'اصفهان', budget: 1800000000, cooperation_type: 'خرید مستقیم', preferred_contact: 'whatsapp', source: 'calculator3d', stage: 'qualified', score: 74, owner_id: ids.support, next_followup_at: crmHoursAgo(-6), activity_count: 2, customer_id: null, created_at: crmDaysAgo(9), updated_at: crmDaysAgo(2), notes: null, lost_reason: null },
+  { id: 'lead-3', full_name: 'پیمانکاری نوین سازه', phone: '09357778899', email: null, country: 'ایران', city: 'کرج', activity_type: 'پیمانکار', business_type: 'کسب‌وکار خرد', project_type: 'ساختمان تجاری', purchase_volume: '۱۲ تن', needed_products: ['میلگرد'], tonnage: 12, purchase_timing: '3_months', delivery_location: 'کرج', budget: 950000000, cooperation_type: null, preferred_contact: 'phone', source: 'call', stage: 'contacted', score: 61, owner_id: ids.operations, next_followup_at: crmDaysAgo(1), activity_count: 3, customer_id: null, created_at: crmDaysAgo(16), updated_at: crmDaysAgo(3), notes: null, lost_reason: null },
+  { id: 'lead-4', full_name: 'برج‌سازی آسمان', phone: '02188776655', email: 'office@aseman.test', country: 'ایران', city: 'تهران', activity_type: 'شرکت ساختمانی', business_type: 'شرکت ثبت‌شده', project_type: 'برج/ساختمان مسکونی', purchase_volume: '۵۵ تن', needed_products: ['تیرآهن', 'ورق'], tonnage: 55, purchase_timing: '1_month', delivery_location: 'تهران', budget: 3100000000, cooperation_type: 'مشارکت در پروژه', preferred_contact: 'email', source: 'website', stage: 'proposal', score: 69, owner_id: ids.support, next_followup_at: crmHoursAgo(-40), activity_count: 5, customer_id: null, created_at: crmDaysAgo(21), updated_at: crmDaysAgo(2), notes: 'پیش‌فاکتور ارسال شد؛ منتظر پاسخ هیئت‌مدیره', lost_reason: null },
+  { id: 'lead-5', full_name: 'کارخانه سازه گستر', phone: '04133221100', email: null, country: 'ایران', city: 'تبریز', activity_type: 'تولیدی/کارخانه', business_type: 'شرکت ثبت‌شده', project_type: 'تولید صنعتی', purchase_volume: null, needed_products: [], tonnage: null, purchase_timing: 'unknown', delivery_location: null, budget: null, cooperation_type: null, preferred_contact: 'phone', source: 'signup_form', stage: 'new', score: 38, owner_id: null, next_followup_at: null, activity_count: 0, customer_id: null, created_at: crmHoursAgo(5), updated_at: crmHoursAgo(5), notes: null, lost_reason: null },
+  { id: 'lead-6', full_name: 'شرکت عمرانی پارس‌راه', phone: '07136667788', email: 'info@parsrah.test', country: 'ایران', city: 'شیراز', activity_type: 'پیمانکار', business_type: 'شرکت ثبت‌شده', project_type: 'زیرساخت/راه', purchase_volume: '۱۸ تن', needed_products: ['میلگرد', 'تسمه'], tonnage: 18, purchase_timing: '3_months', delivery_location: 'شیراز', budget: 640000000, cooperation_type: 'خرید مستقیم', preferred_contact: 'phone', source: 'referral', stage: 'new', score: 55, owner_id: null, next_followup_at: null, activity_count: 0, customer_id: null, created_at: crmHoursAgo(9), updated_at: crmHoursAgo(9), notes: null, lost_reason: null },
+  { id: 'lead-7', full_name: 'مجتمع تجاری الوند', phone: '05138889900', email: 'info@alvand.test', country: 'ایران', city: 'مشهد', activity_type: 'شرکت ساختمانی', business_type: 'شرکت ثبت‌شده', project_type: 'ساختمان تجاری', purchase_volume: '۷۰ تن', needed_products: ['تیرآهن', 'پروفیل'], tonnage: 70, purchase_timing: 'immediate', delivery_location: 'مشهد', budget: 4200000000, cooperation_type: 'قرارداد بلندمدت', preferred_contact: 'phone', source: 'signup_form', stage: 'won', score: 91, owner_id: ids.admin, next_followup_at: null, activity_count: 7, customer_id: null, created_at: crmDaysAgo(38), updated_at: crmDaysAgo(4), notes: 'قرارداد بسته شد؛ تحویل مرحله‌ای', lost_reason: null },
+  { id: 'lead-8', full_name: 'تولیدی صنعتی زاگرس', phone: '08333334455', email: null, country: 'ایران', city: 'کرمانشاه', activity_type: 'تولیدی/کارخانه', business_type: 'کسب‌وکار خرد', project_type: 'تولید صنعتی', purchase_volume: '۸ تن', needed_products: ['ورق'], tonnage: 8, purchase_timing: '6_months', delivery_location: 'کرمانشاه', budget: 500000000, cooperation_type: null, preferred_contact: 'sms', source: 'campaign', stage: 'lost', score: 33, owner_id: ids.operations, next_followup_at: null, activity_count: 1, customer_id: null, created_at: crmDaysAgo(30), updated_at: crmDaysAgo(10), notes: null, lost_reason: 'بودجهٔ پروژه تأمین نشد' },
+  { id: 'lead-9', full_name: 'دفتر مهندسی آرا', phone: '02166554433', email: 'hello@ara.test', country: 'ایران', city: 'تهران', activity_type: 'مشاور/طراح', business_type: 'کسب‌وکار خرد', project_type: 'ساختمان تجاری', purchase_volume: '۱۵ تن', needed_products: ['قوطی', 'نبشی'], tonnage: 15, purchase_timing: '1_month', delivery_location: 'تهران', budget: 1200000000, cooperation_type: 'مشاوره', preferred_contact: 'email', source: 'campaign', stage: 'negotiation', score: 78, owner_id: ids.support, next_followup_at: crmHoursAgo(-60), activity_count: 3, customer_id: null, created_at: crmDaysAgo(14), updated_at: crmDaysAgo(1), notes: null, lost_reason: null },
+  { id: 'lead-10', full_name: 'شرکت ساختمانی البرز', phone: '02833445566', email: null, country: 'ایران', city: 'قزوین', activity_type: 'شرکت ساختمانی', business_type: 'شرکت ثبت‌شده', project_type: 'برج/ساختمان مسکونی', purchase_volume: '۲۲ تن', needed_products: ['میلگرد'], tonnage: 22, purchase_timing: '3_months', delivery_location: 'قزوین', budget: 870000000, cooperation_type: null, preferred_contact: 'phone', source: 'manual', stage: 'contacted', score: 47, owner_id: ids.operations, next_followup_at: crmHoursAgo(-12), activity_count: 2, customer_id: null, created_at: crmDaysAgo(7), updated_at: crmDaysAgo(2), notes: null, lost_reason: null }
+];
+const crmActivities = [
+  { id: 'act-1', lead_id: 'lead-1', kind: 'call_out', outcome: 'interested', note: 'تأیید مشخصات میلگرد A3 و زمان تحویل فاز اول', occurred_at: crmDaysAgo(1), actor_name: 'عملیات محلی', next_action_at: crmHoursAgo(-20) },
+  { id: 'act-2', lead_id: 'lead-1', kind: 'meeting', outcome: 'done', note: 'جلسه در دفتر پروژه؛ درخواست پیش‌فاکتور رسمی', occurred_at: crmDaysAgo(4), actor_name: 'عملیات محلی', next_action_at: null },
+  { id: 'act-3', lead_id: 'lead-1', kind: 'note', outcome: 'open', note: 'رقبا قیمت پایین‌تر داده‌اند؛ روی زمان تحویل و کیفیت تأکید شد', occurred_at: crmDaysAgo(7), actor_name: 'پشتیبانی محلی', next_action_at: null },
+  { id: 'act-4', lead_id: 'lead-1', kind: 'call_in', outcome: 'answered', note: 'تماس اولیه از فرم ثبت‌نام', occurred_at: crmDaysAgo(12), actor_name: 'عملیات محلی', next_action_at: null },
+  { id: 'act-5', lead_id: 'lead-2', kind: 'call_out', outcome: 'callback', note: 'درخواست ارسال لیست کامل مقاطع', occurred_at: crmDaysAgo(2), actor_name: 'پشتیبانی محلی', next_action_at: crmHoursAgo(-6) },
+  { id: 'act-6', lead_id: 'lead-2', kind: 'email', outcome: 'done', note: 'ارسال کاتالوگ و شرایط پرداخت', occurred_at: crmDaysAgo(5), actor_name: 'پشتیبانی محلی', next_action_at: null }
+];
+const crmSegments = [
+  { id: 'seg-1', name: 'خریداران عمده', member_count: 6, rule: { stages: ['qualified', 'proposal', 'negotiation'], min_budget: 1000000000 } },
+  { id: 'seg-2', name: 'پیگیری فوری', member_count: 3, rule: { stages: ['new', 'contacted'], min_score: 40 } }
+];
+const crmFields = [
+  { id: 'fld-1', key: 'industry_code', label: 'کد صنعت', type: 'select', options: ['A1', 'B2', 'C3'], required: false, active: true, sort_order: 10 },
+  { id: 'fld-2', key: 'company_size', label: 'تعداد کارکنان', type: 'number', options: [], required: false, active: true, sort_order: 20 },
+  { id: 'fld-3', key: 'source_channel', label: 'کانال آشنایی', type: 'text', options: [], required: false, active: false, sort_order: 30 }
+];
+const crmCustomValues = new Map();
+function crmStatsPayload() {
+  const by = {};
+  for (const key of ['new', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost', 'archived']) by[key] = crmLeads.filter(l => l.stage === key).length;
+  const won = by.won;
+  const closed = won + by.lost;
+  const scores = crmLeads.map(l => Number(l.score) || 0);
+  const openStages = ['new', 'contacted', 'qualified', 'proposal', 'negotiation'];
+  return {
+    total: crmLeads.length,
+    won,
+    conversion_rate: closed ? Math.round(won / closed * 1000) / 10 : 0,
+    avg_score: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0,
+    new_30d: crmLeads.filter(l => new Date(l.created_at).getTime() > Date.now() - 30 * 864e5).length,
+    followups_due: crmLeads.filter(l => l.next_followup_at && new Date(l.next_followup_at).getTime() < Date.now() && openStages.includes(l.stage)).length,
+    open_value: crmLeads.filter(l => openStages.includes(l.stage)).reduce((s, l) => s + (Number(l.budget) || 0), 0),
+    won_value: crmLeads.filter(l => l.stage === 'won').reduce((s, l) => s + (Number(l.budget) || 0), 0),
+    orders_value: 1850000000,
+    orders_linked: 2,
+    by_stage: by
+  };
+}
 const storageObjects = new Map([
   ['mock/doc1.pdf', { bucket_id: 'sazeyar-docs', name: 'mock/doc1.pdf', owner: ids.customer, metadata: { size: 1000, mimetype: 'application/pdf' }, body: Buffer.from('%PDF-local-mock') }],
   ['mock/doc2.pdf', { bucket_id: 'sazeyar-docs', name: 'mock/doc2.pdf', owner: ids.vendor, metadata: { size: 1000, mimetype: 'application/pdf' }, body: Buffer.from('%PDF-local-mock') }],
@@ -382,6 +441,7 @@ function rowsFor(table, user) {
   switch (table) {
     case 'ls_products': return products;
     case 'ls_vendors': return vendors;
+    case 'ls_categories': return categories;
     case 'ls_profiles': return isAdminRole(user?.role) ? profiles : profiles.filter(p => p.id === user?.id);
     case 'ls_favorites': return [];
     case 'ls_product_specs': return productSpecs;
@@ -1218,6 +1278,117 @@ function rpc(req, res, url, user, payload) {
       }
       discount.status = payload.p_status;
       return json(res, 200, clone(discount));
+    }
+    case 'ls_calc3d_estimate_065': {
+      const i = clone(payload.p_input || {});
+      const floors = Math.max(1, Math.min(40, Math.round(Number(i.floors) || 1)));
+      const buildings = Math.max(1, Math.min(20, Math.round(Number(i.buildings) || 1)));
+      const footprint = i.mode === 'area'
+        ? Math.max(20, Number(i.area) || 220)
+        : Math.max(3, Number(i.length) || 18) * Math.max(3, Number(i.width) || 12);
+      const total = Math.round(footprint * floors * buildings * 10) / 10;
+      const tonnage = Math.round(total * 0.045 * 10) / 10;
+      const pricePerTon = 60000000;
+      const steelTon = Math.round(tonnage * 0.6 * 10) / 10;
+      return json(res, 200, {
+        inputs: i,
+        project_type: i.project_type,
+        structure: i.structure || 'steel',
+        facade: i.facade,
+        environment: i.environment,
+        buildings,
+        units: i.units || null,
+        area: { total, floors, buildings, footprint: Math.round(footprint * 10) / 10 },
+        tonnage,
+        coefficients_version: 3,
+        materials: [
+          { name: 'میلگرد آجدار', qty: steelTon, unit: 'ton' },
+          { name: 'تیرآهن', qty: Math.round(tonnage * 0.25 * 10) / 10, unit: 'ton' },
+          { name: 'ورق', qty: Math.round(tonnage * 0.15 * 10) / 10, unit: 'ton' }
+        ],
+        cost: {
+          available: true,
+          complete: true,
+          total: Math.round(steelTon * pricePerTon),
+          basis: 'میانگین قیمت ثبت‌شدهٔ بازار در آزمون محلی',
+          lines: [{ name: 'میلگرد آجدار', qty_ton: steelTon, price_per_ton: pricePerTon, amount: Math.round(steelTon * pricePerTon), products: 2, last_price_at: NOW }]
+        },
+        products: [{ name: 'میلگرد آجدار A3', unit: 'ton', vendor: 'فولاد آزمون', city: 'تهران', price: pricePerTon, currency: 'IRR' }],
+        review_items: ['بررسی خاک و فونداسیون توسط کارشناس'],
+        disclaimer: 'این خروجی آزمون محلی است و تعهد فروش نیست.'
+      });
+    }
+    case 'ls_calc3d_mine_065': return json(res, 200, []);
+    case 'ls_calc3d_coeffs_view_065': return json(res, 200, { version: 3, coefficients: {}, updated_by: null });
+    case 'ls_crm_staff_list_060': return json(res, 200, clone(crmStaff));
+    case 'ls_crm_leads_list_060': {
+      const f = payload.p_filters || {};
+      let rows = crmLeads.slice();
+      if (f.stage) rows = rows.filter(l => l.stage === f.stage);
+      if (f.owner === 'me') rows = rows.filter(l => l.owner_id === user?.id);
+      const term = String(f.q || '').trim().toLowerCase();
+      if (term) rows = rows.filter(l => `${l.full_name} ${l.phone} ${l.city} ${l.email || ''} ${l.project_type || ''}`.toLowerCase().includes(term));
+      return json(res, 200, clone(rows));
+    }
+    case 'ls_crm_stats_060': return json(res, 200, crmStatsPayload());
+    case 'ls_crm_segments_list_060': return json(res, 200, clone(crmSegments));
+    case 'ls_crm_custom_fields_list_060': return json(res, 200, clone(crmFields));
+    case 'ls_crm_lead_detail_060': {
+      const lead = crmLeads.find(l => l.id === payload.p_id);
+      if (!lead) return error(res, 404, 'سرنخ پیدا نشد');
+      const values = crmCustomValues.get(lead.id) || {};
+      return json(res, 200, {
+        lead: clone(lead),
+        activities: clone(crmActivities.filter(a => a.lead_id === lead.id).sort((a, b) => new Date(b.occurred_at) - new Date(a.occurred_at))),
+        orders: lead.customer_id ? [{ order_number: 'ORD-MOCK-104', status: 'تحویل‌شده', total_amount: 1850000000, created_at: crmDaysAgo(20) }] : [],
+        customer_stats: lead.customer_id ? { order_count: 2, lifetime_value: 1850000000 } : null,
+        custom_fields: crmFields.map(f => ({ ...clone(f), value: values[f.key] ?? null }))
+      });
+    }
+    case 'ls_crm_lead_save_060': {
+      const lead = crmLeads.find(l => l.id === payload.p_id);
+      if (!lead) return error(res, 404, 'سرنخ پیدا نشد');
+      Object.assign(lead, payload.p_payload || {}, { updated_at: new Date().toISOString() });
+      return json(res, 200, { lead: clone(lead) });
+    }
+    case 'ls_crm_lead_activity_add_060': {
+      const lead = crmLeads.find(l => l.id === payload.p_lead);
+      if (!lead) return error(res, 404, 'سرنخ پیدا نشد');
+      crmActivities.unshift({ id: nextId('act'), lead_id: lead.id, kind: payload.p_kind, outcome: payload.p_outcome, note: payload.p_note || null, occurred_at: new Date().toISOString(), actor_name: user?.name || 'کارشناس محلی', next_action_at: payload.p_next_action_at || null });
+      lead.activity_count = (Number(lead.activity_count) || 0) + 1;
+      if (payload.p_next_action_at) lead.next_followup_at = payload.p_next_action_at;
+      return json(res, 200, { ok: true });
+    }
+    case 'ls_crm_lead_values_save_060': {
+      crmCustomValues.set(payload.p_lead, { ...(crmCustomValues.get(payload.p_lead) || {}), ...(payload.p_values || {}) });
+      return json(res, 200, { ok: true });
+    }
+    case 'ls_crm_segment_save_060': {
+      const existing = crmSegments.find(s => s.id === payload.p_id);
+      if (existing) Object.assign(existing, payload.p_payload || {});
+      else crmSegments.push({ id: nextId('seg'), member_count: crmLeads.length, ...(payload.p_payload || {}) });
+      return json(res, 200, { ok: true });
+    }
+    case 'ls_crm_segment_delete_060': {
+      const index = crmSegments.findIndex(s => s.id === payload.p_id);
+      if (index >= 0) crmSegments.splice(index, 1);
+      return json(res, 200, { ok: true });
+    }
+    case 'ls_crm_custom_field_save_060': {
+      const field = crmFields.find(f => f.id === payload.p_id);
+      if (field) Object.assign(field, payload.p_payload || {});
+      else crmFields.push({ id: nextId('fld'), key: payload.p_payload?.field_key, label: payload.p_payload?.label, type: payload.p_payload?.field_type, options: payload.p_payload?.options || [], required: Boolean(payload.p_payload?.required), active: true, sort_order: 100 });
+      return json(res, 200, { ok: true });
+    }
+    case 'ls_crm_my_lead_060': {
+      const lead = crmLeads.find(l => l.customer_id && l.customer_id === user?.id) || null;
+      return json(res, 200, { lead: lead ? clone(lead) : null, custom_fields: clone(crmFields.filter(f => f.active)), custom_values: lead ? clone(crmCustomValues.get(lead.id) || {}) : {} });
+    }
+    case 'ls_crm_lead_submit_060': {
+      const lead = crmLeads.find(l => l.customer_id && l.customer_id === user?.id);
+      if (lead) Object.assign(lead, payload.p_payload || {}, { updated_at: new Date().toISOString() });
+      else crmLeads.push({ id: nextId('lead'), customer_id: user?.id || null, stage: 'new', score: 40, source: 'signup_form', owner_id: null, activity_count: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), lost_reason: null, ...(payload.p_payload || {}) });
+      return json(res, 200, { ok: true });
     }
     default: return json(res, 200, fn.includes('application') ? [] : true);
   }

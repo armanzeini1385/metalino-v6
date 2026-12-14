@@ -350,7 +350,9 @@ export async function createBuildingViewer(host, { onPick } = {}) {
   controls.minDistance = 8
   controls.maxDistance = 900
   controls.maxPolarAngle = Math.PI * 0.492
-  controls.autoRotateSpeed = 0.7
+  // نمای ثابت: دوربین هرگز خودکار نمی‌چرخد؛ تغییر زاویه فقط با انتخاب
+  // نمای آماده یا کشیدن کوتاه کاربر انجام می‌شود.
+  controls.autoRotate = false
   controls.target.set(0, 10, 0)
 
   const hemi = new THREE.HemisphereLight('#eef4f7', '#5d6b58', 1.0)
@@ -1090,6 +1092,20 @@ export async function createBuildingViewer(host, { onPick } = {}) {
     if (!state.disposed) fitCamera(false)
   }
 
+  // ورود نرم به نمای ثابت: دوربین کمی دورتر شروع می‌کند و در یک حرکت
+  // کوتاه روی ترکیب‌بندی نهایی می‌نشیند؛ پس از آن نما ساکن می‌ماند.
+  function introFit() {
+    fitCamera(true)
+    if (reduceMotion) return
+    const end = camera.position.clone()
+    const target = controls.target.clone()
+    const out = end.clone().sub(target).multiplyScalar(1.15).add(target)
+    camera.position.copy(out)
+    camera.position.y += state.radius * 0.05
+    controls.update()
+    animateCamera(end, target)
+  }
+
   // ---------------------------------------------------------------- night / sound
 
   function applyNight() {
@@ -1247,7 +1263,7 @@ export async function createBuildingViewer(host, { onPick } = {}) {
 
     const moved = controls.update()
     const animating = state.camTween || state.buildTween ||
-      Math.abs(state.nightMix - state.nightTarget) > 0.004 || controls.autoRotate
+      Math.abs(state.nightMix - state.nightTarget) > 0.004
     if (state.visible && (moved || animating || state.needsRender)) {
       renderer.render(scene, camera)
       state.needsRender = false
@@ -1321,7 +1337,8 @@ export async function createBuildingViewer(host, { onPick } = {}) {
     if (rebuild) {
       buildProject(cfg, layout)
       if (geometryChanged) {
-        fitCamera(!prev)
+        if (prev) fitCamera(false)
+        else introFit()
         if (!reduceMotion) state.buildTween = { start: performance.now(), dur: 700, stagger: 110 }
         else state.needsRender = true
       }
@@ -1414,11 +1431,6 @@ export async function createBuildingViewer(host, { onPick } = {}) {
     setView,
     resetView,
     setNight(on) { setNight(on) },
-    setAutoRotate(on) {
-      if (state.disposed) return false
-      controls.autoRotate = Boolean(on)
-      return controls.autoRotate
-    },
     setSound(on) {
       if (state.disposed) return false
       state.sound = Boolean(on)

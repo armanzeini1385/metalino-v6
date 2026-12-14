@@ -1,0 +1,127 @@
+/* Phase 2 — home page additions */
+
+.p2-chg{display:inline-flex;align-items:center;gap:.15rem;font-size:11px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.p2-chg.is-up{color:#1f8a70}
+.p2-chg.is-down{color:#c0453c}
+.p2-chg.is-flat{color:#8b8b82}
+.p2-tk-chg{font-size:11px}
+.p2-tk-chg.is-up{color:#8fe0c0}
+.p2-tk-chg.is-down{color:#ffb3a7}
+.p2-tk-chg.is-flat{color:#9fb8ad}
+.p2-vat-tag{display:block;font-size:10px;font-weight:600;color:#8a6a2f;margin-top:2px}
+
+/* ticker pause control */
+.p2-ticker-toggle{position:absolute;inset-inline-end:.5rem;top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(4,38,28,.72);color:#e9f4ec;cursor:pointer}
+.p2-ticker-toggle:hover{background:rgba(4,38,28,.95)}
+.p2-ticker-toggle:focus-visible{outline:2px solid #f2c07a;outline-offset:2px}
+.animate-ticker.is-paused{animation-play-state:paused}
+
+/* VAT bar */
+.p2-vatbar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:0 0 1rem;padding:.8rem 1rem;border:1px solid var(--color-line, #e4ddcd);border-radius:1rem;background:color-mix(in srgb,var(--color-paper,#f6f1e6) 82%,#fff)}
+.p2-vat-switch{display:inline-flex;align-items:center;gap:.55rem;font-size:.85rem;font-weight:700;color:var(--color-ink,#17231d);cursor:pointer}
+.p2-vat-switch input{width:1.1rem;height:1.1rem;accent-color:#0B6B4F}
+.p2-vat-note{font-size:.75rem;line-height:1.7;color:var(--color-mute,#6f756c)}
+
+/* chart range segmented control */
+.p2-range{display:inline-flex;flex-wrap:wrap;gap:.25rem;padding:.25rem;margin:.9rem 0 0;border:1px solid var(--color-line,#e4ddcd);border-radius:999px;background:var(--color-paper,#f6f1e6)}
+.p2-range button{border:0;background:transparent;color:var(--color-mute,#6f756c);font:inherit;font-size:.78rem;font-weight:700;padding:.3rem .8rem;border-radius:999px;cursor:pointer}
+.p2-range button:hover{color:var(--color-forest-800,#0B6B4F)}
+.p2-range button.is-on{background:#0B6B4F;color:#fff}
+.p2-range button:focus-visible{outline:2px solid #F28C28;outline-offset:1px}
+
+/* vendors: Metalino first, opaque others */
+.p2-vendors{align-items:stretch}
+.p2-vendor-first{border-color:rgba(11,107,79,.45);box-shadow:0 22px 40px -32px rgba(11,107,79,.55)}
+.p2-vendor-logo{display:grid;place-items:center;width:3rem;height:3rem;padding:.35rem;border-radius:.85rem;background:#fffdf7;border:1px solid rgba(11,107,79,.28);box-shadow:0 6px 14px -10px rgba(11,107,79,.5)}
+.p2-vendor-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.p2-vendor-opaque{pointer-events:none;user-select:none;position:relative;overflow:hidden}
+.p2-skel{display:block;border-radius:.55rem;background:linear-gradient(90deg,#e8e2d4,#f4efe3,#e8e2d4);filter:blur(2.5px)}
+.p2-skel-avatar{width:3rem;height:3rem;border-radius:.85rem}
+.p2-skel-badge{width:4.4rem;height:1.2rem;border-radius:999px}
+.p2-skel-line{width:9rem;max-width:72%;height:.95rem;margin-top:1rem}
+.p2-skel-line.is-short{width:5.5rem;margin-top:.5rem}
+.p2-skel-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:1.2rem;padding-top:1rem;border-top:1px solid #ece5d6}
+.p2-skel-stats span{height:1.6rem}
+.p2-opaque-note{display:inline-flex;align-items:center;gap:.35rem;margin-top:1rem;font-size:.68rem;font-weight:700;color:#0b6b4f}
+.p2-opaque-note .soon-typing{font-size:1.02rem;font-weight:900}
+
+/* freight mini map */
+.p2-freight{display:grid;gap:1rem;margin-top:1.25rem;border:1px solid #e4ddcd;border-radius:1.2rem;overflow:hidden;background:#fffdf7}
+@media (min-width:768px){.p2-freight{grid-template-columns:1.1fr 1fr;align-items:stretch}}
+.p2-freight-map{position:relative;background:linear-gradient(180deg,#eef5ef,#f7f2e6);min-height:10.5rem;display:grid;place-items:center;padding:1rem}
+.p2-freight-map svg{width:100%;height:auto}
+.p2-freight-map-note{position:absolute;bottom:.6rem;inset-inline-start:.8rem;font-size:.66rem;font-weight:700;color:#6f756c}
+.p2-freight-form{padding:1.1rem 1.1rem 1.2rem;display:flex;flex-direction:column;gap:.75rem}
+.p2-freight-selects{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.p2-freight-selects label,.p2-field{display:flex;flex-direction:column;gap:.3rem;font-size:.75rem;font-weight:700;color:#475049}
+.p2-freight-selects select,.p2-field select,.p2-field input{font:inherit;font-size:.8rem;padding:.5rem .6rem;border:1px solid #ddd5c4;border-radius:.65rem;background:#fffdf7;color:#17231d}
+.p2-freight-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.p2-freight-actions .btn-primary{opacity:.65;cursor:not-allowed}
+.p2-demo-note{font-size:.7rem;line-height:1.7;color:#8a6a2f}
+
+/* newsletter */
+.p2-news{position:relative;overflow:hidden;border-radius:1.6rem;border:1px solid #e4ddcd;background:linear-gradient(135deg,#fdf8ec 0%,#eef5ef 100%);padding:1.6rem 1.4rem;display:grid;gap:1.2rem}
+@media (min-width:820px){.p2-news{grid-template-columns:1.05fr 1fr;align-items:center;padding:2rem 2.2rem}}
+.p2-demo-badge{display:inline-flex;align-items:center;gap:.3rem;margin-top:.8rem;padding:.16rem .6rem;border-radius:999px;background:rgba(242,140,40,.16);color:#8a4d10;font-size:.68rem;font-weight:800;border:1px dashed rgba(242,140,40,.55)}
+.p2-news-form{display:flex;flex-direction:column;gap:.65rem}
+.p2-consent{display:flex;align-items:flex-start;gap:.45rem;font-size:.73rem;line-height:1.7;color:#475049;cursor:pointer}
+.p2-consent input{margin-top:.2rem;accent-color:#0B6B4F}
+.p2-news-form .btn-primary{align-self:flex-start}
+.p2-news-msg{font-size:.73rem;font-weight:700;min-height:1rem}
+.p2-news-msg[data-tone="error"],[data-p2-reminder-form] .p2-reminder-msg[data-tone="error"]{color:#c0453c}
+.p2-news-msg[data-tone="ok"],[data-p2-reminder-form] .p2-reminder-msg[data-tone="ok"]{color:#1f8a70}
+
+/* price reminder bell + dialog */
+.p2-bell{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.55rem;border:1px solid #e4ddcd;background:#fffdf7;color:#0B6B4F;cursor:pointer}
+.p2-bell:hover{background:#eef5ef}
+.p2-bell:focus-visible{outline:2px solid #F28C28;outline-offset:2px}
+.p2-bell .icon{width:1rem;height:1rem}
+.p2-modal{position:fixed;inset:0;z-index:210;display:grid;place-items:center;padding:1rem;background:rgba(12,24,18,.5)}
+.p2-modal[hidden]{display:none}
+.p2-modal-card{width:min(26rem,100%);max-height:calc(100vh - 2rem);overflow:auto;border-radius:1.2rem;border:1px solid #e4ddcd;background:#fffdf7;padding:1.1rem 1.1rem 1.2rem;box-shadow:0 30px 70px -40px rgba(12,24,18,.6)}
+.p2-modal-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.8rem}
+.p2-modal-head b{font-size:1rem}
+.p2-modal-head button{display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:999px;border:1px solid #e4ddcd;background:#fffdf7;cursor:pointer}
+.p2-modal-card form{display:flex;flex-direction:column;gap:.7rem}
+.p2-reminder-msg{font-size:.73rem;font-weight:700;min-height:1rem}
+.p2-reminder-list{display:flex;flex-direction:column;gap:.4rem;margin-top:.9rem;font-size:.75rem;color:#475049}
+.p2-reminder-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.45rem .6rem;border:1px solid #e4ddcd;border-radius:.65rem;background:#faf6ec}
+.p2-reminder-row button{border:0;background:transparent;color:#c0453c;font:inherit;font-size:.72rem;font-weight:800;cursor:pointer}
+.p2-muted{color:#8b8b82;font-size:.75rem}
+
+/* floating mini chatbot */
+.p2-bot-launch{position:fixed;inset-inline-start:1rem;bottom:5.6rem;z-index:132;display:inline-flex;align-items:center;gap:.45rem;padding:.65rem 1rem;border-radius:999px;border:1px solid rgba(11,107,79,.55);background:linear-gradient(135deg,#0B6B4F,#0a5c44);color:#fff;font:inherit;font-size:.8rem;font-weight:800;box-shadow:0 18px 38px -18px rgba(11,107,79,.75);cursor:pointer}
+.p2-bot-launch:hover{filter:brightness(1.05)}
+.p2-bot-launch:focus-visible{outline:2px solid #F28C28;outline-offset:3px}
+.p2-bot-launch .icon{width:1.05rem;height:1.05rem}
+.p2-bot-panel{position:fixed;inset-inline-start:1rem;bottom:calc(5.6rem + 3.1rem);z-index:133;width:min(22rem,calc(100vw - 2rem));max-height:min(30rem,70vh);overflow:auto;padding:1rem;border-radius:1.2rem;border:1px solid #e4ddcd;background:#fffdf7;box-shadow:0 30px 70px -38px rgba(12,24,18,.6);display:flex;flex-direction:column;gap:.7rem}
+.p2-bot-panel[hidden]{display:none}
+.p2-bot-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.p2-bot-head b{font-size:.95rem}
+.p2-bot-head button{display:grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:999px;border:1px solid #e4ddcd;background:#fffdf7;cursor:pointer}
+.p2-bot-hello{font-size:.78rem;line-height:1.7;color:#475049}
+.p2-bot-qs{display:flex;flex-direction:column;gap:.4rem}
+.p2-bot-qs button{text-align:right;font:inherit;font-size:.76rem;font-weight:700;padding:.5rem .65rem;border-radius:.7rem;border:1px solid rgba(11,107,79,.35);background:#eef5ef;color:#0B6B4F;cursor:pointer}
+.p2-bot-qs button:hover{background:#e2efe7}
+.p2-bot-log{display:flex;flex-direction:column;gap:.45rem;max-height:10rem;overflow:auto}
+.p2-bot-msg{font-size:.74rem;line-height:1.7;padding:.45rem .6rem;border-radius:.7rem}
+.p2-bot-msg.is-q{align-self:flex-start;background:#0B6B4F;color:#fff;max-width:90%}
+.p2-bot-msg.is-a{align-self:flex-end;background:#f2eee2;color:#3c453f;max-width:95%}
+.p2-bot-form{display:flex;gap:.4rem}
+.p2-bot-form input{flex:1;min-width:0;font:inherit;font-size:.76rem;padding:.5rem .6rem;border:1px solid #ddd5c4;border-radius:.65rem;background:#fffdf7}
+.p2-bot-form button{font:inherit;font-size:.76rem;font-weight:800;padding:.5rem .8rem;border-radius:.65rem;border:0;background:#0B6B4F;color:#fff;cursor:pointer}
+.p2-bot-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.p2-bot-actions a{font-size:.7rem;font-weight:800;padding:.35rem .6rem;border-radius:999px;border:1px solid #e4ddcd;background:#faf6ec;color:#0B6B4F}
+.p2-bot-actions a:hover{background:#eef5ef}
+.p2-bot-note{font-size:.64rem;line-height:1.6;color:#8b8b82}
+
+/* keep a single floating widget on the home page */
+body:has(#mainContent[data-view="home"]) .guide-dock{display:none}
+
+/* chart dot hover/focus hint */
+.ch-dot:focus-visible{outline:2px solid #F28C28;outline-offset:2px}
+
+@media (max-width:420px){
+ .p2-bot-launch span{display:none}
+ .p2-bot-launch{padding:.7rem;border-radius:999px}
+}

@@ -19,7 +19,10 @@ const ICONS = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>',
   power: '<path d="M12 2v10M6.3 5.6a8 8 0 1 0 11.4 0"/>',
-  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'
 }
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.building}</svg>`
 const faDigits = value => String(value ?? '').replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit])
@@ -29,97 +32,106 @@ const safeDate = value => {
   if (!value) return 'ثبت نشده'
   try { return faDate(value) } catch { return 'ثبت نشده' }
 }
-const badge = (text, tone = 'neutral', iconName = '') => `<span class="cmp-badge cmp-badge-${tone}">${iconName ? icon(iconName) : ''}${esc(text)}</span>`
-const actionButton = (action, label, iconName = 'plus', attributes = '', className = 'secondary-button cmp-small-button') => `<button type="button" class="${className}" data-cmp-action="${action}" ${attributes}>${icon(iconName)}<span>${esc(label)}</span></button>`
+const badge = (text, tone = 'neutral', iconName = '') => `<span class="mt-badge mt-badge--${tone} mt-compact-badge">${iconName ? icon(iconName) : ''}${esc(text)}</span>`
+const actionButton = (action, label, iconName = 'plus', attributes = '', className = 'mt-btn mt-btn--outline mt-btn--sm') => `<button type="button" class="${className}" data-cmp-action="${action}" ${attributes}>${icon(iconName)}<span>${esc(label)}</span></button>`
 
 function ensureStyles() {
   if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return
   const style = document.createElement('style')
   style.id = STYLE_ID
   style.textContent = `
-.cmp-page{min-width:0;color:var(--color-ink)}
-.cmp-page *{box-sizing:border-box}
-.cmp-hero{background:linear-gradient(135deg,var(--color-paper),var(--color-forest-50));margin-bottom:1.5rem}
-.cmp-hero-top,.cmp-section-head,.cmp-feature,.cmp-company-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.cmp-hero-copy{display:grid;gap:.55rem;min-width:min(100%,28rem)}
-.cmp-hero h2{font-size:clamp(1.5rem,3vw,2.15rem);font-weight:900;line-height:1.6;color:var(--color-forest-950)}
-.cmp-hero p,.cmp-hero small{color:var(--color-mute);font-size:.85rem;line-height:1.9}
-.cmp-actions,.cmp-row-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
-.cmp-actions .primary-button,.cmp-actions .secondary-button{min-height:2.75rem}
-.cmp-small-button{min-height:2.35rem;padding:.45rem .75rem;font-size:.75rem;border-radius:.65rem}
-.cmp-small-button .icon{width:15px;height:15px}
-.cmp-danger-button{border-color:#a43832;color:#a43832}
-.cmp-danger-button:hover{background:#a43832;color:#fff}
-.cmp-page button:focus-visible,.cmp-page summary:focus-visible,.cmp-dialog button:focus-visible,.cmp-dialog input:focus-visible,.cmp-dialog select:focus-visible,.cmp-dialog textarea:focus-visible{outline:3px solid var(--color-forest-300);outline-offset:3px}
-.cmp-feature{padding:1rem 1.15rem;margin-bottom:1.5rem;border:1px solid var(--color-line);border-radius:var(--r);background:var(--color-paper-2)}
-.cmp-feature-copy{display:grid;gap:.3rem;flex:1;min-width:min(100%,18rem)}
-.cmp-feature-copy strong{font-size:.88rem}.cmp-feature-copy small{color:var(--color-mute);font-size:.76rem;line-height:1.8}
-.cmp-switch{display:inline-flex;align-items:center;gap:.65rem;padding:.55rem .8rem;border:1px solid var(--color-line);border-radius:999px;background:var(--color-paper);font-size:.78rem;font-weight:800;color:var(--color-ink)}
-.cmp-switch-track{position:relative;width:2.5rem;height:1.4rem;border-radius:999px;background:var(--color-steel);transition:background .2s}
-.cmp-switch-track::after{content:"";position:absolute;top:.2rem;inset-inline-start:.2rem;width:1rem;height:1rem;border-radius:50%;background:var(--t-surface);box-shadow:0 1px 3px #0003;transition:transform .2s}
-.cmp-switch[aria-checked="true"] .cmp-switch-track{background:var(--color-forest-700)}
-.cmp-switch[aria-checked="true"] .cmp-switch-track::after{transform:translateX(-1.1rem)}
-.cmp-kpi-note{margin:-.75rem 0 1rem;color:var(--color-mute);font-size:.75rem}
-.cmp-company-list{display:grid;gap:1.5rem}
-.cmp-page .cmp-company{padding:0;overflow:hidden;gap:0;min-width:0}
-.cmp-company-head{padding:1.35rem;background:var(--color-forest-50);border-bottom:1px solid var(--color-line)}
-.cmp-company-heading{display:flex;align-items:flex-start;gap:.9rem;min-width:0}
-.cmp-company-mark{display:grid;place-items:center;flex:none;width:3rem;height:3rem;border-radius:.9rem;background:var(--color-forest-800);color:var(--color-paper);font-size:1.25rem;font-weight:900}
-.cmp-title-line{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
-.cmp-title-line h3{font-size:1.12rem;font-weight:900;line-height:1.7;overflow-wrap:anywhere}
-.cmp-company-heading p{margin-top:.25rem;color:var(--color-mute);font-size:.78rem;line-height:1.8}
-.cmp-company-body{display:grid;gap:1.35rem;padding:1.35rem;min-width:0}
-.cmp-company-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--color-line);border-radius:.9rem;overflow:hidden}
-.cmp-stat{display:grid;gap:.3rem;padding:.9rem;background:var(--color-paper);text-align:center}
-.cmp-stat+.cmp-stat{border-inline-start:1px solid var(--color-line)}
-.cmp-stat span{color:var(--color-mute);font-size:.7rem}.cmp-stat b{color:var(--color-forest-900);font-size:1.2rem;font-weight:900}
-.cmp-meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.85rem;margin:0}
-.cmp-meta-grid div{display:grid;gap:.25rem;min-width:0}.cmp-meta-grid dt{color:var(--color-mute);font-size:.7rem}.cmp-meta-grid dd{margin:0;color:var(--color-ink-2);font-size:.8rem;font-weight:700;overflow-wrap:anywhere}
-.cmp-section-head h4{font-size:.95rem;font-weight:900}.cmp-section-head small{color:var(--color-mute);font-size:.72rem}
-.cmp-table-wrap{min-width:0;overflow-x:auto;border:1px solid var(--color-line);border-radius:.85rem;background:var(--color-paper)}
-.cmp-table{width:100%;min-width:43rem;border-collapse:collapse;font-size:.8rem;text-align:start}
-.cmp-table th{padding:.75rem .9rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.72rem;font-weight:800;white-space:nowrap}
-.cmp-table td{padding:.85rem .9rem;border-top:1px solid var(--color-line);vertical-align:middle;color:var(--color-ink-2)}
-.cmp-table tbody tr:hover{background:var(--color-forest-50)}
-.cmp-primary{display:flex;align-items:center;gap:.65rem;min-width:0}.cmp-primary>div{min-width:0}
-.cmp-primary strong{display:block;color:var(--color-ink);font-size:.84rem;line-height:1.7;overflow-wrap:anywhere}.cmp-primary small{display:block;margin-top:.15rem;color:var(--color-mute);font-size:.7rem;line-height:1.7;overflow-wrap:anywhere}
-.cmp-avatar{display:grid;place-items:center;flex:none;width:2.25rem;height:2.25rem;border-radius:.7rem;background:var(--color-forest-100);color:var(--color-forest-800);font-weight:900}
-.cmp-badge{display:inline-flex;align-items:center;gap:.3rem;width:max-content;padding:.2rem .55rem;border-radius:999px;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.68rem;font-weight:800;white-space:nowrap}
-.cmp-badge .icon{width:12px;height:12px}.cmp-badge-success{background:var(--color-forest-100);color:var(--color-forest-800)}.cmp-badge-warning{background:#f8ead8;color:#92551f}.cmp-badge-manager{background:#eee7f6;color:#69438c}.cmp-badge-neutral{background:var(--color-paper-2);color:var(--color-mute)}
-.cmp-view-only{color:var(--color-mute);font-size:.72rem}
-.cmp-member-accordions{display:grid;gap:.75rem}
-.cmp-members{border:1px solid var(--color-line);border-radius:.85rem;background:var(--color-paper);overflow:hidden}
-.cmp-members summary{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.8rem 1rem;cursor:pointer;list-style:none;font-size:.8rem;font-weight:800}
-.cmp-members summary::-webkit-details-marker{display:none}.cmp-members summary::after{content:"＋";color:var(--color-forest-700);font-size:1rem}.cmp-members[open] summary::after{content:"−"}
-.cmp-members summary span{display:inline-flex;align-items:center;gap:.5rem;color:var(--color-mute);font-size:.7rem;font-weight:600}
-.cmp-members-body{display:grid;gap:1rem;padding:1rem;border-top:1px solid var(--color-line)}
-.cmp-members-body .cmp-table{min-width:36rem}
-.cmp-page .sy-loading{min-height:15rem;display:flex;align-items:center;justify-content:center;gap:.75rem;border:1px dashed var(--color-line);border-radius:var(--r);background:var(--color-paper);color:var(--color-mute);font-size:.85rem}
-.cmp-page .sy-spinner,.cmp-button-spinner{width:1.15rem;height:1.15rem;border:2px solid var(--color-forest-200);border-top-color:var(--color-forest-800);border-radius:50%;animation:cmp-spin .75s linear infinite}
-.cmp-button-spinner{display:inline-block;width:.9rem;height:.9rem;vertical-align:middle}
-.cmp-page .sy-empty{display:grid;justify-items:center;gap:.55rem;padding:2rem 1rem;text-align:center;border:1px dashed var(--color-line);border-radius:.85rem;background:var(--color-paper)}
-.cmp-page .sy-empty-mark{display:grid;place-items:center;width:2.8rem;height:2.8rem;border-radius:.85rem;background:var(--color-forest-100);color:var(--color-forest-800);font-weight:900}
-.cmp-page .sy-empty h3{font-size:.92rem;font-weight:900}.cmp-page .sy-empty p{max-width:30rem;color:var(--color-mute);font-size:.78rem;line-height:1.9}
-.cmp-page .sy-notice{padding:.8rem 1rem;border:1px solid var(--color-line);border-radius:.8rem;background:var(--color-paper-2);color:var(--color-ink-2);font-size:.8rem;line-height:1.9}
-.cmp-page .sy-notice-success{border-color:var(--color-forest-200);background:var(--color-forest-50);color:var(--color-forest-800)}
-.cmp-page .sy-notice-warning{border-color:#e7c79f;background:#fff7eb;color:#92551f}
-.cmp-page .sy-notice-error{border-color:#e4b4af;background:#fff1f0;color:#9b3a35}
-.cmp-error-card{display:grid;gap:1rem}
+.cmp-page{display:grid;gap:1rem}
+.cmp-page [hidden]{display:none!important}
+.mt-compact-badge{padding:.2rem .55rem;font-size:.68rem;gap:.3rem}
+.mt-compact-badge .icon{width:.8rem;height:.8rem}
+.cmp-kpis{display:grid;gap:.7rem;grid-template-columns:1fr}
+@media(min-width:560px){.cmp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.cmp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cmp-feature{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.cmp-feature-copy{display:grid;gap:.25rem;min-width:min(100%,20rem)}
+.cmp-feature-copy h2{margin:0;font-size:.92rem;font-weight:900;color:rgb(var(--mt-fg))}
+.cmp-feature-copy p{margin:0;font-size:.74rem;line-height:1.9;color:rgb(var(--mt-fg-2))}
+.cmp-switch{display:inline-flex;align-items:center;gap:.6rem;padding:.45rem .8rem;border:1px solid rgb(var(--mt-line));border-radius:999px;background:rgb(var(--mt-surface));color:rgb(var(--mt-fg));font:inherit;font-size:.76rem;font-weight:800;cursor:pointer;transition:border-color .18s,background .18s}
+.cmp-switch:hover{border-color:rgb(var(--mt-primary)/.4)}
+.cmp-switch:focus-visible{outline:2px solid rgb(var(--mt-primary));outline-offset:2px}
+.cmp-switch-track{position:relative;width:2.4rem;height:1.35rem;border-radius:999px;background:rgb(var(--mt-line));transition:background .2s;flex:none}
+.cmp-switch-track::after{content:"";position:absolute;top:.18rem;inset-inline-start:.18rem;width:.98rem;height:.98rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
+.cmp-switch[aria-checked="true"] .cmp-switch-track{background:rgb(var(--mt-primary))}
+.cmp-switch[aria-checked="true"] .cmp-switch-track::after{transform:translateX(-1.05rem)}
+.cmp-filter{display:grid;gap:.7rem}
+.cmp-filter-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.cmp-filter-row .mt-searchbox{flex:1 1 16rem;min-width:0}
+.cmp-chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.cmp-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.34rem .68rem;border:1px solid rgb(var(--mt-line)/.9);border-radius:999px;background:rgb(var(--mt-surface));color:rgb(var(--mt-fg-2));font:inherit;font-size:.72rem;font-weight:700;cursor:pointer;transition:border-color .18s,background .18s,color .18s}
+.cmp-chip b{font-size:.7rem;font-weight:900;color:rgb(var(--mt-fg-2))}
+.cmp-chip:hover{border-color:rgb(var(--mt-primary)/.4);color:rgb(var(--mt-primary))}
+.cmp-chip.is-active{border-color:rgb(var(--mt-primary)/.55);background:rgb(var(--mt-primary)/.1);color:rgb(var(--mt-primary))}
+.cmp-chip.is-active b{color:rgb(var(--mt-primary))}
+.cmp-count{margin:.1rem 0 0;font-size:.72rem;font-weight:700;color:rgb(var(--mt-fg-2))}
+.cmp-count b{color:rgb(var(--mt-fg));font-weight:900}
+.cmp-list{display:grid;gap:.9rem}
+.cmp-company{display:grid;gap:0;padding:0;overflow:hidden}
+.cmp-company-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:1rem 1.1rem;border-bottom:1px solid rgb(var(--mt-line)/.7);background:rgb(var(--mt-primary)/.04)}
+.cmp-company-heading{display:flex;gap:.75rem;min-width:0}
+.cmp-mark{display:grid;place-items:center;width:2.75rem;height:2.75rem;flex:none;border-radius:.8rem;background:rgb(var(--mt-primary));color:#fff;font-size:1.1rem;font-weight:900}
+.cmp-title-line{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.cmp-title-line h2{margin:0;font-size:1.02rem;font-weight:900;color:rgb(var(--mt-fg));overflow-wrap:anywhere}
+.cmp-company-heading p{margin:.25rem 0 0;font-size:.73rem;color:rgb(var(--mt-fg-2));overflow-wrap:anywhere}
+.cmp-company-body{display:grid;gap:1rem;padding:1rem 1.1rem}
+.cmp-company-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid rgb(var(--mt-line)/.8);border-radius:.85rem;overflow:hidden;background:rgb(var(--mt-surface))}
+.cmp-stat{display:grid;gap:.2rem;padding:.7rem .6rem;text-align:center}
+.cmp-stat+.cmp-stat{border-inline-start:1px solid rgb(var(--mt-line)/.8)}
+.cmp-stat span{font-size:.66rem;color:rgb(var(--mt-fg-2))}
+.cmp-stat b{font-size:1.05rem;font-weight:900;color:rgb(var(--mt-fg))}
+.cmp-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.55rem .9rem;margin:0;padding:.7rem .8rem;border-radius:.75rem;background:rgb(var(--mt-fg)/.02)}
+.cmp-meta dt{font-size:.66rem;color:rgb(var(--mt-fg-2))}
+.cmp-meta dd{margin:.1rem 0 0;font-size:.76rem;font-weight:700;color:rgb(var(--mt-fg));overflow-wrap:anywhere}
+.cmp-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.cmp-section-head h3{margin:0;font-size:.88rem;font-weight:900;color:rgb(var(--mt-fg))}
+.cmp-section-head small{display:block;margin-top:.2rem;font-size:.7rem;color:rgb(var(--mt-fg-2))}
+.cmp-table-wrap{overflow-x:auto;border:1px solid rgb(var(--mt-line)/.8);border-radius:.85rem;background:rgb(var(--mt-surface))}
+.cmp-table{width:100%;min-width:40rem;border-collapse:collapse;font-size:.78rem;text-align:start}
+.cmp-table th{padding:.6rem .75rem;background:rgb(var(--mt-fg)/.03);font-size:.68rem;font-weight:800;color:rgb(var(--mt-fg-2));white-space:nowrap;text-align:start}
+.cmp-table td{padding:.65rem .75rem;border-top:1px solid rgb(var(--mt-line)/.7);color:rgb(var(--mt-fg-2));vertical-align:middle}
+.cmp-table tbody tr:hover{background:rgb(var(--mt-primary)/.04)}
+.cmp-primary{display:flex;align-items:center;gap:.55rem;min-width:0}
+.cmp-avatar{display:grid;place-items:center;width:2.1rem;height:2.1rem;flex:none;border-radius:.65rem;background:rgb(var(--mt-primary)/.1);color:rgb(var(--mt-primary))}
+.cmp-avatar .icon{width:1.05rem;height:1.05rem}
+.cmp-primary b{display:block;font-size:.8rem;font-weight:800;color:rgb(var(--mt-fg));overflow-wrap:anywhere}
+.cmp-primary small{display:block;margin-top:.1rem;font-size:.68rem;color:rgb(var(--mt-fg-2));overflow-wrap:anywhere}
+.cmp-row-actions{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.cmp-row-actions .mt-btn{padding:.35rem .55rem;font-size:.68rem;min-height:1.95rem}
+.cmp-row-actions .icon{width:.9rem;height:.9rem}
+.cmp-view-only{font-size:.7rem;color:rgb(var(--mt-fg-2))}
+.cmp-members-accordions{display:grid;gap:.6rem;margin-top:.65rem}
 .cmp-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.cmp-dialog{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:1rem;background:color-mix(in srgb,var(--brand-primary) 58%,transparent);backdrop-filter:blur(4px);direction:rtl}
-.cmp-dialog .sy-dialog{position:relative;width:min(100%,36rem);max-height:90vh;overflow:auto;padding:1.5rem;border:1px solid var(--color-line);border-radius:var(--r-lg);background:var(--color-paper);box-shadow:var(--shadow-lift)}
-.cmp-dialog .sy-dialog-close{position:absolute;top:.8rem;inset-inline-end:.8rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--color-paper-2);color:var(--color-ink);font-size:1.35rem}
-.cmp-dialog .sy-dialog-head{display:grid;gap:.45rem;padding-inline-end:2rem}.cmp-dialog .sy-dialog-head h2{font-size:1.25rem;font-weight:900;line-height:1.7}.cmp-dialog .sy-dialog-head p{color:var(--color-mute);font-size:.8rem;line-height:1.9}
-.cmp-dialog .sy-dialog-form{display:grid;gap:1rem;margin-top:1.25rem}.cmp-dialog .sy-dialog-form label{display:grid;gap:.4rem;font-size:.76rem}.cmp-dialog .sy-dialog-form small{color:var(--color-mute);font-size:.68rem;line-height:1.7}
-.cmp-dialog .sy-dialog-actions{display:flex;justify-content:flex-end;gap:.7rem;flex-wrap:wrap;padding-top:.4rem}
-.cmp-dialog .sy-danger-button{background:#a43832}.cmp-dialog .sy-danger-button:hover{background:#872c28}
+.cmp-button-spinner{display:inline-block;width:.9rem;height:.9rem;border:2px solid rgb(var(--mt-line));border-top-color:rgb(var(--mt-primary));border-radius:50%;animation:cmp-spin .75s linear infinite}
 @keyframes cmp-spin{to{transform:rotate(360deg)}}
-@media(max-width:760px){.cmp-company-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cmp-stat:nth-child(3){border-inline-start:0}.cmp-stat:nth-child(n+3){border-top:1px solid var(--color-line)}.cmp-hero-top,.cmp-company-head{align-items:flex-start;flex-direction:column}.cmp-actions{width:100%}.cmp-company-body{padding:1rem}.cmp-company-head{padding:1rem}}
-@media(max-width:640px){.cmp-table{min-width:0}.cmp-table thead{display:none}.cmp-table tbody,.cmp-table tr,.cmp-table td{display:block;width:100%}.cmp-table tr{padding:.85rem 1rem}.cmp-table td{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem 0;border:0;text-align:end}.cmp-table td::before{content:attr(data-label);color:var(--color-mute);font-size:.7rem;font-weight:700;white-space:nowrap}.cmp-table td:first-child{padding-top:0}.cmp-table td:last-child{padding-bottom:0}.cmp-table .cmp-row-actions{justify-content:flex-end}.cmp-members-body .cmp-table{min-width:0}.cmp-members summary{align-items:flex-start}.cmp-members summary span{display:none}.cmp-dialog .sy-dialog{padding:1.15rem}.cmp-dialog .sy-dialog-actions>*{flex:1}.cmp-switch{width:100%;justify-content:space-between}}
+.cmp-members{border:1px solid rgb(var(--mt-line)/.8);border-radius:.85rem;background:rgb(var(--mt-surface));overflow:hidden}
+.cmp-members summary{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem .85rem;cursor:pointer;list-style:none;font-size:.78rem;font-weight:800;color:rgb(var(--mt-fg))}
+.cmp-members summary::-webkit-details-marker{display:none}
+.cmp-members summary::after{content:"＋";color:rgb(var(--mt-primary));font-size:.95rem}
+.cmp-members[open] summary::after{content:"−"}
+.cmp-members summary span{display:inline-flex;align-items:center;gap:.4rem;color:rgb(var(--mt-fg-2));font-size:.68rem;font-weight:600}
+.cmp-members-body{display:grid;gap:.7rem;padding:.85rem;border-top:1px solid rgb(var(--mt-line)/.7)}
+.cmp-members-body .cmp-table{min-width:34rem}
+.cmp-foot{display:flex;gap:.55rem;align-items:flex-start;padding:.8rem .9rem;border:1px dashed rgb(var(--mt-line));border-radius:.85rem;background:rgb(var(--mt-fg)/.02);color:rgb(var(--mt-fg-2));font-size:.73rem;line-height:1.95}
+.cmp-foot .icon{width:1rem;height:1rem;flex:none;margin-top:.25rem;color:rgb(var(--mt-info))}
+.cmp-dialog{padding:1rem;background:rgb(7 40 30/.45)!important;backdrop-filter:blur(5px)}
+.cmp-dialog .sy-dialog{width:min(34rem,100%);max-height:90vh;overflow:auto;padding:1.2rem;border:1px solid rgb(var(--mt-line)/.8);border-radius:1.1rem;background:rgb(var(--mt-surface));box-shadow:var(--mt-card-shadow)}
+.cmp-dialog .sy-dialog-head h2{font-size:1.1rem;font-weight:900;color:rgb(var(--mt-fg))}
+.cmp-dialog .sy-dialog-form{display:grid;gap:.8rem;margin-top:.9rem}
+.cmp-dialog .sy-dialog-form label{display:grid;gap:.35rem;font-size:.76rem;font-weight:700;color:rgb(var(--mt-fg))}
+.cmp-dialog .sy-dialog-form small{font-size:.68rem;font-weight:500;color:rgb(var(--mt-fg-2));line-height:1.8}
+.cmp-dialog .sy-dialog-form input:not([type="hidden"]),.cmp-dialog .sy-dialog-form textarea,.cmp-dialog .sy-dialog-form select{width:100%;min-height:2.5rem;padding:.55rem .7rem;border:1px solid rgb(var(--mt-line));border-radius:.65rem;background:rgb(var(--mt-surface));color:rgb(var(--mt-fg));font:inherit;font-size:.8rem}
+.cmp-dialog .sy-dialog-form textarea{min-height:5rem;resize:vertical}
+.cmp-dialog .sy-dialog-form input:focus,.cmp-dialog .sy-dialog-form textarea:focus,.cmp-dialog .sy-dialog-form select:focus{outline:none;border-color:rgb(var(--mt-primary)/.55);box-shadow:0 0 0 3px rgb(var(--mt-primary)/.12)}
+.cmp-dialog .sy-dialog-actions{display:flex;justify-content:flex-end;gap:.6rem;flex-wrap:wrap;padding-top:.3rem}
+.cmp-dialog .primary-button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.5rem;padding:.5rem 1rem;border:1px solid rgb(var(--mt-primary));border-radius:.65rem;background:rgb(var(--mt-primary));color:#fff;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}
+.cmp-dialog .secondary-button{display:inline-flex;align-items:center;justify-content:center;min-height:2.5rem;padding:.5rem 1rem;border:1px solid rgb(var(--mt-line));border-radius:.65rem;background:rgb(var(--mt-surface));color:rgb(var(--mt-fg-2));font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+.cmp-dialog .sy-danger-button{background:rgb(var(--mt-bad));border-color:rgb(var(--mt-bad))}
+@media(max-width:760px){.cmp-company-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cmp-stat:nth-child(3){border-inline-start:0}.cmp-stat:nth-child(n+3){border-top:1px solid rgb(var(--mt-line)/.8)}.cmp-company-head,.cmp-company-body{padding:.85rem}.cmp-switch{width:100%;justify-content:space-between}.cmp-dialog .sy-dialog-actions>*{flex:1}.cmp-members summary{align-items:flex-start}.cmp-members summary span{display:none}}
 @media(prefers-reduced-motion:reduce){.cmp-page *,.cmp-dialog *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-:root[data-theme="dark"] .cmp-hero{background:linear-gradient(135deg,var(--color-paper),var(--color-paper-2))}
-:root[data-theme="dark"] .cmp-page .sy-notice-warning,:root[data-theme="dark"] .cmp-page .sy-notice-error{background:#2c2520;color:#f2c9a5}
-:root[data-theme="dark"] .cmp-badge-manager{background:#332b40;color:#d8c2ef}
 `
   const styleRoot = document.head || document.documentElement
   styleRoot.appendChild(style)
@@ -155,7 +167,8 @@ export async function mountCompanies(db, user, el, isAdmin = false) {
   const state = {
     enabled: false, flagUpdatedAt: null, loading: false,
     companies: [], branches: [], members: [], orders: [], profiles: new Map(),
-    feedback: null, identityWarning: '', expandedBranches: new Set()
+    feedback: null, identityWarning: '', expandedBranches: new Set(),
+    q: '', statusFilter: 'all'
   }
 
   const canManageCompany = company => Boolean(user?.id) && (admin || company.owner_id === user.id)
@@ -260,51 +273,88 @@ export async function mountCompanies(db, user, el, isAdmin = false) {
     })
   }
 
+  const anyFilter = () => Boolean(state.q.trim()) || state.statusFilter !== 'all'
+  const matchesFilters = view => {
+    if (state.statusFilter === 'active' && !view.company.active) return false
+    if (state.statusFilter === 'inactive' && view.company.active) return false
+    const needle = state.q.trim().toLowerCase()
+    if (!needle) return true
+    const owner = identity(view.company.owner_id)
+    const haystack = [
+      view.company.name, view.company.legal_name, view.company.national_id,
+      owner.name, owner.email,
+      ...view.branches.map(branch => [branch.name, branch.city, branch.address].filter(Boolean).join(' ')),
+      ...view.branches.flatMap(branch => branch.members.map(member => { const person = memberIdentity(member); return `${person.name} ${person.email}` }))
+    ].join(' ').toLowerCase()
+    return haystack.includes(needle)
+  }
+
   const featurePanel = () => {
     if (!admin) {
-      return state.enabled ? '' : `<section class="cmp-feature">${notice('قابلیت چندشرکتی غیرفعال است. اطلاعات ثبت‌شده فقط برای مشاهده‌اند و ثبت یا تغییر شرکت، شعبه و عضو ممکن نیست.', 'warning')}</section>`
+      return state.enabled ? '' : `<section class="mt-surface mt-panel">${notice('قابلیت چندشرکتی غیرفعال است. اطلاعات ثبت‌شده فقط برای مشاهده‌اند و ثبت یا تغییر شرکت، شعبه و عضو ممکن نیست.', 'warning')}</section>`
     }
-    return `<section class="cmp-feature">
-      <div class="cmp-feature-copy"><strong>قابلیت چندشرکتی</strong><small>${state.enabled ? 'ثبت و ویرایش شرکت‌ها، شعب و اعضا امکان‌پذیر است.' : 'با فعال‌سازی، عملیات مدیریتی برای مالکان شرکت و مدیر سامانه باز می‌شود.'}${state.flagUpdatedAt ? ` آخرین تغییر: ${esc(safeDate(state.flagUpdatedAt))}` : ''}</small></div>
+    return `<section class="mt-surface mt-panel cmp-feature">
+      <div class="cmp-feature-copy"><h2>قابلیت چندشرکتی</h2><p>${state.enabled ? 'ثبت و ویرایش شرکت‌ها، شعب و اعضا برای مالکان شرکت و مدیر سامانه باز است.' : 'با فعال‌سازی، عملیات مدیریتی برای مالکان شرکت و مدیر سامانه باز می‌شود.'}${state.flagUpdatedAt ? ` آخرین تغییر: ${esc(safeDate(state.flagUpdatedAt))}.` : ''}</p></div>
       <button type="button" class="cmp-switch" role="switch" aria-checked="${state.enabled}" data-cmp-action="toggle-feature" aria-label="${state.enabled ? 'غیرفعال کردن قابلیت چندشرکتی' : 'فعال کردن قابلیت چندشرکتی'}"><span class="cmp-switch-track" aria-hidden="true"></span><span>${state.enabled ? 'فعال' : 'غیرفعال'}</span></button>
+    </section>`
+  }
+
+  const stats = () => {
+    const uniqueMembers = new Set(state.members.map(member => member.user_id)).size
+    const items = [
+      ['شرکت‌ها', state.companies.length, 'حساب‌های شرکتی قابل مشاهده', 'building', ''],
+      ['شعب', state.branches.length, 'ثبت‌شده در همهٔ شرکت‌ها', 'branch', 'mt-stat-icon--steel'],
+      ['شعب فعال', state.branches.filter(branch => branch.active).length, 'آمادهٔ ثبت سفارش', 'check', 'mt-stat-icon--deep'],
+      ['اعضای یکتا', uniqueMembers, 'در همهٔ شعبه‌ها', 'users', '']
+    ]
+    return `<div class="cmp-kpis" aria-label="خلاصهٔ شرکت‌ها">${items.map(([label, value, hint, iconName, tone]) => `<article class="mt-surface mt-stat mt-lift"><div class="mt-stat-top"><span class="mt-stat-label">${label}</span><span class="mt-stat-icon ${tone}">${icon(iconName)}</span></div><b class="mt-stat-value mt-num">${faNumber(value)}</b><span class="mt-stat-hint">${hint}</span></article>`).join('')}</div>`
+  }
+
+  const filtersPanel = () => {
+    const counts = {
+      all: state.companies.length,
+      active: state.companies.filter(company => company.active).length,
+      inactive: state.companies.filter(company => !company.active).length
+    }
+    const chip = (key, label) => `<button type="button" class="cmp-chip ${state.statusFilter === key ? 'is-active' : ''}" data-cmp-action="filter" data-cmp-filter="${key}" aria-pressed="${state.statusFilter === key}">${label}<b>${faNumber(counts[key])}</b></button>`
+    return `<section class="mt-surface mt-panel cmp-filter" aria-label="جستجو و فیلتر شرکت‌ها">
+      <div class="cmp-filter-row">
+        <div class="mt-searchbox">${icon('search')}<input id="cmpSearch" type="search" inputmode="search" autocomplete="off" value="${esc(state.q)}" placeholder="جستجوی نام شرکت، شناسه ملی، شعبه یا عضو…" aria-label="جستجوی شرکت‌ها"></div>
+        <button type="button" class="mt-btn mt-btn--ghost mt-btn--sm" data-cmp-action="reset-filters" ${anyFilter() ? '' : 'hidden'}>${icon('close')}<span>پاک کردن فیلترها</span></button>
+      </div>
+      <div class="cmp-chips" role="group" aria-label="وضعیت شرکت">${chip('all', 'همهٔ شرکت‌ها')}${chip('active', 'فعال')}${chip('inactive', 'غیرفعال')}</div>
     </section>`
   }
 
   const shell = content => {
     const feedback = state.feedback ? notice(state.feedback.message, state.feedback.tone) : ''
-    el.innerHTML = `<section class="content-section cmp-page" dir="rtl" lang="fa" aria-labelledby="cmpTitle">
-      <header class="panel cmp-hero">
-        <div class="cmp-hero-top">
-          <div class="cmp-hero-copy"><span class="eyebrow">متالینو · مدیریت سازمان</span><h2 id="cmpTitle">شرکت‌ها و شعب</h2><p>شرکت‌ها، شعب و اعضای تیم را یک‌جا مدیریت کنید؛ آمار و سفارش‌ها بر اساس اطلاعات قابل مشاهدهٔ حساب شما نمایش داده می‌شود.</p></div>
-          <div class="cmp-actions">
-            <button type="button" class="secondary-button" data-cmp-action="refresh" ${state.loading ? 'disabled' : ''}>${icon('refresh')}<span>به‌روزرسانی</span></button>
-            ${state.enabled && !state.loading && user?.id ? '<button type="button" class="primary-button" data-cmp-action="create-company">' + icon('plus') + '<span>شرکت جدید</span></button>' : ''}
-          </div>
+    el.innerHTML = `<div class="mt-page cmp-page" dir="rtl" lang="fa">
+      <header class="mt-pagehead">
+        <div>
+          <span class="mt-eyebrow">متالینو · مدیریت سازمان</span>
+          <h1>شرکت‌ها و شعب</h1>
+          <p>شرکت‌ها، شعب و اعضای تیم را یک‌جا مدیریت کنید؛ آمار و سفارش‌ها بر اساس اطلاعات قابل مشاهدهٔ حساب شما نمایش داده می‌شود.</p>
+        </div>
+        <div class="mt-pagehead-actions">
+          <button type="button" class="mt-btn mt-btn--outline mt-btn--sm" data-cmp-action="refresh" ${state.loading ? 'disabled' : ''}>${icon('refresh')}<span>به‌روزرسانی</span></button>
+          ${state.enabled && !state.loading && user?.id ? `<button type="button" class="mt-btn mt-btn--primary mt-btn--sm" data-cmp-action="create-company">${icon('plus')}<span>شرکت جدید</span></button>` : ''}
         </div>
       </header>
       <div id="cmpMessage" aria-live="polite">${feedback}</div>
+      ${stats()}
       ${featurePanel()}
-      ${content}
-    </section>`
+      ${filtersPanel()}
+      <div id="cmpBody">${content}</div>
+    </div>`
     el.setAttribute('aria-busy', String(state.loading))
     bind(el)
-  }
-
-  const stats = () => {
-    const items = [
-      ['companies', 'شرکت‌های قابل مشاهده', state.companies.length, 'building'],
-      ['branches', 'شعب', state.branches.length, 'branch'],
-      ['active', 'شعب فعال', state.branches.filter(branch => branch.active).length, 'check'],
-      ['members', 'اعضای یکتا', new Set(state.members.map(member => member.user_id)).size, 'users']
-    ]
-    return `<section aria-labelledby="cmpStatsTitle"><h3 id="cmpStatsTitle" class="cmp-sr-only">نمای کلی شرکت‌ها</h3><div class="kpi-grid">${items.map(([key, label, value, iconName]) => `<article class="kpi-card"><span>${label}</span><b class="num">${faNumber(value)}</b><em>${icon(iconName)}</em></article>`).join('')}</div><p class="cmp-kpi-note">این آمار شامل فقط شرکت‌ها، شعب، اعضا و سفارش‌هایی است که این حساب اجازهٔ مشاهدهٔ آن‌ها را دارد.</p></section>`
   }
 
   const memberTable = (branch, canManage) => `<div class="cmp-table-wrap"><table class="cmp-table"><caption class="cmp-sr-only">اعضای شعبهٔ ${esc(branch.name)}</caption><thead><tr><th scope="col">عضو</th><th scope="col">نقش</th><th scope="col">تاریخ عضویت</th><th scope="col">عملیات</th></tr></thead><tbody>
     ${branch.members.map(member => {
       const person = memberIdentity(member)
       const secondary = person.email
-      return `<tr><td data-label="عضو"><div class="cmp-primary"><span class="cmp-avatar" aria-hidden="true">${esc(person.primary.slice(0, 1))}</span><div><strong>${esc(person.primary)}</strong>${secondary ? `<small dir="ltr">${esc(secondary)}</small>` : ''}</div></div></td><td data-label="نقش">${member.is_manager ? badge('مدیر شعبه', 'manager', 'star') : badge('عضو', 'neutral')}</td><td data-label="تاریخ عضویت" class="num">${esc(safeDate(member.created_at))}</td><td data-label="عملیات">${canManage && state.enabled ? actionButton('remove-member', 'حذف عضو', 'trash', `data-cmp-branch="${esc(branch.id)}" data-cmp-user="${esc(member.user_id)}"`, 'secondary-button cmp-small-button cmp-danger-button') : '<span class="cmp-view-only">فقط مشاهده</span>'}</td></tr>`
+      return `<tr><td><div class="cmp-primary"><span class="cmp-avatar" aria-hidden="true">${esc(person.primary.slice(0, 1))}</span><div><b>${esc(person.primary)}</b>${secondary ? `<small dir="ltr">${esc(secondary)}</small>` : ''}</div></div></td><td>${member.is_manager ? badge('مدیر شعبه', 'info', 'star') : badge('عضو', 'neutral')}</td><td class="mt-num">${esc(safeDate(member.created_at))}</td><td>${canManage && state.enabled ? actionButton('remove-member', 'حذف عضو', 'trash', `data-cmp-branch="${esc(branch.id)}" data-cmp-user="${esc(member.user_id)}"`, 'mt-btn mt-btn--outline mt-btn--sm') : '<span class="cmp-view-only">فقط مشاهده</span>'}</td></tr>`
     }).join('')}
   </tbody></table></div>`
 
@@ -314,7 +364,7 @@ export async function mountCompanies(db, user, el, isAdmin = false) {
     return `<details class="cmp-members" data-cmp-members="${esc(branch.id)}" ${open ? 'open' : ''}>
       <summary><strong>اعضای شعبهٔ ${esc(branch.name)}</strong><span>${faNumber(branch.members.length)} عضو · ${faNumber(managers)} مدیر</span></summary>
       <div class="cmp-members-body">
-        <div class="cmp-section-head"><div><h4>تیم شعبه</h4><small>عضو جدید فقط با ایمیل حساب متالینو اضافه می‌شود.</small></div>${canManage && state.enabled ? actionButton('add-member', 'افزودن با ایمیل', 'mail', `data-cmp-branch="${esc(branch.id)}"`) : ''}</div>
+        <div class="cmp-section-head"><div><h3>تیم شعبه</h3><small>عضو جدید فقط با ایمیل حساب متالینو اضافه می‌شود.</small></div>${canManage && state.enabled ? actionButton('add-member', 'افزودن با ایمیل', 'mail', `data-cmp-branch="${esc(branch.id)}"`) : ''}</div>
         ${branch.members.length ? memberTable(branch, canManage) : emptyState('هنوز عضوی ثبت نشده است', state.enabled && canManage ? 'با ایمیل کاربر، او را به این شعبه دعوت کنید.' : 'پس از افزودن عضو، نام یا ایمیل او در این بخش نمایش داده می‌شود.')}
       </div>
     </details>`
@@ -325,14 +375,14 @@ export async function mountCompanies(db, user, el, isAdmin = false) {
     if (!view.branches.length) return emptyState('هنوز شعبه‌ای ثبت نشده است', state.enabled && canManage ? 'برای این شرکت، اولین شعبه را ایجاد کنید.' : 'شعبه‌ای برای این شرکت ثبت نشده است.', state.enabled && canManage ? actionButton('create-branch', 'ایجاد شعبه', 'plus', `data-cmp-company="${esc(view.company.id)}"`) : '')
     return `<div class="cmp-table-wrap"><table class="cmp-table"><caption class="cmp-sr-only">شعب شرکت ${esc(view.company.name || 'نام ثبت نشده')}</caption><thead><tr><th scope="col">شعبه</th><th scope="col">وضعیت</th><th scope="col">اعضا</th><th scope="col">سفارش‌های مرتبط</th><th scope="col">عملیات</th></tr></thead><tbody>
       ${view.branches.map(branch => `<tr>
-        <td data-label="شعبه"><div class="cmp-primary"><span class="cmp-avatar" aria-hidden="true">${icon('branch')}</span><div><strong>${esc(branch.name)}</strong><small>${esc([branch.city, branch.address].filter(Boolean).join(' · ') || 'موقعیت ثبت نشده')}</small>${branch.phone ? `<small dir="ltr">${esc(faDigits(branch.phone))}</small>` : ''}</div></div></td>
-        <td data-label="وضعیت">${branch.active ? badge('فعال', 'success', 'check') : badge('غیرفعال', 'warning')}</td>
-        <td data-label="اعضا"><span class="num">${faNumber(branch.members.length)}</span> عضو<small>${faNumber(branch.members.filter(member => member.is_manager).length)} مدیر</small></td>
-        <td data-label="سفارش‌های مرتبط" class="num">${faNumber(branch.orderCount)}</td>
-        <td data-label="عملیات">${canManage && state.enabled ? `<div class="cmp-row-actions">${actionButton('edit-branch', 'ویرایش', 'edit', `data-cmp-branch="${esc(branch.id)}"`)}${actionButton('toggle-branch', branch.active ? 'غیرفعال کردن' : 'فعال کردن', 'power', `data-cmp-branch="${esc(branch.id)}"`)}</div>` : '<span class="cmp-view-only">فقط مشاهده</span>'}</td>
+        <td><div class="cmp-primary"><span class="cmp-avatar" aria-hidden="true">${icon('branch')}</span><div><b>${esc(branch.name)}</b><small>${esc([branch.city, branch.address].filter(Boolean).join(' · ') || 'موقعیت ثبت نشده')}</small>${branch.phone ? `<small dir="ltr">${esc(faDigits(branch.phone))}</small>` : ''}</div></div></td>
+        <td>${branch.active ? badge('فعال', 'primary', 'check') : badge('غیرفعال', 'warning')}</td>
+        <td><span class="mt-num">${faNumber(branch.members.length)}</span> عضو<small>${faNumber(branch.members.filter(member => member.is_manager).length)} مدیر</small></td>
+        <td class="mt-num">${faNumber(branch.orderCount)}</td>
+        <td>${canManage && state.enabled ? `<div class="cmp-row-actions">${actionButton('edit-branch', 'ویرایش', 'edit', `data-cmp-branch="${esc(branch.id)}"`)}${actionButton('toggle-branch', branch.active ? 'غیرفعال کردن' : 'فعال کردن', 'power', `data-cmp-branch="${esc(branch.id)}"`)}</div>` : '<span class="cmp-view-only">فقط مشاهده</span>'}</td>
       </tr>`).join('')}
     </tbody></table></div>
-    <div class="cmp-member-accordions">${view.branches.map(branch => membersPanel(branch, canManage)).join('')}</div>`
+    <div class="cmp-members-accordions">${view.branches.map(branch => membersPanel(branch, canManage)).join('')}</div>`
   }
 
   const companyCard = view => {
@@ -341,28 +391,37 @@ export async function mountCompanies(db, user, el, isAdmin = false) {
     const owner = identity(company.owner_id)
     const ownerLabel = company.owner_id === user?.id ? `${owner.name || owner.email || 'شما'} (شما)` : owner.name || owner.email || 'نام ثبت نشده'
     const mark = clean(company.name).slice(0, 1) || 'ش'
-    return `<article class="panel cmp-company" aria-labelledby="cmp-company-${esc(company.id)}">
+    return `<article class="mt-surface mt-panel cmp-company" aria-labelledby="cmp-company-${esc(company.id)}">
       <header class="cmp-company-head">
-        <div class="cmp-company-heading"><span class="cmp-company-mark" aria-hidden="true">${esc(mark)}</span><div><div class="cmp-title-line"><h3 id="cmp-company-${esc(company.id)}">${esc(company.name || 'نام ثبت نشده')}</h3>${company.active ? badge('فعال', 'success', 'check') : badge('غیرفعال', 'warning')}</div><p>${esc(company.legal_name || 'نام حقوقی ثبت نشده')}</p></div></div>
+        <div class="cmp-company-heading"><span class="cmp-mark" aria-hidden="true">${esc(mark)}</span><div><div class="cmp-title-line"><h2 id="cmp-company-${esc(company.id)}">${esc(company.name || 'نام ثبت نشده')}</h2>${company.active ? badge('فعال', 'primary', 'check') : badge('غیرفعال', 'warning')}</div><p>${esc(company.legal_name || 'نام حقوقی ثبت نشده')}</p></div></div>
         ${canManage && state.enabled ? actionButton('edit-company', 'ویرایش شرکت', 'edit', `data-cmp-company="${esc(company.id)}"`) : badge('فقط مشاهده', 'neutral', 'eye')}
       </header>
       <div class="cmp-company-body">
-        <div class="cmp-company-stats">${[['شعب', view.branches.length], ['شعب فعال', view.activeBranches], ['اعضای یکتا', view.uniqueMembers], ['سفارش‌های مرتبط', view.orderCount]].map(([label, value]) => `<div class="cmp-stat"><span>${label}</span><b class="num">${faNumber(value)}</b></div>`).join('')}</div>
-        <dl class="cmp-meta-grid"><div><dt>مالک شرکت</dt><dd>${esc(ownerLabel)}</dd></div><div><dt>شناسه ملی</dt><dd class="num" dir="auto">${esc(company.national_id ? faDigits(company.national_id) : 'ثبت نشده')}</dd></div><div><dt>تاریخ ثبت</dt><dd class="num">${esc(safeDate(company.created_at))}</dd></div><div><dt>آخرین به‌روزرسانی</dt><dd class="num">${esc(safeDate(company.updated_at))}</dd></div></dl>
-        <section aria-labelledby="cmp-branches-${esc(company.id)}"><div class="cmp-section-head"><div><h4 id="cmp-branches-${esc(company.id)}">شعب شرکت</h4><small>موقعیت، اعضا و سفارش‌های مرتبط با هر شعبه</small></div>${canManage && state.enabled ? actionButton('create-branch', 'شعبهٔ جدید', 'plus', `data-cmp-company="${esc(company.id)}"`) : ''}</div>${branchTable(view)}</section>
+        <div class="cmp-company-stats">${[['شعب', view.branches.length], ['شعب فعال', view.activeBranches], ['اعضای یکتا', view.uniqueMembers], ['سفارش‌های مرتبط', view.orderCount]].map(([label, value]) => `<div class="cmp-stat"><span>${label}</span><b class="mt-num">${faNumber(value)}</b></div>`).join('')}</div>
+        <dl class="cmp-meta"><div><dt>مالک شرکت</dt><dd>${esc(ownerLabel)}</dd></div><div><dt>شناسه ملی</dt><dd class="mt-num" dir="auto">${esc(company.national_id ? faDigits(company.national_id) : 'ثبت نشده')}</dd></div><div><dt>تاریخ ثبت</dt><dd class="mt-num">${esc(safeDate(company.created_at))}</dd></div><div><dt>آخرین به‌روزرسانی</dt><dd class="mt-num">${esc(safeDate(company.updated_at))}</dd></div></dl>
+        <section aria-labelledby="cmp-branches-${esc(company.id)}"><div class="cmp-section-head"><div><h3 id="cmp-branches-${esc(company.id)}">شعب شرکت</h3><small>موقعیت، اعضا و سفارش‌های مرتبط با هر شعبه</small></div>${canManage && state.enabled ? actionButton('create-branch', 'شعبهٔ جدید', 'plus', `data-cmp-company="${esc(company.id)}"`) : ''}</div>${branchTable(view)}</section>
       </div>
     </article>`
   }
 
+  const footNote = `<div class="cmp-foot">${icon('info')}<span>تغییر وضعیت شرکت یا شعبه فقط دسترسی و نمایش را تغییر می‌دهد؛ سفارش‌ها، اعضا و مدارک ثبت‌شده حذف نمی‌شوند.</span></div>`
+
   const renderData = () => {
+    state.loading = false
     const data = views()
-    shell(`${stats()}${state.identityWarning ? notice(state.identityWarning, 'warning') : ''}<section class="cmp-company-list" aria-label="فهرست شرکت‌ها">${data.length ? data.map(companyCard).join('') : emptyState('هنوز شرکتی ثبت نشده است', state.enabled ? 'برای شروع، شرکت خود را ایجاد کنید و سپس شعب و اعضا را اضافه کنید.' : 'پس از فعال‌سازی قابلیت چندشرکتی توسط مدیر سامانه، می‌توانید شرکت جدید ثبت کنید.', state.enabled && user?.id ? actionButton('create-company', 'ایجاد اولین شرکت', 'plus', '', 'primary-button') : '')}</section>`)
+    const shown = data.filter(matchesFilters)
+    const body = shown.length
+      ? `<div class="cmp-list" aria-label="فهرست شرکت‌ها">${shown.map(companyCard).join('')}</div><p class="cmp-count">نمایش <b>${faNumber(shown.length)}</b> از <b>${faNumber(data.length)}</b> شرکت</p>${footNote}`
+      : data.length
+        ? emptyState('شرکتی با این فیلتر پیدا نشد', 'عبارت جستجو یا فیلتر وضعیت را تغییر دهید.', actionButton('reset-filters', 'پاک کردن فیلترها', 'close'))
+        : emptyState('هنوز شرکتی ثبت نشده است', state.enabled ? 'برای شروع، شرکت خود را ایجاد کنید و سپس شعب و اعضا را اضافه کنید.' : 'پس از فعال‌سازی قابلیت چندشرکتی توسط مدیر سامانه، می‌توانید شرکت جدید ثبت کنید.', state.enabled && user?.id ? actionButton('create-company', 'ایجاد اولین شرکت', 'plus', '', 'mt-btn mt-btn--primary mt-btn--sm') : '')
+    shell(`${state.identityWarning ? notice(state.identityWarning, 'warning') : ''}${body}`)
   }
-  const renderLoading = () => { state.loading = true; shell(loading('در حال دریافت شرکت‌ها، شعب و اعضا…')) }
+  const renderLoading = () => { state.loading = true; shell(`<section class="mt-surface mt-panel">${loading('در حال دریافت شرکت‌ها، شعب و اعضا…')}</section>`) }
   const renderError = message => {
     state.loading = false
     state.feedback = null
-    shell(`<div class="panel cmp-error-card">${notice(message, 'error')}${emptyState('دریافت اطلاعات ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.', '<button type="button" class="primary-button" data-cmp-action="retry">' + icon('refresh') + '<span>تلاش دوباره</span></button>')}</div>`)
+    shell(`<section class="mt-surface mt-panel cmp-error">${notice(message, 'error')}${emptyState('دریافت اطلاعات ممکن نشد', 'لطفاً بعداً دوباره تلاش کنید.', '<button type="button" class="mt-btn mt-btn--primary mt-btn--sm" data-cmp-action="retry">' + icon('refresh') + '<span>تلاش دوباره</span></button>')}</section>`)
   }
 
   async function load() {
@@ -428,6 +487,8 @@ export async function mountCompanies(db, user, el, isAdmin = false) {
   const handlers = {
     refresh: button => { if (!button.disabled) { state.feedback = null; return load() } },
     retry: () => { state.feedback = null; return load() },
+    filter: button => { state.statusFilter = button.dataset.cmpFilter || 'all'; renderData() },
+    'reset-filters': () => { state.q = ''; state.statusFilter = 'all'; renderData() },
     'create-company': button => runOperation(button, async () => {
       const values = await ask('ایجاد شرکت جدید', companyFields(null), { description: 'شرکت به نام حساب واردشدهٔ شما ثبت می‌شود.', confirmText: 'ثبت شرکت', submitLabel: 'ثبت شرکت' })
       if (!values) return
@@ -561,6 +622,19 @@ export async function mountCompanies(db, user, el, isAdmin = false) {
         else state.expandedBranches.delete(details.dataset.cmpMembers)
       })
     })
+    const search = scope.querySelector('#cmpSearch')
+    if (search) {
+      search.addEventListener('input', () => {
+        state.q = search.value
+        const caret = search.selectionStart
+        renderData()
+        const next = el.querySelector('#cmpSearch')
+        if (next) {
+          next.focus({ preventScroll: true })
+          try { next.setSelectionRange(caret, caret) } catch { /* چند‌خطی نیست */ }
+        }
+      })
+    }
   }
 
   await load()

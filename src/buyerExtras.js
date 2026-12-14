@@ -62,10 +62,19 @@ export function reorderDraft(order, products) {
 }
 
 export function favoritesPageHtml(products, helpers) {
-  const { pageShell, productCard } = helpers
+  const { productCard } = helpers
   const list = products.filter(p => fav.ids.has(p.id))
   const body = list.length
-    ? `<div class="product-grid">${list.map(productCard).join('')}</div>`
-    : `<div class="panel empty-state"><h3>هنوز محصولی در علاقه‌مندی‌ها ندارید</h3><p>در صفحهٔ محصولات روی قلب کنار هر محصول بزنید تا اینجا بماند.</p><button class="primary-button" onclick="app.go('products')">دیدن محصولات</button></div>`
-  return `${pageShell('علاقه‌مندی‌ها', 'علاقه‌مندی‌های من', 'محصولاتی که نشان کرده‌اید برای دسترسی سریع.', `<button class="secondary-button" onclick="app.go('customer')">بازگشت به پنل خریدار</button>`)}<section class="content-section">${body}</section>`
+    ? `<section>
+        <div class="ml-section-head"><div><h2>محصولات نشان‌شده</h2><p>این فهرست از کاتالوگ فعلی خوانده می‌شود؛ قیمت و موجودی هر کارت تازه است.</p></div><button class="secondary-button" onclick="app.go('products')">بازار محصولات</button></div>
+        <div class="product-grid product-grid--combo">${list.map(productCard).join('')}</div>
+      </section>`
+    : `<div class="ml-empty"><h3>هنوز محصولی در علاقه‌مندی‌ها ندارید</h3><p>در بازار محصولات روی قلب کنار هر کالا بزنید تا اینجا بماند؛ این فهرست به حساب شما گره خورده و در هر دستگاه دیگری هم دیده می‌شود.</p><button class="primary-button" onclick="app.go('products')">دیدن محصولات</button></div>`
+  return `<div class="ml-page ml-page-in">
+    <section class="ml-head">
+      <div class="ml-head-copy"><span class="ml-eyebrow">علاقه‌مندی‌ها</span><h1>علاقه‌مندی‌های من</h1><p>محصولاتی که نشان کرده‌اید برای دسترسی سریع.</p></div>
+      <div class="ml-head-actions"><button class="secondary-button" onclick="app.go('customer')">بازگشت به پنل خریدار</button></div>
+    </section>
+    ${body}
+  </div>`
 }

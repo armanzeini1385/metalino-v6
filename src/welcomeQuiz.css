@@ -108,3 +108,5 @@ html.wq-open, body.wq-open { overflow: hidden }
 @media (prefers-reduced-motion: reduce) {
   .welcome-quiz, .wq-card, .wq-option, .wq-btn { animation: none !important; transition: none !important }
 }
+
+:root[data-theme="dark"] .wq-kicker{color:#5ee1ba}

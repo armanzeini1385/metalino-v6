@@ -1,4 +1,5 @@
 import { loadModules, setModuleFlag, moduleState, isMissingFunction } from './modules/flags.js'
+import { chartCard, donutChart, compareBars, chartPalette } from './charts.js'
 import { MOTION_PRESETS, currentMotion, applyMotion } from './motion/motion.js'
 import { applyAppearance, loadAppearance } from './appearance.js'
 import { confirmDialog, errorText } from './uiKit.js'
@@ -8,8 +9,9 @@ import { mountContentStudio } from './contentStudio.js'
 const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]))
 const PHASE_LABEL = { 1: 'زیرساخت', 2: 'مدیریت', 3: 'فروش و عملیات', 4: 'لجستیک', 5: 'هوش مصنوعی', 6: 'بازاریابی', 7: 'ابزارها', 8: 'انتشار' }
 const STATUS_FA = { live: 'فعال', beta: 'آزمایشی', planned: 'در برنامه', retired: 'بازنشسته' }
-const ROLE_FA = { customer: 'مشتری', vendor_owner: 'مدیر فروشگاه', vendor_staff: 'کاربر فروشگاه', operations: 'عملیات', support: 'پشتیبانی', qc: 'کنترل کیفیت', admin: 'مدیر', super_admin: 'مدیر ارشد' }
+const ROLE_FA = { customer: 'مشتری', vendor_owner: 'مدیر فروشگاه', vendor_staff: 'کاربر فروشگاه', operations: 'عملیات', support: 'پشتیبانی', qc: 'کنترل کیفیت', admin: 'مدیر', super_admin: 'مدیر ارشد', marketer: 'بازاریاب', sales_agent: 'کارشناس فروش', sales_manager: 'مدیر فروش', finance_agent: 'کارشناس مالی', warehouse_agent: 'انباردار', office_agent: 'کارمند اداری', tech_manager: 'مدیر فنی', tech_support: 'پشتیبان فنی' }
 const dateFmt = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' })
+const faNum = n => Number(n).toLocaleString('fa-IR')
 const ACTION_FA = { seed: 'نسخه پایه', save: 'ذخیره', restore: 'بازگشت' }
 const PERMISSION_FA = { view: 'مشاهده', create: 'ایجاد', edit: 'ویرایش', delete: 'حذف', approve: 'تأیید', export: 'خروجی', publish: 'انتشار' }
 const DEMO_TABLE_FA = {
@@ -19,6 +21,41 @@ const DEMO_TABLE_FA = {
   ls_daily_reports_062: 'گزارش روزانه', ls_phone_reports_062: 'گزارش تماس',
   ls_workspace_tasks_046: 'وظایف کاری', ls_workspace_content_046: 'محتوای کاری'
 }
+
+const TAB_TITLE = {
+  modules: 'مرکز کنترل سازمانی',
+  audit: 'رویدادها',
+  settings: 'تاریخچهٔ تنظیمات',
+  access: 'دسترسی‌ها و نقش‌ها',
+  org: 'سازمان و رشد',
+  content: 'تولید و انتشار',
+  demo: 'دادهٔ نمایشی'
+}
+const TAB_SUB = {
+  modules: 'ماژول‌ها، پرچم قابلیت‌ها و حرکت رابط را از یک‌جا مدیریت کنید؛ هر تغییر در Audit ثبت می‌شود.',
+  audit: 'هر تغییر مهم پلتفرم با عمل، موجودیت، کاربر و جزئیات ثبت شده است.',
+  settings: 'تاریخچهٔ پالت ظاهری؛ بازگشت به هر نسخه، نسخهٔ تازه می‌سازد و ثبت می‌شود.',
+  access: 'ماتریس نقش × عمل؛ مبنا از رجیستری ماژول‌ها می‌آید و هر تغییر Override ثبت‌شده است.',
+  org: 'شرکت، شعبه، اعضا و شاخص‌های رشد سازمان.',
+  content: 'تولید محتوا، بازبینی و انتشار برای کانال‌های پلتفرم.',
+  demo: 'بارگذاری و پاک‌سازی دادهٔ نمایشی «اوج فعالیت»؛ همهٔ رکوردها برچسب نمایشی دارند.'
+}
+const NAV_GROUPS = [
+  { label: 'مدیریت', tabs: ['modules', 'audit', 'settings', 'access'] },
+  { label: 'سازمان', tabs: ['org', 'content'] },
+  { label: 'ابزار', tabs: ['demo'] }
+]
+const TAB_LABEL = { modules: 'ماژول‌ها', audit: 'رویدادها', settings: 'تنظیمات', access: 'دسترسی‌ها', org: 'سازمان و رشد', content: 'تولید و انتشار', demo: 'دادهٔ نمایشی' }
+const TAB_ICON = {
+  modules: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+  audit: '<path d="M3 12h4l2.5-7 4 14 2.5-7H21"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  access: '<path d="M12 3 20 7v5c0 5-3.3 8.2-8 10-4.7-1.8-8-5-8-10V7z"/><path d="m9 12 2 2 4-4"/>',
+  org: '<path d="M4 21V6l8-3 8 3v15"/><path d="M9 21v-6h6v6M8 9h.01M12 9h.01M16 9h.01M8 12h.01M12 12h.01M16 12h.01"/>',
+  content: '<path d="M4 20h4.6L20 8.6a2.1 2.1 0 0 0-3-3L5.6 17 4 20z"/><path d="m14.5 6 3.5 3.5"/>',
+  demo: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
+}
+const STATUS_COLOR = { live: chartPalette.teal, beta: chartPalette.amber, planned: chartPalette.slate, retired: chartPalette.coral }
 
 export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceRestored } = {}) {
   if (!el) return { destroy() {} }
@@ -52,6 +89,11 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
   }
 
   function onClick(event) {
+    const navToggle = event.target.closest('[data-cc-nav-toggle]')
+    if (navToggle) {
+      el.querySelector('.cc-shell')?.classList.toggle('is-nav-open')
+      return
+    }
     const tabButton = event.target.closest('[data-cc-tab]')
     if (tabButton) {
       switchTab(tabButton.dataset.ccTab)
@@ -125,6 +167,7 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
     if (next === 'demo' && !isSuper) return
     if (next === 'content' && !canContent) return
     tab = next
+    el.querySelector('.cc-shell')?.classList.remove('is-nav-open')
     if (tab === 'audit' && !audit.loaded && !audit.loading) void refreshAudit(true)
     if (tab === 'settings' && !settings.loaded && !settings.loading) void refreshSettings()
     if (tab === 'access' && !permissions.loaded && !permissions.loading) void refreshPermissions()
@@ -269,26 +312,42 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
   }
 
   function shellMarkup() {
-    return `<section class="cc-hero">
-      <div class="cc-hero-copy">
-        <span class="cc-eyebrow">METALINO · Enterprise Control Center</span>
-        <h1>مرکز کنترل سازمانی</h1>
-        <p>ماژول‌ها، دسترسی‌ها و پرچم‌های قابلیت در یک جای مستقل. هر تغییر ثبت و قابل پیگیری است.</p>
-      </div>
-      <div class="cc-hero-badge">نسخه ۱ · فاز ۲<small>${isSuper ? 'مدیر ارشد' : 'مشاهده محدود'}</small></div>
-    </section>
-    <section class="content-section cc-body">
-      <div class="cc-tabs" role="tablist" aria-label="بخش‌های مرکز کنترل">
-        <button type="button" role="tab" class="cc-tab" data-cc-tab="modules" aria-selected="${tab === 'modules'}">ماژول‌ها</button>
-        <button type="button" role="tab" class="cc-tab" data-cc-tab="audit" aria-selected="${tab === 'audit'}">رویدادها</button>
-        <button type="button" role="tab" class="cc-tab" data-cc-tab="settings" aria-selected="${tab === 'settings'}">تنظیمات</button>
-        <button type="button" role="tab" class="cc-tab" data-cc-tab="access" aria-selected="${tab === 'access'}">دسترسی‌ها</button>
-        <button type="button" role="tab" class="cc-tab" data-cc-tab="org" aria-selected="${tab === 'org'}">سازمان و رشد</button>
-        ${canContent ? `<button type="button" role="tab" class="cc-tab" data-cc-tab="content" aria-selected="${tab === 'content'}">تولید و انتشار</button>` : ''}
-        ${isSuper ? `<button type="button" role="tab" class="cc-tab" data-cc-tab="demo" aria-selected="${tab === 'demo'}">دادهٔ نمایشی</button>` : ''}
-      </div>
+    return `<div class="cc-shell">
+      <button type="button" class="cc-scrim" data-cc-nav-toggle aria-label="بستن منو" tabindex="-1"></button>
+      <aside class="cc-side" aria-label="ناوبری مرکز کنترل">
+        <div class="cc-side-head">
+          <span class="cc-side-mark" aria-hidden="true">م</span>
+          <span class="cc-side-brand"><b>مرکز کنترل</b><small>METALINO · فاز ۲</small></span>
+          <button type="button" class="cc-side-close" data-cc-nav-toggle aria-label="بستن منو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <nav class="cc-nav" role="tablist" aria-label="بخش‌های مرکز کنترل">
+          ${NAV_GROUPS.map(group => {
+            const tabs = group.tabs.filter(key => (key !== 'content' || canContent) && (key !== 'demo' || isSuper))
+            return tabs.length ? `<span class="cc-nav-label">${group.label}</span>${tabs.map(navItem).join('')}` : ''
+          }).join('')}
+        </nav>
+        <div class="cc-side-foot">
+          <div class="cc-role-card">
+            <span class="cc-role-avatar" aria-hidden="true">${isSuper ? 'ارشد' : 'محدود'}</span>
+            <span class="cc-role-copy"><b>${isSuper ? 'مدیر ارشد' : 'دسترسی محدود'}</b><small>${isSuper ? 'دسترسی کامل · ثبت رویداد' : 'نمایش فقط‌خواندنی'}</small></span>
+          </div>
+          <a class="cc-back" href="#/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>بازگشت به پنل مدیریت</span></a>
+        </div>
+      </aside>
+      <div class="cc-main">
+        <header class="cc-top">
+          <button type="button" class="cc-burger" data-cc-nav-toggle aria-label="باز کردن منو" aria-controls="ccNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+          <div class="cc-top-copy">
+            <span class="cc-eyebrow">METALINO · Enterprise Control Center</span>
+            <h1 id="ccTitle">${TAB_TITLE[tab]}</h1>
+            <p id="ccSubtitle">${TAB_SUB[tab]}</p>
+          </div>
+          <div class="cc-top-side"><span class="cc-live-chip"><i aria-hidden="true"></i>نسخه ۱ · فاز ۲</span></div>
+        </header>
+        <div class="cc-content">
       <div id="ccModulesPanel" ${tab === 'modules' ? '' : 'hidden'}>
         <div id="ccStats" class="cc-stats" aria-live="polite"></div>
+        <div id="ccCharts" class="cc-charts"></div>
         <div id="ccNotice"></div>
         <div class="cc-toolbar">
           <div class="cc-filters" role="group" aria-label="فیلتر وضعیت ماژول">${filterButtons()}</div>
@@ -348,7 +407,16 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
           </div>
         </div>
       </div>` : ''}
-    </section>`
+        </div>
+      </div>
+    </div>`
+  }
+
+  function navItem(key) {
+    return `<button type="button" role="tab" class="cc-tab cc-nav-item" data-cc-tab="${key}" aria-selected="${tab === key}">
+      <svg class="cc-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICON[key]}</svg>
+      <span>${TAB_LABEL[key]}</span>
+    </button>`
   }
 
   function filterButtons() {
@@ -362,6 +430,10 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
   }
 
   function paint() {
+    const title = el.querySelector('#ccTitle')
+    if (title) title.textContent = TAB_TITLE[tab]
+    const subtitle = el.querySelector('#ccSubtitle')
+    if (subtitle) subtitle.textContent = TAB_SUB[tab]
     el.querySelectorAll('[data-cc-tab]').forEach(button => {
       const active = button.dataset.ccTab === tab
       button.setAttribute('aria-selected', String(active))
@@ -393,6 +465,7 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
     }
     if (tab === 'modules') {
       paintStats()
+      paintCharts()
       paintNotice()
       paintList()
       return
@@ -416,13 +489,51 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
     if (!list.length) { host.innerHTML = ''; return }
     const count = state => list.filter(item => item.status === state).length
     const activeFlags = list.filter(item => item.flag_key && item.enabled).length
+    const flagged = list.filter(item => item.flag_key).length
     host.innerHTML = [
-      ['کل ماژول‌ها', list.length],
-      ['فعال', count('live')],
-      ['آزمایشی', count('beta')],
-      ['در برنامه', count('planned')],
-      ['فلگ روشن', activeFlags]
-    ].map(([label, value]) => `<div class="cc-stat"><span>${label}</span><b class="num">${value}</b></div>`).join('')
+      ['کل ماژول‌ها', list.length, 'در رجیستری', 'total'],
+      ['فعال', count('live'), 'آمادهٔ استفاده', 'live'],
+      ['آزمایشی', count('beta'), 'در دست انتشار', 'beta'],
+      ['در برنامه', count('planned'), 'فازهای بعدی', 'planned'],
+      ['فلگ روشن', activeFlags, `از ${faNum(flagged)} پرچم`, 'flag']
+    ].map(([label, value, hint, tone]) => `<div class="cc-stat cc-stat--${tone}">
+      <span class="cc-stat-label">${label}</span>
+      <b class="cc-stat-value">${faNum(value)}</b>
+      <span class="cc-stat-hint">${hint}</span>
+    </div>`).join('')
+  }
+
+  function paintCharts() {
+    const host = el.querySelector('#ccCharts')
+    if (!host) return
+    const list = moduleState.list
+    if (!list.length) { host.innerHTML = ''; return }
+    const statusRows = ['live', 'beta', 'planned', 'retired']
+      .map(status => ({ status, value: list.filter(item => item.status === status).length }))
+      .filter(row => row.value > 0)
+    const total = statusRows.reduce((sum, row) => sum + row.value, 0)
+    const legend = statusRows.map(row => ({ label: STATUS_FA[row.status], value: String(row.value), color: STATUS_COLOR[row.status] }))
+    const donut = chartCard({
+      title: 'ترکیب وضعیت ماژول‌ها',
+      hint: 'از رجیستری ماژول در دیتابیس؛ بدون دادهٔ ساختگی.',
+      badge: `${faNum(total)} ماژول`,
+      body: donutChart({ slices: statusRows.map(row => ({ value: row.value, color: STATUS_COLOR[row.status] })), centerLabel: 'ماژول' }),
+      legend
+    })
+    const phases = new Map()
+    for (const mod of list) phases.set(mod.phase, (phases.get(mod.phase) || 0) + 1)
+    const phaseRows = [...phases.entries()].sort((a, b) => a[0] - b[0]).map(([phase, value]) => ({
+      label: PHASE_LABEL[phase] || `فاز ${phase}`,
+      value,
+      color: chartPalette.primary
+    }))
+    const bars = chartCard({
+      title: 'پراکندگی ماژول‌ها در فازها',
+      hint: 'تعداد ماژول هر فاز بر اساس رجیستری.',
+      badge: `${faNum(list.length)} ماژول`,
+      body: compareBars({ rows: phaseRows })
+    })
+    host.innerHTML = donut + bars
   }
 
   function paintNotice() {
@@ -576,6 +687,7 @@ export function mountControlCenter(el, { db, role, toast, onSaved, onAppearanceR
     }
     mod.overrides = { ...(mod.overrides || {}), [`${role}:${action}`]: { allowed: Boolean(data?.allowed ?? next) } }
     toast?.('دسترسی به‌روزرسانی شد و در Audit ثبت شد.')
+    window.dispatchEvent(new CustomEvent('sazeyar:permissions-changed'))
     paintRbac()
   }
 
