@@ -1,5 +1,6 @@
 import { blogPosts, postBySlug } from './blogPosts.js'
 import { esc, faNumber, unitLabel } from './uiKit.js'
+import { sectionLoaderHtml } from './loaders.js'
 import { images, imageFor } from './productImages.js'
 
 const KIND_LABEL = { edu: 'آموزشی', compare: 'مقایسه‌ای', practical: 'کاربردی' }
@@ -123,7 +124,7 @@ export function mountBlogPage(db, el, { slug = null, toast = () => {} } = {}) {
     const pager = el.querySelector('#blPager')
     if (!grid) return
     if (S.listBusy) {
-      grid.innerHTML = `<div class="mt-empty">در حال دریافت مطالب…</div>`
+      grid.innerHTML = `<div class="mt-empty">${sectionLoaderHtml('در حال دریافت مطالب وبلاگ…')}</div>`
       if (count) count.textContent = ''
       if (pager) pager.innerHTML = ''
       syncStatic()
@@ -274,7 +275,7 @@ export function mountBlogPage(db, el, { slug = null, toast = () => {} } = {}) {
   }
 
   async function paintDbArticle() {
-    el.innerHTML = `<section class="content-section"><div class="mt-empty">در حال دریافت مطلب…</div></section>`
+    el.innerHTML = `<section class="content-section"><div class="mt-empty">${sectionLoaderHtml('در حال دریافت مطلب…')}</div></section>`
     try {
       const data = await rpc('ls_article_get_084', { p_slug: slug })
       const article = data?.article

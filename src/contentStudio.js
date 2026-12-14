@@ -1,4 +1,5 @@
 import { errorText, confirmDialog } from './uiKit.js'
+import { sectionLoaderHtml } from './loaders.js'
 
 const esc = value => String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]))
 const STATUS = {
@@ -21,7 +22,7 @@ const functionMissing = error => {
 
 export function mountContentStudio(el, { db, toast, role } = {}) {
   if (!el) return { destroy() {} }
-  el.innerHTML = `<div class="cs-loading" role="status">در حال دریافت وضعیت استودیوی محتوا…</div>`
+  el.innerHTML = `<div class="cs-loading">${sectionLoaderHtml('در حال دریافت وضعیت استودیوی محتوا…')}</div>`
   const state = { channels: [], jobs: [], loading: true, error: '', busy: '', forms: {} }
   const canManageChannels = ['admin', 'super_admin'].includes(role)
 
@@ -31,7 +32,7 @@ export function mountContentStudio(el, { db, toast, role } = {}) {
   }
 
   function paint() {
-    if (state.loading) { el.innerHTML = `<div class="cs-loading" role="status">در حال دریافت وضعیت استودیوی محتوا…</div>`; return }
+    if (state.loading) { el.innerHTML = `<div class="cs-loading">${sectionLoaderHtml('در حال دریافت وضعیت استودیوی محتوا…')}</div>`; return }
     if (state.error) {
       el.innerHTML = `<div class="cs-notice cs-notice--error" role="alert"><b>استودیوی محتوا در دسترس نیست</b><p>${esc(state.error)}</p><p class="cs-muted">اگر مهاجرت ۰۷۱ هنوز اعمال نشده است، ابتدا گزارش اثر و روش بازگشت را تأیید کنید.</p></div>`
       return

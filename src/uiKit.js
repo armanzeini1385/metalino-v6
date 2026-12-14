@@ -1,3 +1,4 @@
+import { sectionLoaderHtml } from './loaders.js'
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
 
 export const faNumber = value => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(Number(value || 0))
@@ -75,7 +76,7 @@ export function toast(message, tone = 'success') {
 }
 
 export function loading(text = 'در حال دریافت اطلاعات…') {
-  return `<div class="sy-loading" role="status"><span class="sy-spinner" aria-hidden="true"></span><span>${esc(text)}</span></div>`
+  return sectionLoaderHtml(text, { className: 'sy-loading' })
 }
 
 export function emptyState(title, description = '', action = '') {

@@ -1,4 +1,5 @@
 import { MARKET_INDEX } from './marketIndex.js'
+import { sectionLoaderHtml } from './loaders.js'
 
 const fa = s => String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])
 const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '٬')
@@ -248,7 +249,7 @@ export function marketPageHtml() {
             <p id="mk-count" role="status" aria-live="polite"></p>
             <div class="active-filters" id="mk-activeFilters"></div>
           </div>
-          <div id="mk-results"><div class="empty"><h3>در حال بارگذاری محصولات…</h3></div></div>
+          <div id="mk-results"><div class="mk-loading">${sectionLoaderHtml('در حال بارگذاری محصولات…',{variant:'l4'})}</div></div>
         </section>
         <aside class="filters-card" id="mk-filtersCard" aria-label="فیلتر محصولات">
           <div class="filters-head">

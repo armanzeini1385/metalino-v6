@@ -1,17 +1,93 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
-<head>
-  <script src="./config.js"></script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#20513C" />
-  <link rel="icon" href="./metalino-icon.png" type="image/png" />
-  <link rel="apple-touch-icon" href="./metalino-icon.png" />
-  <meta name="description" content="متالینو — بازار آنلاین خرید و فروش آهن و مقاطع فولادی، خرید، استعلام، فروشندگان و پیگیری سفارش" />
-  <title>متالینو — بازار آنلاین خرید و فروش آهن و مقاطع فولادی</title>
-</head>
-<body>
-  <div id="app"><main class="content-section"><p>در حال بارگذاری متالینو…</p></main></div>
-  <script type="module" src="./src/main.js"></script>
-</body>
+  <head>
+    <script src="./config.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0C2019" />
+    <link rel="icon" href="./metalino-icon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./metalino-icon.png" />
+    <meta name="description" content="متالینو؛ بازار آنلاین خرید و فروش آهن، میلگرد، تیرآهن، ورق و مقاطع فولادی با قیمت روز، استعلام آنلاین و تأمین مطمئن." />
+    <title>متالینو — بازار آنلاین خرید و فروش آهن و مقاطع فولادی</title>
+    <style>
+      #mlSplash.ml-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:1.5rem;overflow:hidden;background:radial-gradient(120% 110% at 50% 0%,#16382A 0%,#0C2019 58%,#081712 100%);transition:opacity .55s ease,visibility .55s ease}
+      #mlSplash.ml-splash.is-done{opacity:0;visibility:hidden;pointer-events:none}
+      .ml-splash .ml-loader{direction:ltr}
+      .ml-splash .ml-en{font-family:'Arial Black','Segoe UI Black','Segoe UI',Tahoma,sans-serif;font-weight:900;direction:ltr;text-transform:uppercase;line-height:1}
+      .ml-splash .ml-mac{position:relative;display:inline-block}
+      .ml-splash .ml-mac::before{content:'';position:absolute;top:-.22em;left:50%;transform:translateX(-50%);width:.58em;height:.1em;border-radius:2px;background:currentColor}
+      .ml-splash .ml-l1{display:flex;flex-direction:column;align-items:center;gap:20px}
+      .ml-splash .ml-l1-stage{position:relative;width:210px;height:210px;display:grid;place-items:center}
+      .ml-splash .ml-l1-orb{position:absolute;inset:22px;border-radius:50%;background:radial-gradient(circle,rgba(47,105,81,.5) 0%,rgba(47,105,81,0) 68%);animation:mlL1breath 4.6s ease-in-out infinite}
+      .ml-splash .ml-l1-ripple{position:absolute;left:50%;top:50%;width:186px;height:186px;margin:-93px 0 0 -93px;border-radius:50%;border:1px solid rgba(217,149,72,.55);pointer-events:none;animation:mlL1rip 2.9s cubic-bezier(.2,.6,.3,1) infinite}
+      .ml-splash .ml-l1-ripple.r2{border-color:rgba(120,200,170,.4);animation-delay:-1.45s}
+      .ml-splash .ml-l1-mark{width:168px;height:auto;overflow:visible;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45));animation:mlL1pop 4.6s ease-in-out infinite}
+      .ml-splash .ml-l1-stroke{fill:none;stroke:#ECF6F0;stroke-width:5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:mlL1draw 4.6s ease-in-out infinite}
+      .ml-splash .ml-l1-fill{opacity:0;animation:mlL1fill 4.6s ease-in-out infinite}
+      .ml-splash .ml-l1-accent{fill:#E0983F;transform-box:fill-box;transform-origin:center;opacity:0;animation:mlL1acc 4.6s ease-in-out infinite}
+      .ml-splash .ml-l1-sweep{opacity:0;animation:mlL1sweep 4.6s ease-in-out infinite}
+      .ml-splash .ml-l1-en{font-size:29px;letter-spacing:.15em;padding-left:.15em;padding-top:.2em;background:linear-gradient(100deg,rgba(240,247,243,.94) 0%,rgba(240,247,243,.94) 38%,#ffffff 47%,#F0B265 50%,#ffffff 53%,rgba(240,247,243,.94) 62%,rgba(240,247,243,.94) 100%);background-size:260% 100%;background-repeat:repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:mlL1sheen 4.6s ease-in-out infinite}
+      .ml-splash .ml-l1-tag{direction:ltr;font-size:9.5px;font-weight:700;letter-spacing:.34em;color:#8FA99B;display:flex;align-items:center;gap:9px}
+      .ml-splash .ml-l1-tag b{color:#E7A75B;font-size:11px;line-height:1}
+      .ml-splash .ml-l1-bar{width:170px;height:3px;border-radius:99px;overflow:hidden;position:relative;background:rgba(255,255,255,.12)}
+      .ml-splash .ml-l1-bar i{position:absolute;top:0;bottom:0;left:0;width:45%;border-radius:99px;background:linear-gradient(90deg,rgba(224,152,63,0),#E7A75B,#F6CC8E,rgba(224,152,63,0));animation:mlL1bar 1.5s cubic-bezier(.45,.05,.35,1) infinite}
+      .ml-splash .ml-l1-cap{margin:-6px 0 0;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:#9DB8AA;text-align:center}
+      @keyframes mlL1draw{0%{stroke-dashoffset:100;opacity:1}4%{stroke-dashoffset:100;opacity:1}30%{stroke-dashoffset:0;opacity:1}34%{stroke-dashoffset:0;opacity:1}46%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:0;opacity:0}}
+      @keyframes mlL1fill{0%,28%{opacity:0}42%{opacity:1}84%{opacity:1}92%,100%{opacity:0}}
+      @keyframes mlL1acc{0%,38%{opacity:0;transform:scale(0) rotate(-160deg)}42%{opacity:1}48%{transform:scale(1.32) rotate(10deg)}54%{transform:scale(1) rotate(0deg)}84%{opacity:1;transform:scale(1) rotate(0deg)}92%,100%{opacity:0;transform:scale(.2) rotate(80deg)}}
+      @keyframes mlL1sweep{0%,48%{transform:translateX(0);opacity:0}50%{opacity:1}66%{transform:translateX(430px);opacity:1}68%,100%{transform:translateX(430px);opacity:0}}
+      @keyframes mlL1pop{0%,28%{transform:scale(.93)}38%{transform:scale(1.035)}46%,90%{transform:scale(1)}100%{transform:scale(.93)}}
+      @keyframes mlL1sheen{0%,46%{background-position:100% 0}74%,100%{background-position:0% 0}}
+      @keyframes mlL1breath{0%,100%{transform:scale(.82);opacity:.55}50%{transform:scale(1.12);opacity:1}}
+      @keyframes mlL1rip{0%{transform:scale(.5);opacity:.85}100%{transform:scale(1.85);opacity:0}}
+      @keyframes mlL1bar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+      @media (max-width:380px){.ml-splash .ml-l1-stage{width:176px;height:176px}.ml-splash .ml-l1-mark{width:140px}.ml-splash .ml-l1-ripple{width:158px;height:158px;margin:-79px 0 0 -79px}}
+      @media (prefers-reduced-motion:reduce){.ml-splash *{animation:none !important}.ml-splash .ml-l1-fill,.ml-splash .ml-l1-accent{opacity:1}.ml-splash .ml-l1-stroke{opacity:.55;stroke-dashoffset:0}.ml-splash .ml-l1-sweep{display:none}.ml-splash .ml-l1-en{background:none !important;color:#F0F7F3 !important;-webkit-text-fill-color:#F0F7F3}}
+    </style>
+  </head>
+  <body>
+    <div id="mlSplash" class="ml-splash" role="status" aria-live="polite" aria-label="در حال آماده‌سازی متالینو">
+      <div class="ml-loader ml-l1">
+        <div class="ml-l1-stage" aria-hidden="true">
+          <span class="ml-l1-orb"></span>
+          <span class="ml-l1-ripple"></span>
+          <span class="ml-l1-ripple r2"></span>
+          <svg class="ml-l1-mark" viewBox="0 0 220 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="mlsp-g" x1="22" y1="12" x2="198" y2="186" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#36825F" />
+                <stop offset=".5" stop-color="#2A6249" />
+                <stop offset="1" stop-color="#1B4733" />
+              </linearGradient>
+              <linearGradient id="mlsp-sh" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                <stop offset=".5" stop-color="#fff" stop-opacity=".55" />
+                <stop offset="1" stop-color="#fff" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="mlsp-clip">
+                <path d="M22 186 L22 70 L110 12 L198 70 L198 186 L172 170 L172 84.9 L118 49.3 L118 130 L88 144 L88 58.5 L110 44 L50 83.5 L50 168 Z" />
+              </clipPath>
+            </defs>
+            <path class="ml-l1-fill" fill="url(#mlsp-g)" d="M22 186 L22 70 L110 12 L198 70 L198 186 L172 170 L172 84.9 L118 49.3 L118 130 L88 144 L88 58.5 L110 44 L50 83.5 L50 168 Z" />
+            <path class="ml-l1-stroke" pathLength="100" d="M22 186 L22 70 L110 12 L198 70 L198 186 L172 170 L172 84.9 L118 49.3 L118 130 L88 144 L88 58.5 L110 44 L50 83.5 L50 168 Z" />
+            <g clip-path="url(#mlsp-clip)">
+              <g transform="skewX(-16)">
+                <rect class="ml-l1-sweep" x="-90" y="-40" width="58" height="280" fill="url(#mlsp-sh)" />
+              </g>
+            </g>
+            <polygon class="ml-l1-accent" points="150,39 182,60 182,26 150,5" />
+          </svg>
+        </div>
+        <div class="ml-en ml-l1-en" aria-hidden="true">ME<span class="ml-mac">T</span>ALINO</div>
+        <div class="ml-l1-tag" aria-hidden="true">BUILD <b>●</b> TRADE <b>●</b> GROW</div>
+        <div class="ml-l1-bar" aria-hidden="true"><i></i></div>
+        <p class="ml-l1-cap">در حال آماده‌سازی متالینو…</p>
+      </div>
+    </div>
+    <script>
+      setTimeout(function () { var s = document.getElementById('mlSplash'); if (s) s.classList.add('is-done') }, 12000)
+    </script>
+    <div id="app"><main class="content-section"><p>در حال بارگذاری متالینو…</p></main></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
 </html>

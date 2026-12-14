@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dockItems, mobileDockHtml } from '../src/mobileDock.js'
+import { dockItems, mobileDockHtml, DOCK_STYLES, DEFAULT_DOCK_STYLE, normalizeDockStyle, dockStyleLabel, dockStylePickerHtml } from '../src/mobileDock.js'
 import { QUIZ_KEY, loadQuiz, saveQuiz, shouldAutoShowQuiz, quizPrefill } from '../src/welcomeQuiz.js'
 
 const memoryStorage = () => {
@@ -8,9 +8,10 @@ const memoryStorage = () => {
   return { getItem: key => (map.has(key) ? map.get(key) : null), setItem: (key, value) => map.set(key, String(value)) }
 }
 
-test('guest dock keeps the assistant and login shortcuts', () => {
+test('guest dock offers home, market, assistant, quote and signup shortcuts', () => {
   const items = dockItems({ role: 'guest', user: null })
-  assert.deepEqual(items.map(item => item.key), ['products', 'search', 'ai', 'login'])
+  assert.deepEqual(items.map(item => item.key), ['home', 'products', 'ai', 'rfq', 'signup'])
+  assert.deepEqual(items.map(item => item.glyph), ['home', 'store', 'bot', 'searchPlus', 'userPlus'])
 })
 
 test('customer dock includes orders, quote and assistant with counts', () => {
@@ -32,6 +33,43 @@ test('dock html marks the active view and escapes fixed labels only', () => {
   assert.match(html, /aria-current="page"/)
   assert.match(html, /app\.go\('orders'\)/)
   assert.match(html, /class="mobile-dock"/)
+})
+
+test('به‌صورت پیش‌فرض نوار پایین روی «گوی مایع» است و هفت ظاهر قابل انتخاب دارد', () => {
+  assert.equal(DEFAULT_DOCK_STYLE, 'n6')
+  assert.deepEqual(DOCK_STYLES.map(s => s.id), ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7'])
+  assert.equal(normalizeDockStyle('n7'), 'n7')
+  assert.equal(normalizeDockStyle('bogus'), 'n6')
+  assert.equal(normalizeDockStyle(undefined), 'n6')
+  assert.equal(dockStyleLabel('n6'), 'گوی مایع')
+  assert.ok(DOCK_STYLES.every(s => s.name && s.hint))
+
+  const picker = dockStylePickerHtml('n3')
+  assert.ok(picker.includes('role="radiogroup"'))
+  assert.equal((picker.match(/data-dock-style-opt="/g) || []).length, 7)
+  assert.match(picker, /aria-checked="true"[^>]*data-dock-style-opt="n3"/)
+  assert.ok(picker.includes(`onclick="app.setDockStyle('n6')"`))
+  assert.equal((picker.match(/aria-checked="true"/g) || []).length, 1)
+
+  const ctx = { role: 'customer', user: { id: 'u1' }, counts: {}, view: 'products', icon: () => '<svg></svg>' }
+  const dflt = mobileDockHtml(ctx)
+  assert.ok(dflt.includes('data-dock-style="n6"'))
+  assert.ok(dflt.includes('class="pill"') && dflt.includes('class="pill-trail"'))
+  assert.ok(dflt.includes('class="orb6"') && dflt.includes('class="liq a"') && dflt.includes('class="liq c"'))
+  assert.ok(dflt.includes('orb-slot'))
+  assert.ok(mobileDockHtml({ ...ctx, style: 'n6' }) === dflt)
+  assert.ok(mobileDockHtml({ ...ctx, style: 'invalid' }).includes('data-dock-style="n6"'))
+
+  const n7 = mobileDockHtml({ ...ctx, style: 'n7' })
+  assert.ok(n7.includes('data-dock-style="n7"'))
+  assert.ok(n7.includes('<div class="pod">') && n7.includes('class="ni-icon orb7"') && n7.includes('orb7-orbit'))
+  assert.ok(n7.includes('</div><button type="button" class="md-item nav-item center md-item--assistant'))
+  assert.ok(!n7.includes('class="pill"'))
+
+  const n4 = mobileDockHtml({ ...ctx, style: 'n4' })
+  assert.ok(n4.includes('data-dock-style="n4"') && n4.includes('class="blob"'))
+  const n1 = mobileDockHtml({ ...ctx, style: 'n1' })
+  assert.ok(n1.includes('data-dock-style="n1"') && !n1.includes('class="pill"') && !n1.includes('orb6'))
 })
 
 test('quiz stays hidden only after it is completed', () => {

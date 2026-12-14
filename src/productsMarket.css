@@ -175,7 +175,7 @@
 .mk .p-card{ position: relative; display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); align-items: stretch; min-height: 13.5rem; background: linear-gradient(180deg, var(--surface), #fdf8ee); border: 1px solid var(--line); border-radius: 21px; box-shadow: 0 1px 2px rgba(8, 59, 44, 0.07); overflow: hidden; transition: transform .2s, box-shadow .25s, border-color .2s; }
 .mk .p-card:hover{ transform: translateY(-2px); border-color: #dcc79d; box-shadow: 0 30px 56px -40px rgba(8, 59, 44, 0.45); }
 .mk .p-card-media{ position: relative; display: flex; align-items: center; justify-content: center; padding: 10px; background: radial-gradient(90% 110% at 100% 0%, rgba(242, 140, 40, 0.09), transparent 62%), linear-gradient(180deg, #f8f0df, var(--surface)); border-inline-end: 1px solid var(--line); }
-.mk .p-card-media img{ width: 100%; height: 100%; max-height: 12.5rem; object-fit: contain; mix-blend-mode: multiply; transition: transform .6s; }
+.mk .p-card-media img{ width: 100%; height: 100%; max-height: 12.5rem; object-fit: contain; transition: transform .6s; }
 .mk .p-card:hover .p-card-media img{ transform: scale(1.035); }
 .mk .fav-heart{ position: absolute; top: 8px; left: 8px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, 0.92); color: #64748b; font-size: 17px; line-height: 1; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); transition: color .15s, background .15s, border-color .15s; }
 .mk .fav-heart:hover{ border-color: #e9b9b0; color: #c0453a; }
@@ -209,6 +209,8 @@
 .mk .p-cmp input{ accent-color: var(--accent); width: 14px; height: 14px; }
 .mk .load-more{ display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
 .mk .load-more small{ font-size: 10.5px; color: var(--muted); }
+.mk-loading{ background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); }
+.mk-loading .ml-section-loader{ min-height: 16rem; }
 .mk .empty{ padding: 44px 16px; text-align: center; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); }
 .mk .empty h3{ font-size: 15px; font-weight: 800; color: var(--green-950); }
 .mk .empty p{ margin-top: 6px; font-size: 12px; color: var(--muted); }
@@ -492,7 +494,7 @@
   border-inline-start: 1px solid var(--pm-line);
   background: radial-gradient(90% 110% at 0% 0%, rgba(242, 140, 40, 0.12), transparent 62%), linear-gradient(180deg, #f8f0df, var(--pm-surface));
 }
-.mk-pmodal-media img{ display: block; width: 100%; max-width: 300px; max-height: 300px; object-fit: contain; mix-blend-mode: multiply; }
+.mk-pmodal-media img{ display: block; width: 100%; max-width: 300px; max-height: 300px; object-fit: contain; }
 .mk-pmodal-media span{ font-size: 11px; font-weight: 700; color: var(--pm-muted); text-align: center; }
 
 @media (max-width: 720px){
