@@ -122,6 +122,17 @@
 .ml-l3.is-compact .ml-l3-bar{width:150px;height:3px}
 .ml-l3.is-compact .ml-l3-cap{font-size:12.5px}
 
+.ml-l1.is-compact{gap:12px}
+.ml-l1.is-compact .ml-l1-stage{width:132px;height:132px}
+.ml-l1.is-compact .ml-l1-orb{inset:12px}
+.ml-l1.is-compact .ml-l1-ripple{width:116px;height:116px;margin:-58px 0 0 -58px}
+.ml-l1.is-compact .ml-l1-mark{width:96px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.4))}
+.ml-l1.is-compact .ml-l1-en{font-size:19px;letter-spacing:.16em;padding-left:.16em}
+.ml-l1.is-compact .ml-l1-tag{font-size:8.5px;letter-spacing:.26em;gap:6px}
+.ml-l1.is-compact .ml-l1-bar{width:150px;height:3px}
+.ml-l1.is-compact .ml-l1-cap{font-size:12.5px;margin-top:0}
+.ml-l1-cap small,.ml-l2-cap small,.ml-l4-cap small,.ml-l5-cap small,.ml-l6-cap small,.ml-l7-cap small{display:block;margin-top:.3rem;font-size:11.5px;font-weight:500;letter-spacing:0;line-height:1.8;opacity:.85}
+
 /* Loader 4 — مذاب (products & prices) */
 .ml-l4{display:flex;flex-direction:column;align-items:center;gap:20px}
 .ml-l4-stage{position:relative;width:216px;height:216px;display:grid;place-items:center}
@@ -306,6 +317,15 @@
 /* Auth processing overlay */
 .ml-auth-loading{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:1.25rem;background:radial-gradient(90% 80% at 50% 38%,rgba(47,105,81,.38) 0%,rgba(12,32,25,0) 60%),radial-gradient(120% 110% at 50% 0%,rgba(22,56,42,.94) 0%,rgba(10,28,21,.96) 58%,rgba(7,21,16,.97) 100%);backdrop-filter:blur(8px);animation:mlAuthIn .22s ease both;overflow:auto}
 @keyframes mlAuthIn{from{opacity:0}to{opacity:1}}
+.ml-auth-loading .ml-l2-fa{color:#EAF4EF}
+.ml-auth-loading .ml-l2-en{color:#9DB8AA;letter-spacing:.34em}
+.ml-auth-loading .ml-l2-cap{color:#DCEBE3}
+.ml-auth-loading .ml-l2-ring{border-color:rgba(120,200,170,.35)}
+.ml-auth-loading .ml-l5-fa{color:#EAF4EF}
+.ml-auth-loading .ml-l5-letters span{color:#EAF4EF;animation-name:mlL5ltrDark}
+.ml-auth-loading .ml-l5-cap{color:#DCEBE3}
+.ml-auth-loading .ml-l5-ring{border-color:rgba(120,200,170,.3)}
+@keyframes mlL5ltrDark{0%,100%{transform:translateY(0) rotateX(0deg);color:#EAF4EF}45%{transform:translateY(-7px) rotateX(40deg);color:#F6C57B}}
 
 /* Inline button spinner (auth submit) */
 .ml-btn-spinner{display:inline-block;width:1.05rem;height:1.05rem;flex:none;border:2px solid currentColor;border-inline-start-color:transparent;border-radius:50%;animation:mlBtnSpin .8s linear infinite;vertical-align:-.15rem}
@@ -330,6 +350,7 @@ img[data-ml-img="loading"],img[data-ml-img="error"]{background-color:#F1EDE3;bac
   .ml-l4-heat,.ml-l4-glint,.ml-l4-sweep,.ml-l6-scan,.ml-l6-run{display:none}
   .ml-l4-en,.ml-l6-en,.ml-l7-letters span,.ml-l5-letters span{background:none !important;color:#F2F7F4 !important;-webkit-text-fill-color:#F2F7F4;opacity:1;text-shadow:none}
   .ml-l5-letters span{color:#1F513D !important;-webkit-text-fill-color:#1F513D !important}
+  .ml-auth-loading .ml-l5-letters span{color:#EAF4EF !important;-webkit-text-fill-color:#EAF4EF !important}
   .ml-l6-fill,.ml-l6-accent{opacity:1}
   .ml-l6-ghost{stroke-dasharray:none}
   .ml-l6-ping,.ml-l7-halo{opacity:.4}

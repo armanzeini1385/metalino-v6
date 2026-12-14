@@ -1566,7 +1566,7 @@ export function createMockServer() {
       Object.assign(control, payload);
       return json(res, 200, control);
     }
-    if (url.pathname === '/__requests') return json(res, 200, { rpcCalls, restCalls, storageCalls, control: clone(control), aiExecutions });
+    if (url.pathname === '/__requests') return json(res, 200, { rpcCalls, restCalls, storageCalls, control: clone(control), aiExecutions, aiRuns: clone(aiRuns.map(({ id, user_id, agent_code, message, locale, status }) => ({ id, user_id, agent_code, message, locale, status }))) });
     if (url.pathname === '/__documents') return json(res, 200, { documents: clone(documents), events: clone(documentEvents), objects: [...storageObjects.values()].map(({ body, ...object }) => ({ ...object, size: body.length })) });
     if (url.pathname.startsWith('/auth/v1/token')) {
       const payload = await body(req);

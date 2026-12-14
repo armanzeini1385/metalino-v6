@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { CDP } from './cdp.mjs';
 import { createMockServer } from './mock-server.mjs';
-import { navigationGroups } from '../../src/routes.js';
+import { navigationGroups, ROUTES } from '../../src/routes.js';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOT = path.join(PROJECT_ROOT, 'tests', 'artifacts', 'browser');
@@ -43,9 +43,9 @@ const users = {
   customer: { email: 'customer.local@example.test', name: 'خریدار محلی', route: 'customer', text: 'خرید و پیگیری درخواست‌ها' },
   vendor_owner: { email: 'vendor.local@example.test', name: 'مالک فروشگاه محلی', route: 'vendor', text: 'مرکز عملیات فروشندگی' },
   vendor_staff: { email: 'vendorstaff.local@example.test', name: 'کاربر فروشگاه محلی', route: 'vendor', text: 'مرکز عملیات فروشندگی' },
-  operations: { email: 'operations.local@example.test', name: 'عملیات محلی', route: 'operations', text: 'عملیات محلی' },
-  qc: { email: 'qc.local@example.test', name: 'کنترل کیفیت محلی', route: 'operations', text: 'کنترل کیفیت محلی' },
-  support: { email: 'support.local@example.test', name: 'پشتیبانی محلی', route: 'operations', text: 'پشتیبانی محلی' },
+  operations: { email: 'operations.local@example.test', name: 'عملیات محلی', route: 'operations', text: 'مرکز عملیات سفارش' },
+  qc: { email: 'qc.local@example.test', name: 'کنترل کیفیت محلی', route: 'operations', text: 'مرکز کنترل کیفیت' },
+  support: { email: 'support.local@example.test', name: 'پشتیبانی محلی', route: 'operations', text: 'میز پشتیبانی سفارش' },
   admin: { email: 'admin.local@example.test', name: 'مدیر محلی', route: 'admin', text: 'مدیریت متالینو' },
   super_admin: { email: 'superadmin.local@example.test', name: 'مدیر ارشد محلی', route: 'admin', text: 'مدیریت متالینو' },
   staff: { email: 'staff.local@example.test', name: 'کارشناس محتوی محلی', route: 'customer', text: 'خرید و پیگیری درخواست‌ها' },
@@ -185,7 +185,7 @@ async function waitForAssistantComposer(label = 'AI composer enabled') {
   try {
     await cdp.waitFor(`Boolean(document.querySelector('[data-assistant-input]')) && !document.querySelector('[data-assistant-input]').disabled`, 15000, label);
   } catch (error) {
-    const state = await cdp.evaluate(`({ hash: location.hash, text: document.querySelector('.assistant-page')?.innerText || document.body.innerText.slice(0, 1000), inputDisabled: document.querySelector('[data-assistant-input]')?.disabled, agents: [...document.querySelectorAll('[data-assistant-agent] option')].map(option => option.value), gatewayRequests: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('/ai/') || name.endsWith('/health')) })`);
+    const state = await cdp.evaluate(`({ hash: location.hash, text: document.querySelector('.assistant-page')?.innerText || document.body.innerText.slice(0, 1000), inputDisabled: document.querySelector('[data-assistant-input]')?.disabled, messages: [...document.querySelectorAll('.assistant-message')].map(message => message.innerText), gatewayRequests: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('/ai/') || name.endsWith('/health')) })`);
     throw new Error(`${error.message}; assistant state: ${JSON.stringify(state)}`);
   }
 }
@@ -227,7 +227,7 @@ async function visibleButtonNames() {
 }
 async function dialogState() {
   return cdp.evaluate(`(() => {
-    const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].filter(node => !node.inert && node.getAttribute('aria-hidden') !== 'true' && !node.closest('[inert]')).at(-1);
     const titleId = dialog?.getAttribute('aria-labelledby');
     const title = titleId ? document.getElementById(titleId)?.innerText.trim() : dialog?.getAttribute('aria-label');
     return { present: Boolean(dialog), title, modal: dialog?.getAttribute('aria-modal'), activeInside: dialog?.contains(document.activeElement), activeTag: document.activeElement?.tagName, activeText: document.activeElement?.innerText?.trim().slice(0, 80), activeClass: document.activeElement?.className };
@@ -586,91 +586,290 @@ async function main() {
     });
   }
 
+  const panelDestinations = {
+    customer: { key: 'customer', label: 'پنل خریدار' },
+    vendor_owner: { key: 'vendor', label: 'پنل فروشنده' },
+    vendor_staff: { key: 'vendor', label: 'پنل فروشنده' },
+    operations: { key: 'operations', label: 'مرکز عملیات' },
+    qc: { key: 'operations', label: 'مرکز عملیات' },
+    support: { key: 'operations', label: 'مرکز عملیات' },
+    admin: { key: 'admin', label: 'مدیریت' },
+    super_admin: { key: 'admin', label: 'مدیریت' },
+    staff: { key: 'customer', label: 'پنل خریدار' }
+  };
+  const ALL_ACCOUNT_ROUTES = Object.values(ROUTES).filter(route => route.group).map(route => route.key);
+  const dismissSettingsTour = async () => {
+    await new Promise(resolve => setTimeout(resolve, 350));
+    if (!(await cdp.evaluate(`Boolean(document.querySelector('#sytRoot'))`))) return;
+    if (await cdp.evaluate(`document.querySelector('#sytRoot [data-syt="auto"]')?.checked`)) await cdp.click('#sytRoot [data-syt="auto"]');
+    await cdp.click('#sytRoot [data-syt="skip"]');
+    await cdp.waitFor(`!document.querySelector('#sytRoot')`, 5000, 'tutorial dismissed through its controls');
+  };
+  const waitDrawerOpen = () => cdp.waitFor(`document.querySelector('#deskDrawer')?.classList.contains('is-open') && document.querySelector('#deskDrawer').getAttribute('aria-hidden') === 'false' && !document.querySelector('#deskDrawer').inert && document.body.classList.contains('dsk-drawer-open')`, 5000, 'panel drawer open');
+  const waitDrawerClosed = () => cdp.waitFor(`!document.querySelector('#deskDrawer')?.classList.contains('is-open') && document.querySelector('#deskDrawer')?.getAttribute('aria-hidden') === 'true' && document.querySelector('#deskDrawer')?.inert === true && !document.body.classList.contains('dsk-drawer-open')`, 5000, 'panel drawer closed');
+
   for (const role of Object.keys(users)) {
     await check(`rebuild-account-${role}-navigation`, 'account navigation', '15 widths, both themes', role, async () => {
       await cdp.setViewport(1440, 900, false);
       await signInAs(role);
       await go('#/settings', 'تنظیمات');
-      if (await cdp.evaluate(`localStorage.getItem('metalino.tour.auto') !== '0'`)) {
-        await cdp.waitFor(`document.querySelector('#sytRoot [data-syt="auto"]')`, 10000, 'settings tutorial ready');
-        if (await cdp.evaluate(`document.querySelector('#sytRoot [data-syt="auto"]').checked`)) await cdp.click('#sytRoot [data-syt="auto"]');
-        await cdp.click('#sytRoot [data-syt="skip"]');
-        await cdp.waitFor(`!document.querySelector('#sytRoot')`, 5000, 'tutorial dismissed through its controls');
-      }
+      await dismissSettingsTour();
       const actualRole = role === 'staff' ? 'customer' : role;
       const groups = navigationGroups({ user: {}, role: actualRole, workspaces: ['admin', 'super_admin', 'staff'].includes(role) ? [{}] : [], flags: {} });
       const expectedKeys = groups.flatMap(group => group.routes.map(route => route.key)).sort();
-      const initial = await cdp.evaluate(`({ selected: document.querySelector('.account-nav-picker select').value, keys: [...document.querySelectorAll('#accountNavPanel [data-go]')].map(a => a.dataset.go), current: document.querySelector('#accountNavPanel [aria-current="page"]')?.dataset.go })`);
-      assert(initial.selected === 'account' && initial.current === 'settings', `Current route group mismatch: ${JSON.stringify(initial)}`);
+      const forbidden = ALL_ACCOUNT_ROUTES.filter(key => !expectedKeys.includes(key));
+      const dest = panelDestinations[role];
+
+      const initial = await cdp.evaluate(`(() => {
+        const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+        const side = document.querySelector('.dsk-side');
+        const top = document.querySelector('.dsk-top');
+        const drawer = document.querySelector('#deskDrawer');
+        const dr = drawer.querySelector('.dsk-drawer-panel').getBoundingClientRect();
+        const scroll = side.querySelector('.dsk-side-scroll');
+        const dockActions = [...document.querySelectorAll('.mobile-dock [onclick]')].map(button => button.getAttribute('onclick') || '');
+        const dockKeys = dockActions.map(action => { const hit = action.match(/app\\.go\\('([^']+)'\\)/); return hit ? hit[1] : /app\\.dockAssistant\\(\\)/.test(action) ? 'ai' : null; }).filter(Boolean);
+        return {
+          hash: location.hash,
+          sidebarVisible: visible(side),
+          sideLinks: [...side.querySelectorAll('[data-dsk-link]')].map(link => ({ key: link.dataset.go, label: link.querySelector('.dsk-link-label')?.innerText || '', active: link.classList.contains('is-active'), current: link.getAttribute('aria-current'), height: Math.round(link.getBoundingClientRect().height) })),
+          sideAllGo: [...side.querySelectorAll('[data-go]')].map(link => link.dataset.go),
+          sidebarOverflow: Math.max(0, scroll.scrollWidth - scroll.clientWidth),
+          groupCount: side.querySelectorAll('[data-dsk-group]').length,
+          activeKeys: [...side.querySelectorAll('.dsk-link.is-active')].map(link => link.dataset.go),
+          top: {
+            visible: visible(top),
+            accountChip: Boolean(top.querySelector('.dsk-user-chip,.header-account,.header-panel-link,.header-logout,.header-account-name')),
+            goLinks: [...top.querySelectorAll('[data-go]')].map(link => link.dataset.go),
+            installVisible: visible(top.querySelector('[data-pwa-install]')),
+            menuVisible: visible(top.querySelector('[data-dsk-menu-open]')),
+            searchVisible: visible(top.querySelector('[data-dsk-search]')),
+            text: top.innerText.slice(0, 300)
+          },
+          siteHeaderAccount: Boolean(document.querySelector('#siteHeader,.header-account')),
+          drawerClosed: { isOpen: drawer.classList.contains('is-open'), hidden: drawer.getAttribute('aria-hidden'), inert: drawer.inert, bodyOpen: document.body.classList.contains('dsk-drawer-open'), left: Math.round(dr.left), right: Math.round(dr.right) },
+          dockKeys,
+          pageOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth
+        };
+      })()`);
+      assert(initial.hash === '#/settings' && initial.sidebarVisible, `Panel shell did not render: ${JSON.stringify(initial)}`);
+      assert(JSON.stringify(initial.sideLinks.map(link => link.key).sort()) === JSON.stringify(expectedKeys) && new Set(initial.sideLinks.map(link => link.key)).size === expectedKeys.length, `Sidebar routes mismatch for ${role}: ${JSON.stringify(initial.sideLinks)}`);
+      assert(initial.sideLinks.every(link => link.label && link.height >= 43), `Sidebar link labels or touch heights invalid for ${role}: ${JSON.stringify(initial.sideLinks)}`);
+      assert(initial.groupCount === groups.length && initial.sidebarOverflow <= 1, `Sidebar group count or overflow mismatch for ${role}: ${JSON.stringify(initial)}`);
+      assert(JSON.stringify(initial.activeKeys) === JSON.stringify(['settings']) && initial.sideLinks.find(link => link.key === 'settings').current === 'page', `Active sidebar route mismatch for ${role}: ${JSON.stringify(initial)}`);
+      assert(!initial.top.accountChip && !initial.siteHeaderAccount, `Account section or normal header remains in panel top for ${role}: ${JSON.stringify(initial)}`);
+      assert(initial.top.visible && initial.top.installVisible && !initial.top.menuVisible && initial.top.searchVisible, `Panel topbar controls mismatch for ${role}: ${JSON.stringify(initial.top)}`);
+      assert(initial.top.goLinks.every(key => expectedKeys.includes(key)), `Topbar leaks route links for ${role}: ${JSON.stringify(initial.top.goLinks)}`);
+      assert(initial.dockKeys.filter(key => key !== 'products').every(key => expectedKeys.includes(key)), `Mobile dock leaks routes for ${role}: ${JSON.stringify(initial.dockKeys)}`);
+      assert(initial.dockKeys.includes('ai') && initial.dockKeys.includes('products'), `Mobile dock missing shared shortcuts for ${role}: ${JSON.stringify(initial.dockKeys)}`);
+      assert(initial.drawerClosed.isOpen === false && initial.drawerClosed.hidden === 'true' && initial.drawerClosed.inert === true && !initial.drawerClosed.bodyOpen && initial.drawerClosed.left >= 1440 - 2, `Closed drawer state mismatch for ${role}: ${JSON.stringify(initial.drawerClosed)}`);
+      assert(initial.pageOverflow <= 1, `Panel page overflow at 1440 for ${role}: ${initial.pageOverflow}`);
+      for (const source of [initial.sideAllGo, initial.top.goLinks, initial.dockKeys]) {
+        for (const key of forbidden) assert(!source.includes(key), `${role} leaks forbidden account route ${key}: ${JSON.stringify(source)}`);
+      }
+
+      await cdp.evaluate(`window.app.deskMenu(true)`);
+      await waitDrawerOpen();
+      const drawerInfo = await cdp.evaluate(`(() => {
+        const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+        const drawer = document.querySelector('#deskDrawer');
+        const panel = drawer.querySelector('.dsk-drawer-panel');
+        const pr = panel.getBoundingClientRect();
+        const roleNav = drawer.querySelector('.role-nav');
+        const account = drawer.querySelector('.dsk-drawer-account');
+        const link = drawer.querySelector('.dsk-drawer-panel-link');
+        const logout = drawer.querySelector('.dsk-drawer-logout');
+        const install = drawer.querySelector('[data-pwa-install]');
+        const action = drawer.querySelector('.dsk-drawer-action');
+        const picker = roleNav?.querySelector('.account-nav-picker select');
+        const tabs = roleNav?.querySelector('.account-nav-tabs');
+        const scroll = drawer.querySelector('.dsk-drawer-scroll');
+        return {
+          isOpen: drawer.classList.contains('is-open'), hidden: drawer.getAttribute('aria-hidden'), inert: drawer.inert,
+          bodyOpen: document.body.classList.contains('dsk-drawer-open'), dskInert: document.querySelector('.dsk').inert,
+          panelLeft: Math.round(pr.left), panelRight: Math.round(pr.right), width: innerWidth,
+          accountText: account?.innerText || '', accountVisible: visible(account),
+          name: account?.querySelector('.dsk-me-text b')?.innerText || '', role: account?.querySelector('.dsk-me-text small')?.innerText || '',
+          panelLink: { key: link?.dataset.go, href: link?.getAttribute('href'), label: link?.innerText?.trim(), visible: visible(link), height: Math.round(link?.getBoundingClientRect().height || 0) },
+          logout: { visible: visible(logout), text: logout?.innerText?.trim() || '', label: logout?.getAttribute('aria-label') || '', height: Math.round(logout?.getBoundingClientRect().height || 0), onclick: logout?.getAttribute('onclick') || '' },
+          install: { visible: visible(install), count: drawer.querySelectorAll('[data-pwa-install]').length, height: Math.round(install?.getBoundingClientRect().height || 0) },
+          action: { visible: visible(action), key: action?.dataset.go, text: action?.innerText?.trim() || '', height: Math.round(action?.getBoundingClientRect().height || 0) },
+          roleNav: { present: Boolean(roleNav), pickerVisible: visible(picker), pickerValue: picker?.value, pickerHeight: Math.round(picker?.getBoundingClientRect().height || 0), tabsVisible: visible(tabs), searchVisible: visible(roleNav?.querySelector('.account-nav-search')), panelLinks: [...document.querySelectorAll('#accountNavPanel [data-go]')].map(item => item.dataset.go), current: drawer.querySelector('#accountNavPanel [aria-current="page"]')?.dataset.go || null },
+          drawerAllGo: [...drawer.querySelectorAll('[data-go]')].map(item => item.dataset.go),
+          scrollOverflow: Math.max(0, scroll.scrollWidth - scroll.clientWidth),
+          pageOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth
+        };
+      })()`);
+      assert(drawerInfo.isOpen && drawerInfo.hidden === 'false' && drawerInfo.inert === false && drawerInfo.bodyOpen && drawerInfo.dskInert, `Drawer open state mismatch for ${role}: ${JSON.stringify(drawerInfo)}`);
+      assert(drawerInfo.panelLeft >= -1 && drawerInfo.panelRight <= drawerInfo.width + 1, `Drawer panel outside viewport for ${role}: ${JSON.stringify(drawerInfo)}`);
+      assert(drawerInfo.accountVisible && drawerInfo.name === users[role].name && drawerInfo.role.length > 0, `Drawer account block mismatch for ${role}: ${JSON.stringify(drawerInfo)}`);
+      assert(drawerInfo.panelLink.visible && drawerInfo.panelLink.key === dest.key && drawerInfo.panelLink.href === `#/${dest.key}` && drawerInfo.panelLink.label === dest.label && drawerInfo.panelLink.height >= 43, `Drawer account panel link mismatch for ${role}: ${JSON.stringify(drawerInfo.panelLink)}`);
+      assert(drawerInfo.logout.visible && drawerInfo.logout.text.includes('خروج') && drawerInfo.logout.label === 'خروج از حساب' && drawerInfo.logout.onclick.includes('app.signOut()') && drawerInfo.logout.height >= 43, `Drawer logout mismatch for ${role}: ${JSON.stringify(drawerInfo.logout)}`);
+      assert(drawerInfo.install.visible && drawerInfo.install.count === 1 && drawerInfo.install.height >= 43, `Drawer install control mismatch for ${role}: ${JSON.stringify(drawerInfo.install)}`);
+      assert(drawerInfo.action.visible && drawerInfo.action.key === 'settings' && drawerInfo.action.height >= 43, `Drawer settings action mismatch for ${role}: ${JSON.stringify(drawerInfo.action)}`);
+      assert(drawerInfo.roleNav.present && drawerInfo.roleNav.pickerVisible && drawerInfo.roleNav.pickerValue === 'account' && !drawerInfo.roleNav.tabsVisible && drawerInfo.roleNav.searchVisible, `Drawer account navigation controls mismatch for ${role}: ${JSON.stringify(drawerInfo.roleNav)}`);
+      assert(drawerInfo.roleNav.pickerHeight >= 43 && JSON.stringify(drawerInfo.roleNav.panelLinks) === JSON.stringify(groups.find(group => group.key === 'account').routes.map(route => route.key)) && drawerInfo.roleNav.current === 'settings', `Drawer initial group mismatch for ${role}: ${JSON.stringify(drawerInfo.roleNav)}`);
+      assert(drawerInfo.scrollOverflow <= 1 && drawerInfo.pageOverflow <= 1, `Drawer overflow for ${role}: ${JSON.stringify(drawerInfo)}`);
+      for (const key of forbidden) assert(!drawerInfo.drawerAllGo.includes(key), `${role} drawer leaks forbidden route ${key}`);
+
       const discovered = [];
       for (const group of groups) {
-        await cdp.click(`[data-account-group="${group.key}"]`);
-        const keys = await cdp.evaluate(`[...document.querySelectorAll('#accountNavPanel [data-go]')].map(a => a.dataset.go)`);
-        assert(JSON.stringify(keys) === JSON.stringify(group.routes.map(route => route.key)), `Unexpected routes for ${role}/${group.key}: ${JSON.stringify(keys)}`);
-        discovered.push(...keys);
-        assert(await cdp.evaluate(`location.hash === '#/settings'`), 'Group selection changed the route');
+        await cdp.select('#deskDrawer .role-nav select', group.key);
+        const state = await cdp.evaluate(`({ selected: document.querySelector('#deskDrawer .role-nav select').value, keys: [...document.querySelectorAll('#accountNavPanel [data-go]')].map(a => a.dataset.go), hash: location.hash })`);
+        assert(state.selected === group.key && JSON.stringify(state.keys) === JSON.stringify(group.routes.map(route => route.key)) && state.hash === '#/settings', `Unexpected drawer group routes for ${role}/${group.key}: ${JSON.stringify(state)}`);
+        discovered.push(...state.keys);
       }
-      assert(JSON.stringify(discovered.sort()) === JSON.stringify(expectedKeys) && new Set(discovered).size === discovered.length, 'Permitted routes missing or duplicated');
-      await cdp.fill('.account-nav-search', 'تنظيمات');
-      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [data-go="settings"]') && document.querySelector('#accountNavPanel').getAttribute('aria-label') === 'نتایج جست‌وجوی امکانات'`), 'Arabic search did not match settings');
-      await cdp.fill('.account-nav-search', 'امکان ناموجود ۹۸۷۶');
-      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [role="status"]') && !document.querySelector('#accountNavPanel a')`), 'Missing navigation empty state');
-      await cdp.fill('.account-nav-search', '');
-      await cdp.click('[data-account-group="account"]');
-      await cdp.evaluate(`document.querySelector('[data-account-group="account"]').focus()`);
-      await cdp.key('Home', 'Home', 36);
-      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups[0].key)}`), 'Home key did not focus first tab');
-      await cdp.key('ArrowLeft', 'ArrowLeft', 37);
-      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups[1].key)}`), 'RTL ArrowLeft did not activate next tab');
-      await cdp.key('ArrowRight', 'ArrowRight', 39);
-      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups[0].key)}`), 'RTL ArrowRight did not activate previous tab');
-      await cdp.key('End', 'End', 35);
-      assert(await cdp.evaluate(`document.activeElement.dataset.accountGroup === ${JSON.stringify(groups.at(-1).key)}`), 'End key did not focus final tab');
-      await cdp.evaluate(`document.querySelector('#accountNavPanel a').focus(); document.querySelector('[data-account-group="daily"]').dispatchEvent(new PointerEvent('pointerenter', {pointerType:'mouse'}))`);
-      assert(await cdp.evaluate(`document.activeElement.closest('#accountNavPanel') !== null`), 'Hover discarded panel keyboard focus');
+      assert(JSON.stringify([...discovered].sort()) === JSON.stringify(expectedKeys) && new Set(discovered).size === discovered.length, `Permitted routes missing or duplicated in drawer for ${role}`);
+      await cdp.select('#deskDrawer .role-nav select', 'account');
+      await cdp.fill('#deskDrawer .account-nav-search', 'تنظيمات');
+      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [data-go="settings"]') && document.querySelector('#accountNavPanel').getAttribute('aria-label') === 'نتایج جست‌وجوی امکانات'`), 'Arabic search did not match settings in drawer');
+      await cdp.fill('#deskDrawer .account-nav-search', 'امکان ناموجود ۹۸۷۶');
+      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [role="status"]') && !document.querySelector('#accountNavPanel a')`), 'Missing drawer navigation empty state');
+      await cdp.fill('#deskDrawer .account-nav-search', '');
+      await cdp.select('#deskDrawer .role-nav select', 'account');
+      await cdp.key('Escape', 'Escape', 27);
+      await waitDrawerClosed();
+      assert(await cdp.evaluate(`!document.querySelector('.dsk').inert && !document.body.classList.contains('dsk-drawer-open')`), 'Escape did not restore panel shell');
+
       const geometry = [];
       for (const theme of ['light', 'dark']) {
-        if (await cdp.evaluate('document.documentElement.dataset.theme') !== theme) await cdp.click('.header-theme');
-        for (const width of [320,360,375,390,414,430,480,640,768,900,1024,1100,1280,1440,1920]) {
-          await cdp.setViewport(width, 900, width < 900);
+        if ((await cdp.evaluate('document.documentElement.dataset.theme || "light"')) !== theme) {
+          await cdp.click('.header-theme');
+          await cdp.waitFor(`document.documentElement.dataset.theme === ${JSON.stringify(theme)}`, 5000, `panel theme ${theme}`);
+        }
+        for (const width of [320, 360, 375, 390, 414, 430, 480, 640, 768, 900, 1024, 1100, 1280, 1440, 1920]) {
+          await cdp.setViewport(width, 900, width < 1024);
           await cdp.evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
-          const state = await cdp.evaluate(`(() => {
-            const nav = document.querySelector('.role-nav');
-            const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-            const controls = [...nav.querySelectorAll('a,button,input,select')].filter(visible).map(el => {const r=el.getBoundingClientRect(); return {text:el.getAttribute('aria-label')||el.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height};});
-            return {width:innerWidth, overflow:nav.scrollWidth-nav.clientWidth, picker:Boolean(visible(nav.querySelector('.account-nav-picker'))), tabs:Boolean(visible(nav.querySelector('.account-nav-tabs'))), controls};
-          })()`);
-          assert(state.overflow <= 1 && state.picker === (width < 900) && state.tabs === (width >= 900), `Navigation layout mismatch: ${JSON.stringify(state)}`);
-          assert(state.controls.every(c => c.left >= -1 && c.right <= width+1 && c.height >= 43), `Navigation clipped or undersized: ${JSON.stringify(state)}`);
-          for (let i=0;i<state.controls.length;i++) for (const other of state.controls.slice(i+1)) {const c=state.controls[i];assert(Math.min(c.right,other.right)-Math.max(c.left,other.left)<=1 || Math.min(c.bottom,other.bottom)-Math.max(c.top,other.top)<=1, `Overlapping account controls at ${width}: ${c.text}/${other.text}`);}
-          geometry.push({...state,theme});
-          if (role === 'super_admin' && [320,900,1440].includes(width)) await capture(`rebuild-account-${theme}-${width}.png`,false);
+          if (width >= 1024) {
+            const state = await cdp.evaluate(`(() => {
+              const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+              const side = document.querySelector('.dsk-side');
+              const sideRect = side.getBoundingClientRect();
+              const scroll = side.querySelector('.dsk-side-scroll');
+              const links = [...side.querySelectorAll('[data-dsk-link]')].filter(visible).map(link => { const r = link.getBoundingClientRect(); return { key: link.dataset.go, left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height }; });
+              const drawer = document.querySelector('#deskDrawer');
+              return {
+                sidebarVisible: visible(side), menuVisible: visible(document.querySelector('[data-dsk-menu-open]')),
+                sideLeft: sideRect.left, sideRight: sideRect.right,
+                links, overflow: Math.max(0, scroll.scrollWidth - scroll.clientWidth),
+                drawerOpen: drawer.classList.contains('is-open'),
+                pageOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth
+              };
+            })()`);
+            assert(state.sidebarVisible && !state.menuVisible && state.links.length === expectedKeys.length && state.overflow <= 1 && state.pageOverflow <= 1, `Sidebar geometry mismatch for ${role} at ${width}/${theme}: ${JSON.stringify({ ...state, links: state.links.length })}`);
+            assert(state.links.every(link => link.left >= state.sideLeft - 1 && link.right <= state.sideRight + 1 && link.height >= 43), `Sidebar link clipped or undersized for ${role} at ${width}/${theme}: ${JSON.stringify(state.links)}`);
+            for (let i = 0; i < state.links.length; i++) for (const other of state.links.slice(i + 1)) {
+              const a = state.links[i];
+              assert(Math.min(a.right, other.right) - Math.max(a.left, other.left) <= 1 || Math.min(a.bottom, other.bottom) - Math.max(a.top, other.top) <= 1, `Overlapping sidebar links for ${role} at ${width}: ${a.key}/${other.key}`);
+            }
+            geometry.push({ width, theme, mode: 'sidebar', links: state.links.length, overflow: state.overflow });
+            if (role === 'super_admin' && width === 1440) await capture(`rebuild-account-${theme}-${width}.png`, false);
+          } else {
+            assert(!(await cdp.evaluate(`Boolean(document.querySelector('.dsk-side')?.getClientRects().length)`)), `Sidebar should be hidden below 1024 for ${role} at ${width}`);
+            const menuVisible = await cdp.evaluate(`(() => { const el = document.querySelector('[data-dsk-menu-open]'); return Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); })()`);
+            assert(menuVisible, `Panel menu button hidden below 1024 for ${role} at ${width}`);
+            await cdp.click('[data-dsk-menu-open]');
+            await waitDrawerOpen();
+            const state = await cdp.evaluate(`(() => {
+              const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+              const drawer = document.querySelector('#deskDrawer');
+              const panel = drawer.querySelector('.dsk-drawer-panel');
+              const pr = panel.getBoundingClientRect();
+              const scroll = drawer.querySelector('.dsk-drawer-scroll');
+              const controls = [...panel.querySelectorAll('a,button,input,select')].filter(visible).map(el => { const r = el.getBoundingClientRect(); return { text: el.getAttribute('aria-label') || el.innerText.trim().slice(0, 40), left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height }; });
+              return {
+                width: innerWidth, panelLeft: Math.round(pr.left), panelRight: Math.round(pr.right), panelHeight: Math.round(pr.height),
+                pickerVisible: visible(drawer.querySelector('.account-nav-picker')), tabsVisible: visible(drawer.querySelector('.account-nav-tabs')),
+                overflow: Math.max(0, scroll.scrollWidth - scroll.clientWidth),
+                pageOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
+                controls
+              };
+            })()`);
+            assert(state.panelLeft >= -1 && state.panelRight <= width + 1 && state.panelHeight <= 900 + 1 && state.pickerVisible && !state.tabsVisible, `Drawer layout mismatch for ${role} at ${width}/${theme}: ${JSON.stringify({ ...state, controls: state.controls.length })}`);
+            assert(state.overflow <= 1 && state.pageOverflow <= 1, `Drawer overflow for ${role} at ${width}/${theme}: ${JSON.stringify({ overflow: state.overflow, pageOverflow: state.pageOverflow })}`);
+            assert(state.controls.every(control => control.left >= -1 && control.right <= width + 1 && control.height >= 43), `Drawer control clipped or undersized for ${role} at ${width}/${theme}: ${JSON.stringify(state.controls)}`);
+            for (let i = 0; i < state.controls.length; i++) for (const other of state.controls.slice(i + 1)) {
+              const a = state.controls[i];
+              const overlapX = Math.min(a.right, other.right) - Math.max(a.left, other.left);
+              const overlapY = Math.min(a.bottom, other.bottom) - Math.max(a.top, other.top);
+              assert(overlapX <= 1 || overlapY <= 1, `Overlapping drawer controls for ${role} at ${width}: ${a.text}/${other.text}`);
+            }
+            geometry.push({ width, theme, mode: 'drawer', controls: state.controls.length, panelWidth: state.panelRight - state.panelLeft, overflow: state.overflow });
+            if (role === 'super_admin' && [320, 900].includes(width)) await capture(`rebuild-account-${theme}-${width}.png`, false);
+            await cdp.click('#deskDrawer .dsk-drawer-head button');
+            await waitDrawerClosed();
+          }
         }
       }
-      await cdp.setViewport(390,844,true);
-      await cdp.evaluate(`const picker=document.querySelector('.account-nav-picker select');picker.value='daily';picker.dispatchEvent(new Event('change',{bubbles:true}))`);
+
+      await cdp.setViewport(390, 844, true);
+      await cdp.evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+      await cdp.click('[data-dsk-menu-open]');
+      await waitDrawerOpen();
+      const mobileInitial = await cdp.evaluate(`({ picker: document.querySelector('#deskDrawer .role-nav select')?.value, current: document.querySelector('#accountNavPanel [aria-current="page"]')?.dataset.go, logoutVisible: Boolean(document.querySelector('#deskDrawer .dsk-drawer-logout')?.getClientRects().length) })`);
+      assert(mobileInitial.picker === 'account' && mobileInitial.current === 'settings' && mobileInitial.logoutVisible, `Mobile drawer initial state mismatch for ${role}: ${JSON.stringify(mobileInitial)}`);
+      await cdp.select('#deskDrawer .role-nav select', 'daily');
       assert(await cdp.evaluate(`location.hash === '#/settings' && document.querySelector('#accountNavPanel [data-go="orders"]')`), 'Mobile picker did not change submenu independently');
-      await cdp.fill('.account-nav-search', 'تنظیمات');
+      await cdp.fill('#deskDrawer .account-nav-search', 'تنظیمات');
       await cdp.click('#accountNavPanel [data-go="settings"]');
+      await waitDrawerClosed();
       await waitForFetchIdle();
       await navigateApp(APP + '/#/settings');
-      assert(await cdp.evaluate(`document.querySelector('#accountNavPanel [aria-current="page"]')?.dataset.go === 'settings'`), 'Reload lost route selection');
-      await cdp.setViewport(1440,900,false);
-      await cdp.evaluate('window.app.signOut()');
-      await readyHash('#/home','آهن را یکجا');
-      currentRole=null;
-      return {assertions:['all permitted routes discoverable exactly once','one selected group','all eight role boundaries and workspace entitlement','group selection preserves route','Arabic search normalization','empty search state','RTL keyboard and hover focus safety','15 widths in both themes without nav clipping or overlaps','mobile group selection','reload preserves selected route','no console errors'],evidence:{initial,expectedKeys,geometry}};
+      await readyHash('#/settings', 'تنظیمات');
+      await dismissSettingsTour();
+      await cdp.click('[data-dsk-menu-open]');
+      await waitDrawerOpen();
+      const reloaded = await cdp.evaluate(`({ picker: document.querySelector('#deskDrawer .role-nav select')?.value, current: document.querySelector('#accountNavPanel [aria-current="page"]')?.dataset.go, search: document.querySelector('#deskDrawer .account-nav-search')?.value, tabsVisible: Boolean(document.querySelector('#deskDrawer .account-nav-tabs')?.getClientRects().length) })`);
+      assert(reloaded.picker === 'account' && reloaded.current === 'settings' && reloaded.search === '' && !reloaded.tabsVisible, `Reload lost drawer route selection for ${role}: ${JSON.stringify(reloaded)}`);
+      await cdp.key('Escape', 'Escape', 27);
+      await waitDrawerClosed();
+      const focusRestored = await cdp.evaluate(`document.activeElement === document.querySelector('[data-dsk-menu-open]')`);
+      assert(focusRestored, 'Closing panel drawer did not restore focus to the menu button');
+      await cdp.click('[data-dsk-menu-open]');
+      await waitDrawerOpen();
+      await cdp.click('#deskDrawer .dsk-drawer-logout');
+      await cdp.waitFor(`location.hash === '#/home' && document.body.innerText.includes('آهن را یکجا') && !document.body.innerText.includes(${JSON.stringify(users[role].name)}) && !document.querySelector('.dsk')`, 10000, `${role} logout from panel drawer`);
+      const guestHeader = await cdp.evaluate(`({ login: Boolean(document.querySelector('#siteHeader a[data-go="login"]')), drawer: Boolean(document.querySelector('#drawerPanel')), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth })`);
+      assert(guestHeader.login && guestHeader.drawer && guestHeader.overflow <= 1, `Logged-out state mismatch for ${role}: ${JSON.stringify(guestHeader)}`);
+      currentRole = null;
+      await cdp.setViewport(1440, 900, false);
+      return {
+        assertions: ['all permitted routes discoverable exactly once in sidebar and drawer', 'sidebar links are labelled, fit, do not overlap and meet touch height', 'panel topbar has no account section or logout and only permitted routes', 'drawer account block, panel link, install, settings and logout actions match the role', 'drawer group picker preserves route and Arabic search matches or shows empty state', 'drawer opens and closes with Escape, close button and focus restoration', 'all eight role boundaries, workspace entitlement and disabled-route leakage checks', '15 widths in both themes without clipping, overlap or page overflow', 'mobile picker and search navigate independently', 'reload preserves selected drawer route', 'logout from panel drawer clears session and restores guest header'],
+        evidence: { initial, drawerInfo, discovered, mobileInitial, reloaded, focusRestored, guestHeader, geometry }
+      };
     });
   }
 
-  await check('rebuild-account-module-disabled-links', 'account module flags', 'mobile-390', 'super_admin', async () => {
+  await check('rebuild-account-module-disabled-links', 'account module flags', 'desktop-1440x900', 'super_admin', async () => {
     await control({viewFlags:{'core.market':false,'core.ai_gateway':false,'core.orders':false,'core.operations':false}});
     await signInAs('super_admin');
     await go('#/settings','تنظیمات');
-    await cdp.fill('.account-nav-search','سفارش');
+    await dismissSettingsTour();
+    await cdp.evaluate(`window.app.deskMenu(true)`);
+    await waitDrawerOpen();
+    await cdp.select('#deskDrawer .role-nav select','daily');
+    await cdp.fill('#deskDrawer .account-nav-search','سفارش');
     assert(await cdp.evaluate(`!document.querySelector('#accountNavPanel [data-go="orders"],#accountNavPanel [data-go="operations"]')`),'Disabled order routes appear in search');
-    const hidden = await cdp.evaluate(`({market:!document.querySelector('.role-nav [data-go="products"],#siteHeader [data-cat],#drawerPanel [data-go="products"]'),ai:!document.querySelector('[data-drawer-ai],.mobile-dock [data-go="ai"]'),order:!document.querySelector('#siteHeader [data-go="orders"]'),panel:document.querySelector('.header-panel-link').dataset.go})`);
-    assert(hidden.market && hidden.ai && hidden.order,`Disabled modules leaked menu links: ${JSON.stringify(hidden)}`);
+    const hidden = await cdp.evaluate(`(() => {
+      const side = document.querySelector('.dsk-side');
+      const top = document.querySelector('.dsk-top');
+      const drawer = document.querySelector('#deskDrawer');
+      const dockActions = [...document.querySelectorAll('.mobile-dock [onclick]')].map(button => button.getAttribute('onclick') || '').join('|');
+      const back = side.querySelector('.dsk-back');
+      const panelLink = drawer.querySelector('.dsk-drawer-panel-link');
+      return {
+        market: !side.querySelector('[data-go="products"]') && back?.dataset.go !== 'products' && !drawer.querySelector('[data-go="products"]') && !top.querySelector('[data-go="products"]'),
+        ai: !side.querySelector('[data-go="ai"]') && !drawer.querySelector('[data-go="ai"], [data-drawer-ai]') && !dockActions.includes('app.dockAssistant()') && !dockActions.includes("app.go('ai')"),
+        order: !side.querySelector('[data-go="orders"]') && !drawer.querySelector('[data-go="orders"]') && !top.querySelector('[data-go="orders"]') && !dockActions.includes("app.go('orders')"),
+        operations: !side.querySelector('[data-go="operations"]') && !drawer.querySelector('[data-go="operations"]') && !dockActions.includes("app.go('operations')"),
+        back: back?.dataset.go || '',
+        panel: panelLink?.dataset.go || ''
+      };
+    })()`);
+    assert(hidden.market && hidden.ai && hidden.order && hidden.operations, `Disabled modules leaked menu links: ${JSON.stringify(hidden)}`);
+    assert(hidden.back === 'home' && hidden.panel === 'admin', `Market back or panel destination ignored module flags: ${JSON.stringify(hidden)}`);
+    await cdp.key('Escape', 'Escape', 27);
+    await waitDrawerClosed();
     for(const route of ['products','ai','orders','operations']) {
       await cdp.evaluate(`window.app.go(${JSON.stringify(route)})`);
       await readyHash('#/home','آهن را یکجا');
@@ -680,7 +879,7 @@ async function main() {
     await cdp.evaluate('window.app.signOut()');
     await readyHash('#/home','آهن را یکجا');
     currentRole=null;
-    return {assertions:['disabled modules absent from group search, header, drawer and dock','direct routes remain blocked','module limits do not change role policy'],evidence:hidden};
+    return {assertions:['disabled modules absent from panel sidebar, topbar, drawer, account search and dock','direct routes remain blocked','module limits do not change role policy'],evidence:hidden};
   });
 
   await check('reference-home-sections-live-data-and-controls', 'reference homepage', 'desktop-1440x900', 'guest', async () => {
@@ -1239,24 +1438,57 @@ async function main() {
   for (const role of Object.keys(users)) {
     await check(`signin-${role}`, 'authentication', 'desktop-1440x900', role, async () => {
       await signInAs(role);
-      const state = await cdp.evaluate(`(() => { const text = document.body.innerText.replace(/\\s+/g, ' '); return { hash: location.hash, nameVisible: document.body.innerText.includes(${JSON.stringify(users[role].name)}), email: document.querySelector('#authEmail')?.value || null, storageKeys: Object.keys(localStorage).filter(key => key.includes('-auth-token')), technicalTerms: [...text.matchAll(/\\b(?:Supabase|PostgreSQL|PostgREST|service_role|RPC|RLS|SQL|Mock|Demo)\\b|سازه[\\s‌-]*یار/gi)].map(match => match[0]), rawIds: [...text.matchAll(/\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b/gi)].map(match => match[0]) }; })()`);
+      await cdp.evaluate(`window.app.deskMenu(true)`);
+      await waitDrawerOpen();
+      const state = await cdp.evaluate(`(() => { const text = document.body.innerText.replace(/\\s+/g, ' '); const drawerAccount = document.querySelector('#deskDrawer .dsk-drawer-account')?.innerText || ''; const topbarAccount = Boolean(document.querySelector('.dsk-top .dsk-user-chip, .dsk-top .header-panel-link, .dsk-top .header-logout, .dsk-top .header-account')); return { hash: location.hash, nameVisible: drawerAccount.includes(${JSON.stringify(users[role].name)}), drawerAccount, topbarAccount, email: document.querySelector('#authEmail')?.value || null, storageKeys: Object.keys(localStorage).filter(key => key.includes('-auth-token')), technicalTerms: [...text.matchAll(/\\b(?:Supabase|PostgreSQL|PostgREST|service_role|RPC|RLS|SQL|Mock|Demo)\\b|سازه[\\s‌-]*یار/gi)].map(match => match[0]), rawIds: [...text.matchAll(/\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b/gi)].map(match => match[0]) }; })()`);
+      await cdp.evaluate(`window.app.deskMenu(false)`);
+      await waitDrawerClosed();
       assert(state.hash === `#/${users[role].route}`, `Unexpected post-login route: ${JSON.stringify(state)}`);
-      assert(state.nameVisible, `Signed-in profile name is not rendered: ${JSON.stringify(state)}`);
+      assert(state.nameVisible && !state.topbarAccount, `Signed-in profile name is not rendered in the drawer account menu or leaked into the topbar: ${JSON.stringify(state)}`);
       assert(state.storageKeys.length === 1, `Expected one Supabase auth storage key, got ${JSON.stringify(state.storageKeys)}`);
       assert(state.technicalTerms.length === 0 && state.rawIds.length === 0, `Technical implementation details are visible after sign-in: ${JSON.stringify(state)}`);
-      return { assertions: ['mock password sign-in succeeds', 'profile role/name rendered', 'expected role landing route', 'Supabase auth storage convention exercised', 'no technical implementation terms or raw identifiers visible'], evidence: state };
+      return { assertions: ['mock password sign-in succeeds', 'profile role/name rendered in the drawer account menu with no topbar account section', 'expected role landing route', 'Supabase auth storage convention exercised', 'no technical implementation terms or raw identifiers visible'], evidence: state };
     });
   }
 
   await check('superadmin-management-access-and-boundaries', 'administrator access', 'desktop-1440x900', 'super_admin', async () => {
     await signInAs('super_admin');
-    const initial = await cdp.evaluate(`(() => ({ hash: location.hash, headerLinks: [...document.querySelectorAll('#siteHeader a[data-go="admin"], .dsk-top a[data-go="admin"]')].map(link => ({ href: link.getAttribute('href'), text: link.innerText.trim() })), nav: document.querySelector('.role-nav')?.innerText || '', appearance: Boolean(document.querySelector('#appearanceStudio')) }))()`);
-    assert(initial.hash === '#/admin' && initial.headerLinks.length === 1 && initial.headerLinks.every(link => link.href === '#/admin' && link.text.includes('مدیر ارشد')), `Super admin header or landing route mismatch: ${JSON.stringify(initial)}`);
-    includes(initial.nav, 'مدیریت', 'Super admin current navigation');
+    const initial = await cdp.evaluate(`(() => {
+      const side = document.querySelector('.dsk-side');
+      const top = document.querySelector('.dsk-top');
+      return {
+        hash: location.hash,
+        headerAccount: Boolean(document.querySelector('#siteHeader, .header-account, .dsk-top .dsk-user-chip, .dsk-top .header-panel-link, .dsk-top .header-logout, .dsk-top a[data-go="admin"]')),
+        sidebarText: side?.innerText || '',
+        sidebarLinks: [...(side?.querySelectorAll('[data-dsk-link]') || [])].map(link => link.dataset.go),
+        appearance: Boolean(document.querySelector('#appearanceStudio')),
+        topInstall: Boolean(top?.querySelector('[data-pwa-install]'))
+      };
+    })()`);
+    assert(initial.hash === '#/admin' && !initial.headerAccount && initial.topInstall, `Super admin panel header or landing route mismatch: ${JSON.stringify(initial)}`);
+    for (const label of ['مدیریت', 'مالی', 'کاربران', 'عملیات', 'فضاهای کاری']) includes(initial.sidebarText, label, 'Super admin sidebar');
+    assert(initial.sidebarLinks.includes('admin') && initial.sidebarLinks.includes('control') && !initial.sidebarLinks.includes('customer'), `Super admin sidebar routes mismatch: ${JSON.stringify(initial.sidebarLinks)}`);
+    await cdp.evaluate(`window.app.deskMenu(true)`);
+    await waitDrawerOpen();
+    const drawerAccount = await cdp.evaluate(`({
+      text: document.querySelector('#deskDrawer .dsk-drawer-account')?.innerText || '',
+      panelKey: document.querySelector('#deskDrawer .dsk-drawer-panel-link')?.dataset.go || '',
+      panelLabel: document.querySelector('#deskDrawer .dsk-drawer-panel-link')?.innerText.trim() || '',
+      nav: document.querySelector('#deskDrawer .role-nav')?.innerText || '',
+      install: Boolean(document.querySelector('#deskDrawer .dsk-drawer-install[data-pwa-install]')),
+      logout: document.querySelector('#deskDrawer .dsk-drawer-logout')?.getAttribute('aria-label') || ''
+    })`);
+    includes(drawerAccount.text, 'مدیر ارشد محلی', 'Super admin drawer account name');
+    includes(drawerAccount.text, 'مدیر ارشد', 'Super admin drawer account role');
+    assert(drawerAccount.panelKey === 'admin' && drawerAccount.panelLabel === 'مدیریت', `Super admin drawer panel link mismatch: ${JSON.stringify(drawerAccount)}`);
+    includes(drawerAccount.nav, 'مدیریت', 'Super admin drawer current navigation');
+    assert(drawerAccount.install && drawerAccount.logout === 'خروج از حساب', `Super admin drawer actions mismatch: ${JSON.stringify(drawerAccount)}`);
     for (const [group, label] of [['finance', 'مالی'], ['people', 'کاربران'], ['daily', 'عملیات'], ['workspace', 'فضاهای کاری']]) {
-      await cdp.click(`[data-account-group="${group}"]`);
-      includes(await cdp.evaluate(`document.querySelector('#accountNavPanel').innerText`), label, 'Super admin group navigation');
+      await cdp.select('#deskDrawer .role-nav select', group);
+      includes(await cdp.evaluate(`document.querySelector('#accountNavPanel').innerText`), label, 'Super admin drawer group navigation');
     }
+    await cdp.key('Escape', 'Escape', 27);
+    await waitDrawerClosed();
     await go('#/theme', 'استودیوی هویت متالینو');
     assert(await cdp.evaluate(`Boolean(document.querySelector('#appearanceStudio'))`), 'Super admin appearance controls were not mounted');
     await go('#/users', 'مدیریت کاربران و تأیید فروشنده');
@@ -1316,12 +1548,13 @@ async function main() {
     await go('#/control', 'مرکز کنترل سازمانی');
     await cdp.waitFor(`document.querySelectorAll('.cc-card').length >= 4 && document.querySelector('[data-cc-toggle]')`, 10000, 'module registry cards');
     const initial = await cdp.evaluate(`({
-      nav: document.querySelector('.role-nav')?.innerText || '',
+      title: document.querySelector('#ccTitle')?.innerText || '',
+      normalShell: Boolean(document.querySelector('#siteHeader')) && !document.querySelector('.dsk-side'),
       route: location.hash,
       cards: [...document.querySelectorAll('.cc-card')].map(card => ({ key: card.dataset.module, pill: card.querySelector('.cc-pill')?.innerText || '', checked: card.querySelector('[data-cc-toggle]')?.getAttribute('aria-checked') ?? null })),
       stats: document.querySelector('#ccStats')?.innerText || ''
     })`);
-    assert(initial.route === '#/control' && initial.nav.includes('مرکز کنترل سازمانی'), `Control center route or navigation mismatch: ${JSON.stringify(initial)}`);
+    assert(initial.route === '#/control' && initial.title === 'مرکز کنترل سازمانی' && initial.normalShell, `Control center route or heading mismatch: ${JSON.stringify(initial)}`);
     assert(initial.cards.some(card => card.key === 'core.companies' && card.checked === 'false'), `Company flag switch was not rendered off: ${JSON.stringify(initial.cards)}`);
     assert(initial.cards.some(card => card.key === 'sales.crm' && card.pill.includes('در برنامه')), `Planned module was not marked: ${JSON.stringify(initial.cards)}`);
     includes(initial.stats, 'کل ماژول‌ها', 'Registry statistics');
@@ -1548,105 +1781,468 @@ async function main() {
 
   await check('ai-customer-chat-persists-structured-history', 'AI assistant', 'desktop-1440x900', 'customer', async () => {
     await signInAs('customer');
-    await go('#/ai', 'دستیار خرید و عملیات');
+    await go('#/ai', 'دستیار هوشمند');
     await waitForAssistantComposer();
-    const catalog = await cdp.evaluate(`({ agents: [...document.querySelectorAll('[data-assistant-agent] option')].map(option => option.value), notice: document.querySelector('.assistant-page .sy-notice')?.innerText || '' })`);
-    assert(JSON.stringify(catalog.agents) === JSON.stringify(['orchestrator', 'buyer', 'market_intelligence']), `Customer agent scope mismatch: ${JSON.stringify(catalog)}`);
-    assert(!/مدل|Supabase|اتصال/i.test(catalog.notice), `Technical provider disclosure is visible: ${JSON.stringify(catalog.notice)}`);
+    const pureChat = () => cdp.evaluate(`(() => {
+      const page = document.querySelector('.assistant-page');
+      const chat = page?.querySelector('.assistant-chat');
+      const controls = page ? [...page.querySelectorAll('button,a,select,input,textarea')].map(el => ({ tag: el.tagName, role: el.dataset.assistantNew !== undefined ? 'new' : el.dataset.assistantInput !== undefined ? 'input' : el.type || el.tagName, text: (el.innerText || el.getAttribute('aria-label') || '').trim() })) : [];
+      const forbidden = ['.assistant-history-button', '.assistant-citations', '.assistant-approval', '.assistant-toolbar', '.sy-notice', '[data-assistant-agent]', '[data-assistant-locale]', '[data-assistant-conversation]', '[data-assistant-decision]', '[data-assistant-execute]', '[data-assistant-note]', '[data-drawer-ai]'];
+      return {
+        present: Boolean(page && chat),
+        title: page?.querySelector('.assistant-chat-head h1')?.innerText || '',
+        controls,
+        links: page ? page.querySelectorAll('a').length : -1,
+        selects: page ? page.querySelectorAll('select').length : -1,
+        forbidden: forbidden.filter(selector => document.querySelector(selector)),
+        extraButtons: page ? [...page.querySelectorAll('button')].filter(button => button.dataset.assistantNew === undefined && button.type !== 'submit').length : -1,
+        inViewport: Boolean(page && chat && page.getBoundingClientRect().left >= -1 && page.getBoundingClientRect().right <= innerWidth + 1)
+      };
+    })()`);
+    const first = await pureChat();
+    assert(first.present && first.title === 'دستیار هوشمند' && first.inViewport, `Assistant is not a single chat page: ${JSON.stringify(first)}`);
+    assert(first.links === 0 && first.selects === 0 && first.forbidden.length === 0 && first.extraButtons === 0, `Assistant chat exposes extra controls: ${JSON.stringify(first)}`);
+    assert(first.controls.length === 3 && first.controls.some(c => c.role === 'new') && first.controls.some(c => c.role === 'input') && first.controls.some(c => c.role === 'submit'), `Assistant chat controls mismatch: ${JSON.stringify(first.controls)}`);
     const marker = 'بررسی قیمت ثبت‌شده میلگرد A3 برای آزمون ماندگاری';
     await cdp.fill('[data-assistant-input]', marker);
     await cdp.click('[data-assistant-form] button[type="submit"]');
-    await cdp.waitFor(`document.querySelector('.assistant-message.ai')?.innerText.includes(${JSON.stringify(marker)}) && document.querySelector('.assistant-history-button')?.innerText.includes(${JSON.stringify(marker)})`, 15000, 'structured AI response and history');
-    const response = await cdp.evaluate(`({ text: document.querySelector('.assistant-message.ai')?.innerText || '', citations: document.querySelectorAll('.assistant-citations li').length, history: document.querySelectorAll('.assistant-history-button').length })`);
-    includes(response.text, 'متکی بر شواهد', 'Grounded response label');
-    includes(response.text, 'هیچ پرداخت', 'No sensitive action disclosure');
-    assert(response.citations === 1 && response.history === 1, `AI response evidence mismatch: ${JSON.stringify(response)}`);
+    await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText.includes(${JSON.stringify(marker)}) && Array.from(document.querySelectorAll('.assistant-message.user')).at(-1)?.innerText.includes(${JSON.stringify(marker)})`, 15000, 'chat response bubbles');
+    const response = await cdp.evaluate(`({ user: Array.from(document.querySelectorAll('.assistant-message.user')).at(-1)?.innerText || '', ai: Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText || '', messages: document.querySelectorAll('.assistant-message').length })`);
+    includes(response.ai, 'هیچ پرداخت', 'No sensitive action disclosure');
+    includes(response.ai, marker, 'Assistant answer echoes the prompt');
+    assert(response.messages >= 2, `Expected user and assistant bubbles: ${JSON.stringify(response)}`);
     await capture('ai-customer-chat.png');
     await navigateApp(`${APP}/#/ai`);
-    await readyHash('#/ai', 'دستیار خرید و عملیات');
+    await readyHash('#/ai', 'دستیار هوشمند');
     try {
-      await cdp.waitFor(`document.querySelector('.assistant-history-button')?.innerText.includes(${JSON.stringify(marker)}) && document.querySelector('.assistant-message.ai')?.innerText.includes(${JSON.stringify(marker)})`, 15000, 'persisted AI conversation after reload');
+      await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.user')).some(message => message.innerText.includes(${JSON.stringify(marker)})) && Array.from(document.querySelectorAll('.assistant-message.ai')).some(message => message.innerText.includes(${JSON.stringify(marker)}))`, 15000, 'persisted AI conversation after reload');
+      await waitForAssistantComposer();
     } catch (error) {
-      const state = await cdp.evaluate(`({ text: document.querySelector('.assistant-page')?.innerText || '', history: [...document.querySelectorAll('.assistant-history-button')].map(button => button.innerText), messages: [...document.querySelectorAll('.assistant-message')].map(message => message.innerText), gatewayRequests: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('/ai/')) })`);
+      const state = await cdp.evaluate(`({ text: document.querySelector('.assistant-page')?.innerText || '', messages: [...document.querySelectorAll('.assistant-message')].map(message => message.innerText), gatewayRequests: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('/ai/')) })`);
       throw new Error(`${error.message}; restored state: ${JSON.stringify(state)}`);
     }
-    return { assertions: ['customer receives only server-scoped agents', 'assistant availability uses neutral user-facing copy', 'grounded structured response renders with citations', 'conversation persists across reload'], evidence: { catalog, response } };
+    const restored = await pureChat();
+    assert(restored.links === 0 && restored.selects === 0 && restored.forbidden.length === 0 && restored.extraButtons === 0, `Restored assistant chat exposes extra controls: ${JSON.stringify(restored)}`);
+    return { assertions: ['assistant page is only a chat surface with new-chat, messages, composer and send', 'no links, selects, history, citations, approval, voice or toolbar remain', 'assistant response renders in the chat bubbles', 'conversation restores after reload while staying pure chat'], evidence: { first, response, restored } };
   });
 
   await check('ai-human-approval-rejection-and-separate-execution', 'AI assistant', 'desktop-1440x900', 'customer', async () => {
     await signInAs('customer');
-    await go('#/ai', 'دستیار خرید و عملیات');
+    await go('#/ai', 'دستیار هوشمند');
     await waitForAssistantComposer();
     await cdp.click('[data-assistant-new]');
-    await cdp.evaluate(`(() => { const select=document.querySelector('[data-assistant-agent]'); select.value='buyer'; select.dispatchEvent(new Event('change',{bubbles:true})); })()`);
-    await cdp.fill('[data-assistant-input]', 'ثبت استعلام دقیق برای میلگرد A3 پس از تأیید انسانی');
+    const marker = 'ثبت استعلام دقیق برای میلگرد A3 پس از تأیید انسانی';
+    await cdp.fill('[data-assistant-input]', marker);
     await cdp.click('[data-assistant-form] button[type="submit"]');
-    await cdp.waitFor(`document.querySelector('[data-assistant-decision="approve"]')`, 15000, 'pending human approval');
-    assert(await cdp.evaluate(`!document.querySelector('[data-assistant-execute]')`), 'Approval executed automatically before human decision');
-    await cdp.fill('[data-assistant-note]', '1234');
-    await cdp.click('[data-assistant-decision="approve"]');
-    await cdp.waitFor(`document.querySelector('.toast')?.innerText.includes('بین ۵ تا ۱۰۰۰')`, 5000, 'short decision note rejected');
-    assert(await cdp.evaluate(`Boolean(document.querySelector('[data-assistant-decision="approve"]')) && !document.querySelector('[data-assistant-execute]')`), 'Invalid note changed approval state');
-    await cdp.fill('[data-assistant-note]', 'تأیید آزمون محلی توسط خریدار');
-    await cdp.click('[data-assistant-decision="approve"]');
-    await cdp.waitFor(`document.querySelector('[data-assistant-execute]')`, 10000, 'approved action awaits separate execution');
-    await cdp.click('[data-assistant-execute]');
-    await cdp.waitFor(`document.querySelector('.assistant-approval')?.innerText.includes('اجرا شده')`, 10000, 'approved action executed');
+    await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText.includes(${JSON.stringify(marker)}) || Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText.includes('هیچ پرداخت')`, 15000, 'sensitive prompt answered without approval controls');
+    const state = await cdp.evaluate(`(() => {
+      const page = document.querySelector('.assistant-page');
+      return {
+        ai: Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText || '',
+        approvalControls: Boolean(page?.querySelector('[data-assistant-decision], [data-assistant-execute], [data-assistant-note], .assistant-approval')),
+        executeControls: page ? page.querySelectorAll('[data-assistant-execute]').length : -1,
+        controls: page ? [...page.querySelectorAll('button,a,select,input,textarea')].length : -1
+      };
+    })()`);
+    assert(!state.approvalControls && state.executeControls === 0 && state.controls === 3, `Sensitive action exposed approval or execution controls in chat-only page: ${JSON.stringify(state)}`);
+    includes(state.ai, 'هیچ پرداخت', 'No sensitive action disclosure');
+    const requests = await (await fetch(`${MOCK}/__requests`)).json();
+    const run = requests.aiRuns.filter(item => item.message.includes(marker)).at(-1);
+    assert(run && run.agent_code === 'orchestrator' && run.status === 'completed', `Sensitive prompt did not stay a safe non-executing run: ${JSON.stringify(run)}`);
+    const executionsAfter = requests.aiExecutions.length;
+    await cdp.waitFor(`document.querySelector('[data-assistant-input]') && !document.querySelector('[data-assistant-input]').disabled`, 5000, 'composer usable after sensitive answer');
     await cdp.click('[data-assistant-new]');
     await cdp.fill('[data-assistant-input]', 'ثبت استعلام دوم برای بررسی رد انسانی');
     await cdp.click('[data-assistant-form] button[type="submit"]');
-    await cdp.waitFor(`document.querySelector('[data-assistant-decision="reject"]')`, 15000, 'second pending approval');
-    await cdp.fill('[data-assistant-note]', 'رد شد؛ نیاز به بازبینی فروشنده دارم');
-    await cdp.click('[data-assistant-decision="reject"]');
-    await cdp.waitFor(`document.querySelector('.assistant-approval')?.innerText.includes('رد شده')`, 10000, 'human rejection persisted');
-    assert(await cdp.evaluate(`!document.querySelector('[data-assistant-execute]')`), 'Rejected action exposed an execute control');
-    return { assertions: ['sensitive action starts pending', 'short decision note fails closed', 'approval does not execute automatically', 'separate execute control completes approved action', 'human rejection blocks execution'] };
+    await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText.includes('هیچ پرداخت')`, 15000, 'second sensitive answer without execution');
+    const requestsAgain = await (await fetch(`${MOCK}/__requests`)).json();
+    assert(requestsAgain.aiExecutions.length === executionsAfter, `Pure chat executed an AI approval action without human controls: ${JSON.stringify({ before: executionsAfter, after: requestsAgain.aiExecutions.length })}`);
+    assert(await cdp.evaluate(`!document.querySelector('.assistant-page [data-assistant-decision], .assistant-page [data-assistant-execute], .assistant-page .assistant-approval')`), 'Second response rendered approval controls');
+    return { assertions: ['sensitive action answer renders inside the same pure chat', 'no approval, note or execution controls are rendered anywhere', 'server completes the scoped orchestrator run without any write action or approval artifact', 'repeated sensitive prompt still performs no AI execution'], evidence: { run, executionsAfter, secondRuns: requestsAgain.aiRuns.filter(item => item.message.includes('ثبت استعلام دوم')).map(item => ({ agent_code: item.agent_code, status: item.status })) } };
   });
 
   await check('ai-agent-scoping-by-role', 'AI assistant', 'desktop-1440x900', 'mixed roles', async () => {
     const scopes = {};
-    for (const [role, expected] of Object.entries({ vendor_owner: ['seller'], qc: ['quality_compliance'], operations: ['logistics', 'support'], admin: ['orchestrator', 'buyer', 'procurement', 'market_intelligence', 'seller', 'finance', 'logistics', 'support', 'seo_content', 'business_intelligence', 'quality_compliance'] })) {
+    for (const [role, expected] of Object.entries({ vendor_owner: 'seller', vendor_staff: 'seller', qc: 'quality_compliance', operations: 'logistics', support: 'logistics', admin: 'orchestrator', customer: 'orchestrator' })) {
       await signInAs(role);
-      await go('#/ai', 'دستیار خرید و عملیات');
-      await cdp.waitFor(`!document.querySelector('[data-assistant-agent]')?.disabled`, 15000, `${role} AI catalog`);
-      scopes[role] = await cdp.evaluate(`[...document.querySelectorAll('[data-assistant-agent] option')].map(option => option.value)`);
-      assert(JSON.stringify(scopes[role]) === JSON.stringify(expected), `${role} AI agent scope mismatch: ${JSON.stringify(scopes[role])}`);
+      await go('#/ai', 'دستیار هوشمند');
+      await waitForAssistantComposer(`${role} AI composer`);
+      const agentControl = await cdp.evaluate(`Boolean(document.querySelector('[data-assistant-agent]'))`);
+      assert(!agentControl, `${role} assistant page exposed an agent picker`);
+      await cdp.click('[data-assistant-new]');
+      const marker = `بررسی نقش ${role} برای آزمون دامنه دستیار`;
+      await cdp.fill('[data-assistant-input]', marker);
+      await cdp.click('[data-assistant-form] button[type="submit"]');
+      await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText.includes(${JSON.stringify(marker)})`, 15000, `${role} AI answer`);
+      let run = null;
+      for (let attempt = 0; attempt < 20 && !run; attempt++) {
+        const data = await (await fetch(`${MOCK}/__requests`)).json();
+        run = data.aiRuns.filter(item => item.message.includes(marker)).at(-1) || null;
+        if (!run) await new Promise(resolve => setTimeout(resolve, 150));
+      }
+      assert(run && run.agent_code === expected, `${role} AI run used wrong server-scoped agent: ${JSON.stringify(run)}`);
+      scopes[role] = { expected, actual: run.agent_code, status: run.status };
     }
-    return { assertions: ['vendor sees seller only', 'QC sees quality/compliance only', 'operations sees logistics/support only', 'admin sees all registered agents'], evidence: scopes };
+    return { assertions: ['vendor owner and staff runs use seller', 'QC run uses quality_compliance', 'operations and support runs use logistics', 'admin and customer runs use orchestrator', 'no role exposes an agent picker in the chat page'], evidence: scopes };
   });
 
   await check('ai-response-language-direction', 'AI assistant localization', 'desktop-1440x900', 'customer', async () => {
     await signInAs('customer');
-    await go('#/ai', 'دستیار خرید و عملیات');
+    await go('#/ai', 'دستیار هوشمند');
     await waitForAssistantComposer();
     await cdp.click('[data-assistant-new]');
-    await cdp.evaluate(`(() => { const select=document.querySelector('[data-assistant-locale]'); select.value='tr'; select.dispatchEvent(new Event('change',{bubbles:true})); })()`);
-    await cdp.fill('[data-assistant-input]', 'بررسی قرارداد پاسخ ترکی برای آزمون جهت');
+    const marker = 'بررسی جهت پاسخ فارسی برای آزمون جهت';
+    await cdp.fill('[data-assistant-input]', marker);
     await cdp.click('[data-assistant-form] button[type="submit"]');
-    await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.lang === 'tr' && document.querySelector('.assistant-message.ai:last-of-type')?.dir === 'ltr'`, 15000, 'Turkish response direction');
-    await cdp.evaluate(`(() => { const select=document.querySelector('[data-assistant-locale]'); select.value='ar'; select.dispatchEvent(new Event('change',{bubbles:true})); })()`);
-    await cdp.fill('[data-assistant-input]', 'بررسی قرارداد پاسخ عربی برای آزمون جهت');
-    await cdp.click('[data-assistant-form] button[type="submit"]');
-    await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.lang === 'ar' && document.querySelector('.assistant-message.ai:last-of-type')?.dir === 'rtl'`, 15000, 'Arabic response direction');
-    const state = await cdp.evaluate(`({ pageLang: document.documentElement.lang, pageDir: document.documentElement.dir, messages: Array.from(document.querySelectorAll('.assistant-message.ai')).map(message => ({ lang: message.lang, dir: message.dir })) })`);
-    assert(state.pageLang === 'fa' && state.pageDir === 'rtl', `Persian page direction changed: ${JSON.stringify(state)}`);
-    assert(state.messages.length === 2 && state.messages[0].lang === 'tr' && state.messages[0].dir === 'ltr' && state.messages[1].lang === 'ar' && state.messages[1].dir === 'rtl', `Response locale direction mismatch: ${JSON.stringify(state)}`);
-    return { assertions: ['Turkish AI response is LTR', 'Arabic AI response is RTL', 'Persian application shell remains RTL'], evidence: state };
+    await cdp.waitFor(`Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.lang === 'fa' && Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.dir === 'rtl' && Array.from(document.querySelectorAll('.assistant-message.ai')).at(-1)?.innerText.includes(${JSON.stringify(marker)})`, 15000, 'Persian RTL response');
+    const state = await cdp.evaluate(`({ pageLang: document.documentElement.lang, pageDir: document.documentElement.dir, localeControl: Boolean(document.querySelector('[data-assistant-locale]')), messages: [...document.querySelectorAll('.assistant-message')].map(message => ({ role: message.classList.contains('user') ? 'user' : 'ai', lang: message.lang, dir: message.dir })) })`);
+    assert(state.pageLang === 'fa' && state.pageDir === 'rtl' && !state.localeControl, `Persian direction or locale control mismatch: ${JSON.stringify(state)}`);
+    assert(state.messages.length >= 2 && state.messages.every(message => message.lang === 'fa' && message.dir === 'rtl'), `Response direction is not always Persian RTL: ${JSON.stringify(state.messages)}`);
+    return { assertions: ['chat responses and bubbles are Persian RTL', 'application shell remains Persian RTL', 'no locale selector is exposed'], evidence: state };
   });
 
   await check('ai-mobile-rtl-layout-has-no-page-overflow', 'AI assistant', 'mobile-390x844', 'customer', async () => {
     await cdp.setViewport(390, 844, true);
     try {
       await signInAs('customer');
-      await go('#/ai', 'دستیار خرید و عملیات');
+      await go('#/ai', 'دستیار هوشمند');
       await waitForAssistantComposer('mobile AI composer enabled');
       const state = await routeSnapshot();
       assert(state.dir === 'rtl' && state.lang === 'fa' && state.overflow <= 1, `Mobile AI layout mismatch: ${JSON.stringify(state)}`);
-      await capture('ai-mobile.png');
-      return { assertions: ['mobile assistant remains Persian RTL', 'agent toolbar and composer fit viewport', 'no horizontal page overflow'], evidence: state };
+      const chat = await cdp.evaluate(`(() => {
+        const page = document.querySelector('.assistant-page');
+        const composer = document.querySelector('[data-assistant-form]');
+        const input = document.querySelector('[data-assistant-input]');
+        const submit = document.querySelector('[data-assistant-form] button[type="submit"]');
+        const newButton = document.querySelector('[data-assistant-new]');
+        const rect = el => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), height: Math.round(r.height) }; };
+        return {
+          page: page ? rect(page) : null, composer: composer ? rect(composer) : null, submit: submit ? rect(submit) : null, newButton: newButton ? rect(newButton) : null,
+          inputVisible: Boolean(input && input.getClientRects().length), forbidden: Boolean(document.querySelector('.assistant-toolbar, .assistant-history-button, .assistant-citations, [data-assistant-agent], [data-assistant-locale]')),
+          controls: page ? page.querySelectorAll('button,a,select,input,textarea').length : -1
+        };
+      })()`);
+      assert(chat.page && chat.page.left >= -1 && chat.page.right <= 391 && chat.inputVisible && !chat.forbidden && chat.controls === 3, `Mobile assistant pure chat layout mismatch: ${JSON.stringify(chat)}`);
+      assert(chat.composer && chat.composer.left >= -1 && chat.composer.right <= 391 && chat.submit.right <= 391 && chat.submit.height >= 43 && chat.newButton.height >= 43, `Mobile assistant controls clipped or undersized: ${JSON.stringify(chat)}`);
+      await capture('ai-mobile.png', false);
+      return { assertions: ['mobile assistant remains Persian RTL', 'chat page, new-chat and composer fit the viewport', 'touch targets meet minimum height', 'no horizontal page overflow'], evidence: { snapshot: { dir: state.dir, lang: state.lang, overflow: state.overflow }, chat } };
     } finally {
       await cdp.setViewport(1440, 900, false);
     }
+  });
+
+  await check('mobile-logout-visible-and-works', 'mobile navigation', '320-430 mobile widths', 'customer', async () => {
+    await cdp.setViewport(1440, 900, false);
+    await signInAs('customer');
+    await go('#/home', 'آهن را یکجا');
+    const widths = [];
+    for (const width of [320, 360, 390, 430]) {
+      await cdp.setViewport(width, 820, true);
+      await cdp.waitFor(`Boolean(document.querySelector('#siteHeader .header-logout')) && document.querySelector('#siteHeader .header-logout').getClientRects().length > 0`, 5000, `header logout visible at ${width}`);
+      const header = await cdp.evaluate(`(() => {
+        const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+        const logout = [...document.querySelectorAll('#siteHeader .header-logout')].find(visible);
+        const r = logout?.getBoundingClientRect();
+        return { present: Boolean(logout), text: logout?.innerText.trim() || '', label: logout?.getAttribute('aria-label') || '', left: Math.round(r?.left ?? -1), right: Math.round(r?.right ?? -1), height: Math.round(r?.height ?? 0), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth };
+      })()`);
+      assert(header.present && header.label === 'خروج از حساب' && header.text.includes('خروج') && header.left >= 0 && header.right <= width && header.height >= 43 && header.overflow <= 1, `Mobile header logout mismatch at ${width}: ${JSON.stringify(header)}`);
+      await cdp.click('[data-act="menu-open"]');
+      await cdp.waitFor(`!document.querySelector('#drawerPanel')?.inert && document.body.classList.contains('drawer-open')`, 5000, `mobile drawer open ${width}`);
+      const drawer = await cdp.evaluate(`(() => {
+        const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+        const panel = document.querySelector('#drawerPanel');
+        const account = panel.querySelector('.drawer-account .header-panel-link');
+        const logout = panel.querySelector('.drawer-account .header-logout');
+        const r = logout?.getBoundingClientRect();
+        const pr = panel.getBoundingClientRect();
+        return { logoutVisible: visible(logout), logoutText: logout?.innerText.trim() || '', logoutLabel: logout?.getAttribute('aria-label') || '', height: Math.round(r?.height || 0), left: Math.round(r?.left ?? -1), right: Math.round(r?.right ?? -1), panelLeft: Math.round(pr.left), accountVisible: visible(account), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth };
+      })()`);
+      assert(drawer.logoutVisible && drawer.logoutLabel === 'خروج از حساب' && drawer.logoutText.includes('خروج از حساب') && drawer.height >= 43 && drawer.left >= drawer.panelLeft - 1 && drawer.right <= width + 1 && drawer.accountVisible && drawer.overflow <= 1, `Mobile drawer logout mismatch at ${width}: ${JSON.stringify(drawer)}`);
+      await cdp.key('Escape', 'Escape', 27);
+      await cdp.waitFor(`!document.body.classList.contains('drawer-open') && document.querySelector('#drawerPanel')?.inert`, 5000, `mobile drawer closed ${width}`);
+      widths.push({ width, header, drawer });
+    }
+    await cdp.setViewport(390, 844, true);
+    await capture('mobile-logout-390.png', false);
+    await cdp.click('#siteHeader .header-logout');
+    await cdp.waitFor(`location.hash === '#/home' && !document.querySelector('#siteHeader .header-logout') && Boolean(document.querySelector('#siteHeader [data-go="login"]'))`, 10000, 'header logout returns to guest home');
+    const guestHeader = await cdp.evaluate(`({ hash: location.hash, loginVisible: Boolean(document.querySelector('#siteHeader [data-go="login"]')?.getClientRects().length), authKeys: Object.keys(localStorage).filter(key => key.includes('-auth-token')) })`);
+    assert(guestHeader.hash === '#/home' && guestHeader.loginVisible && guestHeader.authKeys.length === 0, `Header logout did not clear session: ${JSON.stringify(guestHeader)}`);
+    currentRole = null;
+    await signInAs('customer');
+    await go('#/home', 'آهن را یکجا');
+    await cdp.setViewport(390, 844, true);
+    await cdp.click('[data-act="menu-open"]');
+    await cdp.waitFor(`!document.querySelector('#drawerPanel')?.inert && document.body.classList.contains('drawer-open')`, 5000, 'mobile drawer open for logout');
+    await cdp.click('#drawerPanel .drawer-account .header-logout');
+    await cdp.waitFor(`location.hash === '#/home' && !document.querySelector('#siteHeader .header-logout') && Boolean(document.querySelector('#siteHeader [data-go="login"]'))`, 10000, 'drawer logout returns to guest home');
+    const guestDrawer = await cdp.evaluate(`({ hash: location.hash, drawerClosed: !document.body.classList.contains('drawer-open') && Boolean(document.querySelector('#drawerPanel')?.inert), loginVisible: Boolean(document.querySelector('#siteHeader [data-go="login"]')?.getClientRects().length), authKeys: Object.keys(localStorage).filter(key => key.includes('-auth-token')) })`);
+    assert(guestDrawer.hash === '#/home' && guestDrawer.drawerClosed && guestDrawer.loginVisible && guestDrawer.authKeys.length === 0, `Drawer logout did not clear session: ${JSON.stringify(guestDrawer)}`);
+    currentRole = null;
+    await signInAs('customer');
+    await go('#/customer', 'خرید و پیگیری درخواست‌ها');
+    await cdp.setViewport(390, 844, true);
+    await cdp.evaluate('window.app.deskMenu(true)');
+    await waitDrawerOpen();
+    const panelLogout = await cdp.evaluate(`(() => {
+      const button = document.querySelector('#deskDrawer .dsk-drawer-logout');
+      const r = button?.getBoundingClientRect();
+      return { present: Boolean(button), visible: Boolean(button && button.getClientRects().length), text: button?.innerText.trim() || '', label: button?.getAttribute('aria-label') || '', height: Math.round(r?.height || 0), left: Math.round(r?.left ?? -1), right: Math.round(r?.right ?? -1) };
+    })()`);
+    assert(panelLogout.present && panelLogout.visible && panelLogout.text === 'خروج' && panelLogout.label === 'خروج از حساب' && panelLogout.height >= 43 && panelLogout.left >= 0 && panelLogout.right <= 391, `Mobile panel drawer logout mismatch: ${JSON.stringify(panelLogout)}`);
+    await cdp.click('#deskDrawer .dsk-drawer-logout');
+    await cdp.waitFor(`location.hash === '#/home' && !document.querySelector('#deskDrawer') && Boolean(document.querySelector('#siteHeader [data-go="login"]'))`, 10000, 'panel drawer logout returns to guest home');
+    const guestPanel = await cdp.evaluate(`({ hash: location.hash, loginVisible: Boolean(document.querySelector('#siteHeader [data-go="login"]')?.getClientRects().length), authKeys: Object.keys(localStorage).filter(key => key.includes('-auth-token')), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth })`);
+    assert(guestPanel.hash === '#/home' && guestPanel.loginVisible && guestPanel.authKeys.length === 0 && guestPanel.overflow <= 1, `Panel drawer logout did not clear session: ${JSON.stringify(guestPanel)}`);
+    currentRole = null;
+    await cdp.setViewport(1440, 900, false);
+    return { assertions: ['header logout stays visible and full-size at 320, 360, 390 and 430', 'normal mobile drawer shows the account panel link and logout button', 'header and drawer logout both return to guest home with the login action', 'panel drawer logout is visible and returns to guest home', 'no horizontal overflow on mobile logout surfaces'], evidence: { widths, guestHeader, guestDrawer, panelLogout, guestPanel } };
+  });
+
+  await check('pwa-install-guest-modal-and-resources', 'PWA install', 'desktop-1440x900 and mobile-390x844', 'guest', async () => {
+    await cdp.setViewport(1440, 900, false);
+    await navigateApp(`${APP}/#/home`);
+    await readyHash('#/home', 'آهن را یکجا');
+    const head = await cdp.evaluate(`(() => {
+      const manifest = document.querySelector('link[rel="manifest"]')?.getAttribute('href') || '';
+      const theme = document.querySelector('meta[name="theme-color"]')?.getAttribute('content') || '';
+      const appleIcon = document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href') || '';
+      const capable = document.querySelector('meta[name="apple-mobile-web-app-capable"]')?.getAttribute('content') || '';
+      return { manifest, theme, appleIcon, capable, manifestUrl: document.querySelector('link[rel="manifest"]')?.href || '', appleUrl: document.querySelector('link[rel="apple-touch-icon"]')?.href || '' };
+    })()`);
+    assert(head.manifest.includes('manifest.webmanifest') && /^#[0-9a-f]{6}$/i.test(head.theme) && head.appleIcon.includes('icons/') && head.capable === 'yes', `PWA head tags mismatch: ${JSON.stringify(head)}`);
+    const manifestResponse = await fetch(head.manifestUrl);
+    assert(manifestResponse.ok, `Manifest did not load: ${manifestResponse.status}`);
+    const manifest = await manifestResponse.json();
+    assert(String(manifest.name).includes('متالینو') && manifest.display === 'standalone' && manifest.dir === 'rtl' && manifest.start_url === './' && manifest.icons.length >= 3, `Manifest content mismatch: ${JSON.stringify(manifest)}`);
+    const sizes = manifest.icons.map(icon => icon.sizes);
+    assert(sizes.includes('192x192') && sizes.includes('512x512') && manifest.icons.some(icon => icon.purpose === 'maskable'), `Manifest icons mismatch: ${JSON.stringify(manifest.icons)}`);
+    for (const icon of manifest.icons) {
+      const url = new URL(icon.src, head.manifestUrl).href;
+      const response = await fetch(url);
+      const buffer = await response.arrayBuffer();
+      assert(response.ok && buffer.byteLength > 1000 && String(response.headers.get('content-type')).includes('image/png'), `PWA icon did not load: ${JSON.stringify({ url, status: response.status, bytes: buffer.byteLength })}`);
+    }
+    const appleResponse = await fetch(head.appleUrl);
+    assert(appleResponse.ok && (await appleResponse.arrayBuffer()).byteLength > 1000, `Apple touch icon did not load: ${appleResponse.status}`);
+    const swResponse = await fetch(`${APP}/sw.js`);
+    const swText = await swResponse.text();
+    assert(swResponse.ok && swText.includes('metalino-shell') && swText.includes("addEventListener('fetch'"), `Service worker asset mismatch: ${swResponse.status}`);
+    const devSw = await cdp.evaluate(`(async () => ({ supported: 'serviceWorker' in navigator, controller: Boolean(navigator.serviceWorker?.controller), registrations: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0 }))()`);
+    assert(devSw.supported && !devSw.controller && devSw.registrations === 0, `Development preview registered a service worker unexpectedly: ${JSON.stringify(devSw)}`);
+    const triggers = await cdp.evaluate(`(() => {
+      const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+      const footer = document.querySelector('footer .foot-install[data-pwa-install]');
+      return { footerVisible: visible(footer), footerText: footer?.innerText.trim() || '', drawerTrigger: Boolean(document.querySelector('.drawer-install-link[data-pwa-install]')), modalHidden: document.getElementById('pwaInstallModal')?.classList.contains('is-open') === false && document.getElementById('pwaInstallModal')?.inert === true };
+    })()`);
+    assert(triggers.footerVisible && triggers.footerText.includes('نصب متالینو') && triggers.drawerTrigger && triggers.modalHidden, `Guest PWA triggers mismatch: ${JSON.stringify(triggers)}`);
+    await cdp.click('footer .foot-install[data-pwa-install]');
+    await cdp.waitFor(`document.getElementById('pwaInstallModal')?.classList.contains('is-open') && !document.getElementById('pwaInstallModal').inert && document.getElementById('pwaInstallModal').getAttribute('aria-hidden') === 'false'`, 5000, 'guest PWA modal open');
+    await cdp.waitFor(`document.getElementById('pwaInstallModal').contains(document.activeElement)`, 3000, 'PWA modal focus enters dialog');
+    const opened = await cdp.evaluate(`(() => {
+      const modal = document.getElementById('pwaInstallModal');
+      const panel = modal.querySelector('.pwa-modal-panel');
+      const close = modal.querySelector('.pwa-modal-close');
+      const cards = [...modal.querySelectorAll('[data-pwa-platform]')].map(card => ({ key: card.dataset.pwaPlatform, steps: [...card.querySelectorAll('.pwa-steps li')].map(li => li.innerText.trim()), current: card.classList.contains('is-current') }));
+      const pr = panel.getBoundingClientRect();
+      const cr = close.getBoundingClientRect();
+      return { title: modal.querySelector('#pwaModalTitle')?.innerText || '', labelledBy: modal.getAttribute('aria-labelledby'), role: modal.getAttribute('role'), modalAttr: modal.getAttribute('aria-modal'), bodyLocked: document.body.classList.contains('pwa-modal-open'), cards, activeInside: modal.contains(document.activeElement), cta: Boolean(modal.querySelector('[data-pwa-install-cta]')), ctaVisible: Boolean(modal.querySelector('[data-pwa-install-cta]')?.getClientRects().length), lead: modal.querySelector('.pwa-modal-lead')?.innerText || '', left: Math.round(pr.left), right: Math.round(pr.right), top: Math.round(pr.top), bottom: Math.round(pr.bottom), closeSize: Math.round(cr.width), closeHeight: Math.round(cr.height), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth };
+    })()`);
+    assert(opened.title === 'نصب وب‌اپ متالینو' && opened.labelledBy === 'pwaModalTitle' && opened.role === 'dialog' && opened.modalAttr === 'true' && opened.bodyLocked && opened.activeInside, `Guest PWA modal semantics mismatch: ${JSON.stringify(opened)}`);
+    assert(opened.cards.length === 2 && opened.cards.every(card => card.steps.length === 4 && !card.current), `PWA platform cards mismatch: ${JSON.stringify(opened.cards)}`);
+    includes(opened.cards.find(card => card.key === 'ios').steps.join(' '), 'افزودن به صفحهٔ اصلی', 'iOS install steps');
+    includes(opened.cards.find(card => card.key === 'android').steps.join(' '), 'نصب برنامه', 'Android install steps');
+    assert(opened.cta ? opened.ctaVisible && !opened.lead : opened.lead.includes('مرورگر مناسب'), `Default modal must show either the browser direct-install CTA or the guidance alternative: ${JSON.stringify(opened)}`);
+    assert(opened.left >= 0 && opened.right <= 1441 && opened.top >= 0 && opened.bottom <= 901 && opened.closeSize >= 43 && opened.closeHeight >= 43 && opened.overflow <= 1, `Desktop PWA modal geometry mismatch: ${JSON.stringify(opened)}`);
+    await cdp.click('#pwaInstallModal .pwa-modal-close');
+    await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open') && document.getElementById('pwaInstallModal').inert && !document.body.classList.contains('pwa-modal-open')`, 5000, 'PWA modal close button closes');
+    const focusBack = await cdp.evaluate(`({ activeTrigger: document.activeElement?.matches?.('[data-pwa-install]') || false, activeClass: document.activeElement?.className || '', activeText: document.activeElement?.innerText?.trim() || '' })`);
+    assert(focusBack.activeTrigger && focusBack.activeClass.includes('foot-install'), `Focus did not return to the footer trigger: ${JSON.stringify(focusBack)}`);
+    await cdp.click('footer .foot-install[data-pwa-install]');
+    await cdp.waitFor(`document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, 'PWA modal reopen for backdrop');
+    await cdp.click('#pwaInstallModal .pwa-modal-backdrop');
+    await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, 'PWA backdrop closes modal');
+    await cdp.click('footer .foot-install[data-pwa-install]');
+    await cdp.waitFor(`document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, 'PWA modal reopen for Escape');
+    await cdp.key('Escape', 'Escape', 27);
+    await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, 'PWA Escape closes modal');
+    await cdp.setViewport(390, 844, true);
+    await cdp.waitFor(`Boolean(document.querySelector('[data-act="menu-open"]')?.getClientRects().length)`, 5000, 'mobile guest shell ready');
+    await cdp.click('[data-act="menu-open"]');
+    await cdp.waitFor(`!document.querySelector('#drawerPanel')?.inert && document.body.classList.contains('drawer-open')`, 5000, 'mobile guest drawer opens');
+    const drawerTrigger = await cdp.evaluate(`(() => {
+      const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+      const trigger = document.querySelector('#drawerPanel .drawer-install-link[data-pwa-install]');
+      const r = trigger?.getBoundingClientRect();
+      return { visible: visible(trigger), text: trigger?.innerText.trim() || '', height: Math.round(r?.height || 0), left: Math.round(r?.left ?? -1), right: Math.round(r?.right ?? -1) };
+    })()`);
+    assert(drawerTrigger.visible && drawerTrigger.text.includes('نصب متالینو') && drawerTrigger.height >= 43 && drawerTrigger.left >= 0 && drawerTrigger.right <= 391, `Mobile drawer install trigger mismatch: ${JSON.stringify(drawerTrigger)}`);
+    await cdp.click('#drawerPanel .drawer-install-link[data-pwa-install]');
+    await cdp.waitFor(`document.getElementById('pwaInstallModal')?.classList.contains('is-open') && !document.body.classList.contains('drawer-open')`, 5000, 'drawer install opens modal and closes drawer');
+    const mobile = await cdp.evaluate(`(() => {
+      const modal = document.getElementById('pwaInstallModal');
+      const panel = modal.querySelector('.pwa-modal-panel');
+      const close = modal.querySelector('.pwa-modal-close');
+      const cards = [...modal.querySelectorAll('.pwa-platform-card')].map(card => { const r = card.getBoundingClientRect(); return { key: card.dataset.pwaPlatform, left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) }; });
+      const pr = panel.getBoundingClientRect();
+      const cr = close.getBoundingClientRect();
+      return { panel: { left: Math.round(pr.left), right: Math.round(pr.right), top: Math.round(pr.top), bottom: Math.round(pr.bottom) }, cards, closeHeight: Math.round(cr.height), closeWidth: Math.round(cr.width), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth, steps: [...modal.querySelectorAll('.pwa-steps li')].length };
+    })()`);
+    assert(mobile.panel.left >= -1 && mobile.panel.right <= 391 && mobile.panel.top >= 0 && mobile.panel.bottom <= 845 && mobile.cards.length === 2 && mobile.cards.every(card => card.left >= -1 && card.right <= 391 && card.width > 100) && mobile.closeHeight >= 43 && mobile.closeWidth >= 43 && mobile.steps === 8 && mobile.overflow <= 1, `Mobile PWA modal geometry mismatch: ${JSON.stringify(mobile)}`);
+    await capture('pwa-mobile-390.png', false);
+    await cdp.click('#pwaInstallModal .pwa-modal-close');
+    await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, 'mobile PWA modal closes');
+    const drawerReturn = await cdp.evaluate(`(() => { const active = document.activeElement; const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); return { trigger: active?.matches?.('[data-pwa-install]') || false, visible: visible(active) }; })()`);
+    assert(drawerReturn.trigger && drawerReturn.visible, `Focus did not return to a visible install trigger after closing from drawer: ${JSON.stringify(drawerReturn)}`);
+    await cdp.setViewport(1440, 900, false);
+    return { assertions: ['manifest, icons and service worker assets are served and valid', 'development preview does not leave a service worker registered', 'guest footer and drawer install triggers open the modal', 'modal exposes iPhone and Android step-by-step cards with correct dialog semantics', 'close button, backdrop and Escape close the modal and return focus', 'mobile modal fibers stay inside the viewport without overflow'], evidence: { head, manifest: { name: manifest.name, display: manifest.display, icons: manifest.icons }, triggers, opened, focusBack, drawerTrigger, mobile, drawerReturn, devSw } };
+  });
+
+  await check('pwa-platform-detection-prompt-and-responsive-modal', 'PWA install', 'iOS/Android UA and 320/390 both themes', 'guest', async () => {
+    await navigateApp(`${APP}/#/home`);
+    await readyHash('#/home', 'آهن را یکجا');
+    const originalUA = await cdp.evaluate('navigator.userAgent');
+    const prompt = await cdp.evaluate(`(async () => {
+      const event = new Event('beforeinstallprompt');
+      window.__pwaPromptCalls = 0;
+      event.prompt = () => { window.__pwaPromptCalls += 1; };
+      event.userChoice = Promise.resolve({ outcome: 'accepted' });
+      window.dispatchEvent(event);
+      document.querySelector('footer .foot-install[data-pwa-install]').click();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const modal = document.getElementById('pwaInstallModal');
+      const cta = modal.querySelector('[data-pwa-install-cta]');
+      const before = { open: modal.classList.contains('is-open'), ctaVisible: Boolean(cta && cta.getClientRects().length), ctaText: cta?.innerText.trim() || '', installedText: modal.querySelector('.pwa-installed')?.innerText || '', focusOnCta: modal.contains(document.activeElement) };
+      cta?.click();
+      await new Promise(resolve => setTimeout(resolve, 80));
+      const after = { calls: window.__pwaPromptCalls, installedText: modal.querySelector('.pwa-installed')?.innerText || '', ctaPresent: Boolean(modal.querySelector('[data-pwa-install-cta]')) };
+      return { before, after };
+    })()`);
+    assert(prompt.before.open && prompt.before.ctaVisible && prompt.before.ctaText.includes('نصب مستقیم متالینو') && !prompt.before.installedText, `Direct install CTA did not appear after beforeinstallprompt: ${JSON.stringify(prompt)}`);
+    assert(prompt.after.calls === 1 && prompt.after.installedText.includes('نصب است') && !prompt.after.ctaPresent, `Accepted install prompt did not switch modal to installed state: ${JSON.stringify(prompt)}`);
+    await cdp.click('#pwaInstallModal .pwa-modal-close');
+    await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, 'prompt modal closed');
+    await navigateApp(`${APP}/#/home`);
+    await readyHash('#/home', 'آهن را یکجا');
+    const installed = await cdp.evaluate(`(async () => {
+      window.dispatchEvent(new Event('appinstalled'));
+      document.querySelector('footer .foot-install[data-pwa-install]').click();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const modal = document.getElementById('pwaInstallModal');
+      return { text: modal.querySelector('.pwa-installed')?.innerText || '', cta: Boolean(modal.querySelector('[data-pwa-install-cta]')) };
+    })()`);
+    assert(installed.text.includes('روی این دستگاه نصب است') && !installed.cta, `appinstalled event did not render installed state: ${JSON.stringify(installed)}`);
+    await cdp.click('#pwaInstallModal .pwa-modal-close');
+    await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, 'installed modal closed');
+    const platformEvidence = {};
+    const userAgents = {
+      ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+      android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36'
+    };
+    for (const [platform, userAgent] of Object.entries(userAgents)) {
+      await cdp.send('Emulation.setUserAgentOverride', { userAgent });
+      platformEvidence[platform] = [];
+      for (const width of [390, 320]) {
+        await cdp.setViewport(width, 820, true);
+        for (const theme of ['light', 'dark']) {
+          const currentTheme = await cdp.evaluate('document.documentElement.dataset.theme || "light"');
+          if (currentTheme !== theme) {
+            await cdp.click('#siteHeader .header-theme');
+            await cdp.waitFor(`(document.documentElement.dataset.theme || 'light') === ${JSON.stringify(theme)}`, 5000, `PWA theme ${theme}`);
+          }
+          await cdp.click('footer .foot-install[data-pwa-install]');
+          await cdp.waitFor(`document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, `PWA modal ${platform} ${width} ${theme}`);
+          await cdp.waitFor(`document.getElementById('pwaInstallModal').contains(document.activeElement)`, 3000, 'PWA modal focus');
+          const geometry = await cdp.evaluate(`(() => {
+            const modal = document.getElementById('pwaInstallModal');
+            const panel = modal.querySelector('.pwa-modal-panel');
+            const close = modal.querySelector('.pwa-modal-close');
+            const cards = [...modal.querySelectorAll('.pwa-platform-card')].map(card => { const r = card.getBoundingClientRect(); return { key: card.dataset.pwaPlatform, left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), steps: card.querySelectorAll('.pwa-steps li').length, current: card.classList.contains('is-current') }; });
+            const pr = panel.getBoundingClientRect();
+            const cr = close.getBoundingClientRect();
+            return { dir: modal.querySelector('.pwa-modal-panel') ? getComputedStyle(modal).direction : '', current: cards.filter(card => card.current).map(card => card.key), cards, panel: { left: Math.round(pr.left), right: Math.round(pr.right), top: Math.round(pr.top), bottom: Math.round(pr.bottom) }, closeHeight: Math.round(cr.height), closeWidth: Math.round(cr.width), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth, bodyLocked: document.body.classList.contains('pwa-modal-open') };
+          })()`);
+          assert(geometry.dir === 'rtl' && geometry.bodyLocked && geometry.current.length === 1 && geometry.current[0] === platform, `Platform marker mismatch for ${platform} at ${width} ${theme}: ${JSON.stringify(geometry)}`);
+          assert(geometry.cards.length === 2 && geometry.cards.every(card => card.steps === 4 && card.left >= -1 && card.right <= width + 1), `PWA cards overflow at ${platform} ${width} ${theme}: ${JSON.stringify(geometry)}`);
+          assert(geometry.panel.left >= -1 && geometry.panel.right <= width + 1 && geometry.panel.top >= -1 && geometry.panel.bottom <= 821 && geometry.closeHeight >= 43 && geometry.closeWidth >= 43 && geometry.overflow <= 1, `PWA modal geometry mismatch at ${platform} ${width} ${theme}: ${JSON.stringify(geometry)}`);
+          platformEvidence[platform].push({ width, theme, current: geometry.current, panel: geometry.panel });
+          if (width === 390 && theme === 'light') await capture(`pwa-${platform}-390.png`, false);
+          await cdp.key('Escape', 'Escape', 27);
+          await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, `PWA modal closed ${platform} ${width} ${theme}`);
+        }
+      }
+      await cdp.setViewport(1440, 900, false);
+    }
+    await cdp.send('Emulation.setUserAgentOverride', { userAgent: originalUA });
+    return { assertions: ['beforeinstallprompt exposes the direct install CTA and accepted choice switches to installed state', 'appinstalled event switches the modal to installed state', 'iPhone and Android user agents mark the matching platform card', 'modal and cards fit 320 and 390 widths in both themes', 'Escape closes the modal after each platform check'], evidence: { prompt, installed, platformEvidence } };
+  });
+
+  await check('pwa-install-available-for-every-role', 'PWA install', 'desktop-1440x900 and mobile', 'all roles', async () => {
+    await cdp.setViewport(1440, 900, false);
+    const evidence = {};
+    for (const role of ['customer', 'vendor_owner', 'vendor_staff', 'operations', 'qc', 'support', 'admin', 'super_admin', 'staff']) {
+      await signInAs(role);
+      await go('#/settings', 'تنظیمات');
+      await dismissSettingsTour();
+      await cdp.waitFor(`Boolean(document.querySelector('[data-pwa-section]'))`, 8000, `${role} PWA settings section`);
+      const settings = await cdp.evaluate(`(() => {
+        const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+        const section = [...document.querySelectorAll('[data-pwa-section]')].find(visible);
+        const cards = [...(section?.querySelectorAll('[data-pwa-platform]') || [])];
+        const install = section?.querySelector('[data-pwa-install]');
+        const top = [...document.querySelectorAll('.dsk-top [data-pwa-install]')].find(visible);
+        return { section: Boolean(section), cards: cards.map(card => ({ key: card.dataset.pwaPlatform, steps: card.querySelectorAll('.pwa-steps li').length, visible: visible(card) })), installVisible: visible(install), installHeight: Math.round(install?.getBoundingClientRect().height || 0), topTrigger: visible(top), topHeight: Math.round(top?.getBoundingClientRect().height || 0), drawerTrigger: Boolean(document.querySelector('#deskDrawer .dsk-drawer-install[data-pwa-install]')), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth };
+      })()`);
+      assert(settings.section && settings.cards.length === 2 && settings.cards.every(card => card.steps === 4 && card.visible) && settings.installVisible && settings.installHeight >= 43 && settings.topTrigger && settings.topHeight >= 43 && settings.drawerTrigger && settings.overflow <= 1, `${role} PWA install entrypoints mismatch: ${JSON.stringify(settings)}`);
+      await cdp.click('.dsk-top [data-pwa-install]');
+      await cdp.waitFor(`document.getElementById('pwaInstallModal')?.classList.contains('is-open') && !document.getElementById('pwaInstallModal').inert`, 5000, `${role} PWA modal open`);
+      const modal = await cdp.evaluate(`({ title: document.querySelector('#pwaInstallModal #pwaModalTitle')?.innerText || '', cards: document.querySelectorAll('#pwaInstallModal [data-pwa-platform]').length, bodyLocked: document.body.classList.contains('pwa-modal-open'), activeInside: document.getElementById('pwaInstallModal').contains(document.activeElement) })`);
+      assert(modal.title === 'نصب وب‌اپ متالینو' && modal.cards === 2 && modal.bodyLocked && modal.activeInside, `${role} PWA modal mismatch: ${JSON.stringify(modal)}`);
+      await cdp.click('#pwaInstallModal .pwa-modal-close');
+      await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open')`, 5000, `${role} PWA modal closed from topbar`);
+      const topFocus = await cdp.evaluate(`document.activeElement?.matches?.('.dsk-top [data-pwa-install]') || false`);
+      assert(topFocus, `${role} PWA modal did not return focus to topbar trigger`);
+      await cdp.evaluate('window.app.deskMenu(true)');
+      await waitDrawerOpen();
+      const drawerButton = await cdp.evaluate(`(() => {
+        const button = document.querySelector('#deskDrawer .dsk-drawer-install');
+        const r = button?.getBoundingClientRect();
+        return { visible: Boolean(button && button.getClientRects().length), height: Math.round(r?.height || 0), left: Math.round(r?.left ?? -1), right: Math.round(r?.right ?? -1), text: button?.innerText.trim() || '' };
+      })()`);
+      assert(drawerButton.visible && drawerButton.height >= 43 && drawerButton.left >= 0 && drawerButton.right <= 1441 && drawerButton.text.includes('نصب'), `${role} drawer install trigger mismatch: ${JSON.stringify(drawerButton)}`);
+      await cdp.click('#deskDrawer .dsk-drawer-install');
+      await cdp.waitFor(`document.getElementById('pwaInstallModal')?.classList.contains('is-open') && !document.body.classList.contains('dsk-drawer-open')`, 5000, `${role} PWA modal from drawer`);
+      await cdp.click('#pwaInstallModal .pwa-modal-backdrop');
+      await cdp.waitFor(`!document.getElementById('pwaInstallModal')?.classList.contains('is-open') && document.getElementById('pwaInstallModal')?.inert === true`, 5000, `${role} PWA modal closed from drawer`);
+      evidence[role] = { settings, modal, drawerButton };
+    }
+    await signInAs('customer');
+    await go('#/settings', 'تنظیمات');
+    await dismissSettingsTour();
+    const mobileGeometry = [];
+    for (const width of [390, 320]) {
+      await cdp.setViewport(width, 820, true);
+      for (const theme of ['light', 'dark']) {
+        const currentTheme = await cdp.evaluate('document.documentElement.dataset.theme || "light"');
+        if (currentTheme !== theme) {
+          await cdp.click('.dsk-top .header-theme');
+          await cdp.waitFor(`(document.documentElement.dataset.theme || 'light') === ${JSON.stringify(theme)}`, 5000, `settings PWA theme ${theme}`);
+        }
+        const section = await cdp.evaluate(`(() => {
+          const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+          const root = [...document.querySelectorAll('[data-pwa-section]')].find(visible);
+          const button = root?.querySelector('[data-pwa-install]');
+          const cards = [...(root?.querySelectorAll('[data-pwa-platform]') || [])].map(card => { const r = card.getBoundingClientRect(); return { key: card.dataset.pwaPlatform, left: Math.round(r.left), right: Math.round(r.right), steps: card.querySelectorAll('.pwa-steps li').length }; });
+          const r = root?.getBoundingClientRect();
+          const br = button?.getBoundingClientRect();
+          return { present: Boolean(root), left: Math.round(r?.left ?? -99), right: Math.round(r?.right ?? 9999), cards, buttonHeight: Math.round(br?.height || 0), overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth };
+        })()`);
+        assert(section.present && section.left >= -1 && section.right <= width + 1 && section.cards.length === 2 && section.cards.every(card => card.steps === 4 && card.left >= -1 && card.right <= width + 1) && section.buttonHeight >= 43 && section.overflow <= 1, `Settings PWA section mobile mismatch at ${width} ${theme}: ${JSON.stringify(section)}`);
+        mobileGeometry.push({ width, theme, section });
+      }
+    }
+    await cdp.setViewport(1440, 900, false);
+    return { assertions: ['every role sees the PWA install section in settings with iPhone and Android cards', 'every role has install triggers in panel topbar and drawer', 'topbar and drawer install triggers open the modal and close the drawer', 'modal closes via close button and backdrop and restores focus', 'settings install section fits 320 and 390 widths in both themes'], evidence: { roles: Object.keys(evidence), mobileGeometry } };
   });
 
   await check('authenticated-tablet-menu-account-ai-and-overflow', 'mobile navigation', 'tablet-800x900', 'customer', async () => {
@@ -2265,7 +2861,12 @@ async function main() {
     await signInAs('staff');
     await go('#/staff', 'فضاهای کاری تخصصی');
     await cdp.waitFor(`document.querySelectorAll('[data-staff-tab]').length === 3 && document.querySelectorAll('[data-staff-records] .staff-record').length >= 2`, 15000, 'granted staff workspaces');
-    const initial = await cdp.evaluate(`({ tabs: [...document.querySelectorAll('[data-staff-tab]')].map(tab => tab.dataset.staffTab), text: document.querySelector('[data-staff-records]').innerText, taskCreate: Boolean(document.querySelector('[data-staff-action="task-create"]')), grant: Boolean(document.querySelector('[data-staff-action="grant"]')), finance: Boolean(document.querySelector('[data-staff-action="finance-confirm"]')), nav: document.querySelector('.role-nav')?.innerText })`);
+    await cdp.evaluate(`window.app.deskMenu(true)`);
+    await waitDrawerOpen();
+    const drawerNav = await cdp.evaluate(`document.querySelector('#accountNavPanel')?.innerText || ''`);
+    await cdp.evaluate(`window.app.deskMenu(false)`);
+    await waitDrawerClosed();
+    const initial = await cdp.evaluate(`({ tabs: [...document.querySelectorAll('[data-staff-tab]')].map(tab => tab.dataset.staffTab), text: document.querySelector('[data-staff-records]').innerText, taskCreate: Boolean(document.querySelector('[data-staff-action="task-create"]')), grant: Boolean(document.querySelector('[data-staff-action="grant"]')), finance: Boolean(document.querySelector('[data-staff-action="finance-confirm"]')), nav: ${JSON.stringify(drawerNav)} })`);
     assert(initial.tabs.join(',') === 'accounting,procurement,content_seo', `Server workspace list mismatch: ${JSON.stringify(initial)}`);
     includes(initial.text, 'ORD-1002', 'Accounting real payment feed');
     assert(!initial.taskCreate && !initial.grant && !initial.finance, 'View-only accounting workspace exposed mutation or finance controls');

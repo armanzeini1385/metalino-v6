@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loader1Html, loader2Html, loader3Html, loader4Html, loader5Html, loader6Html, loader7Html, sectionLoaderHtml, authLoadingOverlayHtml } from '../src/loaders.js'
+import { loader1Html, loader2Html, loader3Html, loader4Html, loader5Html, loader6Html, loader7Html, sectionLoaderHtml, authLoadingOverlayHtml, authGateLoaderHtml, AUTH_LOADER_VARIANTS, AUTH_LOADER_STORAGE_KEY, currentAuthLoaderVariant, rotateAuthLoaderVariant } from '../src/loaders.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = path => readFileSync(join(ROOT, path), 'utf8')
@@ -106,11 +106,53 @@ test('لودر بخش‌ها وضعیت دسترس‌پذیر دارد و نسخ
   assert.ok(inline.includes('is-inline'))
   const escaped = sectionLoaderHtml('<b>x</b>')
   assert.ok(escaped.includes('&lt;b&gt;x&lt;/b&gt;') && !escaped.includes('<b>x</b>'))
-  const overlay = authLoadingOverlayHtml({ label: 'در حال ورود…', sub: 'بررسی حساب' })
+  const overlay = authLoadingOverlayHtml({ label: 'در حال ورود…', sub: 'بررسی حساب', variant: 'l3' })
   assert.ok(overlay.includes('class="ml-auth-loading"'))
   assert.ok(overlay.includes('data-ml-auth-loading'))
   assert.ok(overlay.includes('aria-busy="true"'))
+  assert.ok(overlay.includes('data-ml-auth-loader="l3"'))
   assert.ok(overlay.includes('ml-l3 is-compact'))
+  assert.ok(overlay.includes('در حال ورود…') && overlay.includes('بررسی حساب'))
+})
+
+test('لودر صفحهٔ ورود میان هر هفت انیمیشن به‌صورت چرخشی می‌چرخد و انتخاب را نگه می‌دارد', () => {
+  assert.deepEqual([...AUTH_LOADER_VARIANTS], ['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7'])
+  assert.equal(AUTH_LOADER_STORAGE_KEY, 'sazeyar.authLoaderIndex')
+  const map = new Map()
+  const storage = { getItem: key => (map.has(key) ? map.get(key) : null), setItem: (key, value) => map.set(key, String(value)) }
+  assert.equal(currentAuthLoaderVariant(storage), 'l1')
+  assert.equal(currentAuthLoaderVariant(storage), 'l1', 'خواندن نباید شمارنده را جلو ببرد')
+  const seen = []
+  for (let i = 0; i < 9; i++) seen.push(rotateAuthLoaderVariant(storage))
+  assert.deepEqual(seen, ['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l1', 'l2'])
+  assert.equal(currentAuthLoaderVariant(storage), 'l3')
+  assert.equal(storage.getItem(AUTH_LOADER_STORAGE_KEY), '2')
+
+  const broken = { getItem: () => '{bad', setItem: () => { throw new Error('quota') } }
+  assert.equal(rotateAuthLoaderVariant(broken), 'l1')
+  assert.equal(rotateAuthLoaderVariant(broken), 'l1')
+  assert.equal(authLoadingOverlayHtml({ label: 'x', variant: 'bogus' }).includes('ml-l3 is-compact'), true)
+  assert.equal(authLoadingOverlayHtml({ label: 'x', variant: 'bogus' }).includes('data-ml-auth-loader="l3"'), true)
+
+  const labels = { l1: 'ml-l1 is-compact', l2: 'ml-l2 is-compact', l3: 'ml-l3 is-compact', l4: 'ml-l4 is-compact', l5: 'ml-l5 is-compact', l6: 'ml-l6 is-compact', l7: 'ml-l7 is-compact' }
+  for (const variant of AUTH_LOADER_VARIANTS) {
+    const overlay = authLoadingOverlayHtml({ label: 'در حال ورود…', sub: 'بررسی حساب', variant })
+    assert.ok(overlay.includes('data-ml-auth-loader="' + variant + '"'), variant)
+    assert.ok(overlay.includes(labels[variant]), variant)
+    assert.ok(overlay.includes('در حال ورود…') && overlay.includes('<small>بررسی حساب</small>'), variant)
+    assert.ok(overlay.includes('class="ml-auth-loading"'), variant)
+    const gate = authGateLoaderHtml('در حال آماده‌سازی حساب شما…', { variant, minHeight: '60vh' })
+    assert.ok(gate.includes('ml-section-loader ml-auth-gate'), variant)
+    assert.ok(gate.includes('role="status" aria-live="polite" aria-busy="true"'), variant)
+    assert.ok(gate.includes('data-ml-auth-loader="' + variant + '"'), variant)
+    assert.ok(gate.includes('style="min-height:60vh"'), variant)
+    assert.ok(gate.includes(labels[variant]), variant)
+    if (variant === 'l2' || variant === 'l5') assert.ok(!gate.includes('is-dark'), variant)
+    else assert.ok(gate.includes('ml-loader-panel is-dark'), variant)
+  }
+  assert.ok(authGateLoaderHtml('x', { variant: 'l2' }).includes('ml-loader-panel'))
+  assert.ok(!authGateLoaderHtml('x', { variant: 'l2' }).includes('is-dark'))
+  assert.ok(!authGateLoaderHtml('x', { variant: 'l5' }).includes('is-dark'))
 })
 
 test('لودر بخش‌ها هر هفت گونه را با پنل تیره/روشن و نسخهٔ فشرده و درون‌خطی پشتیبانی می‌کند', () => {
@@ -147,7 +189,8 @@ test('استایل لودرها شامل انیمیشن‌های برند، حا
   assert.ok(loadersCss.includes('@media (prefers-reduced-motion: reduce)'))
   assert.ok(loadersCss.includes('.ml-l3 .ml-p{opacity:1}'))
   assert.ok(loadersCss.includes('.ml-loader-panel.is-dark'))
-  assert.ok(loadersCss.includes('.ml-l4.is-compact') && loadersCss.includes('.ml-l6.is-inline') && loadersCss.includes('.ml-l7.is-compact'))
+  assert.ok(loadersCss.includes('.ml-l1.is-compact') && loadersCss.includes('.ml-l4.is-compact') && loadersCss.includes('.ml-l6.is-inline') && loadersCss.includes('.ml-l7.is-compact'))
+  assert.ok(loadersCss.includes('.ml-auth-loading .ml-l2-fa{color:#EAF4EF}') && loadersCss.includes('.ml-auth-loading .ml-l5-fa{color:#EAF4EF}') && loadersCss.includes('@keyframes mlL5ltrDark'))
   assert.ok(loadersCss.includes('.ml-l4-cool') && loadersCss.includes('.ml-l5-coin') && loadersCss.includes('.ml-l6-run') && loadersCss.includes('.ml-l7-gyro'))
 })
 
@@ -163,9 +206,9 @@ test('صفحهٔ اسپلش اولیه پیش از اجرای برنامه با 
   assert.ok(indexHtml.includes('<script type="module" src="./src/main.js"></script>'))
 })
 
-test('ورود، ثبت‌نام، بازیابی و تعیین رمز لودر مونتاژ و برچسب عملیات نشان می‌دهند', () => {
+test('ورود، ثبت‌نام، بازیابی و تعیین رمز لودر چرخشی و برچسب عملیات نشان می‌دهند', () => {
   assert.ok(mainJs.includes("import './loaders.css'"))
-  assert.ok(mainJs.includes('sectionLoaderHtml, authLoadingOverlayHtml, loader3Html, dismissSplash, installImageLoaders'))
+  assert.ok(mainJs.includes('sectionLoaderHtml, authLoadingOverlayHtml, authGateLoaderHtml, rotateAuthLoaderVariant, loader3Html, dismissSplash, installImageLoaders'))
   assert.ok(mainJs.includes('installImageLoaders()'))
   assert.ok(mainJs.includes("authLoading:false, authAction:''"))
   assert.ok(mainJs.includes('function authLoadingCopy()'))
@@ -173,7 +216,9 @@ test('ورود، ثبت‌نام، بازیابی و تعیین رمز لودر 
   assert.ok(mainJs.includes('signUp:[\'در حال ساخت حساب…\''))
   assert.ok(mainJs.includes('resetRequest:[\'در حال ارسال لینک بازیابی…\''))
   assert.ok(mainJs.includes('updatePassword:[\'در حال ذخیرهٔ رمز جدید…\''))
-  assert.ok(mainJs.includes("state.authLoading?authLoadingOverlayHtml(authLoadingCopy()):''"))
+  assert.ok(mainJs.includes("state.authLoading?authLoadingOverlayHtml({...authLoadingCopy(),variant:state.authLoader}):''"))
+  assert.equal(mainJs.split('state.authLoader=rotateAuthLoaderVariant()').length - 1, 4, 'هر چهار عملیات ورود، ثبت‌نام، بازیابی و تعیین رمز باید شمارندهٔ لودر را بچرخانند')
+  assert.ok(mainJs.includes('bootAuthLoaderVariant=rotateAuthLoaderVariant()'))
   assert.equal(mainJs.split("state.authAction='signIn'").length, 2)
   assert.equal(mainJs.split("state.authAction='signUp'").length, 2)
   assert.equal(mainJs.split("state.authAction='resetRequest'").length, 2)
@@ -185,7 +230,7 @@ test('ورود، ثبت‌نام، بازیابی و تعیین رمز لودر 
 
 test('لایه‌های پردازش، لودر بخش‌ها و حذف اسپلش در چرخهٔ رندر و راه‌اندازی وصل شده‌اند', () => {
   assert.ok(mainJs.includes("state.busy?`<div class=\"busy-overlay\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">${loader3Html({label:'در حال پردازش درخواست شما…',sub:'لطفاً چند لحظه صبر کنید',compact:true})}</div>`"))
-  assert.ok(mainJs.includes("sectionLoaderHtml('در حال آماده‌سازی حساب شما…',{minHeight:'60vh',variant:'l7'})"))
+  assert.ok(mainJs.includes("authGateLoaderHtml('در حال آماده‌سازی حساب شما…',{minHeight:'60vh',variant:bootAuthLoaderVariant})"))
   assert.ok(mainJs.includes("dismissSplash()"))
   assert.ok(mainJs.includes(".finally(()=>{render();dismissSplash()})"))
   for (const view of ['operationsRoot', 'staffRoot', 'vendorFinanceRoot', 'creditRoot', 'documentsRoot', 'companiesRoot', 'logisticsRoot', 'mapFreightRoot', 'supportRoot', 'calc3dRoot', 'carriersRoot', 'crmRoot', 'preinvoiceRoot', 'warehouseRoot', 'priceRoot', 'crmFormRoot', 'reportsRoot', 'intlRoot', 'guideRoot', 'assistantRoot', 'contentRoot', 'controlRoot', 'blogRoot']) {

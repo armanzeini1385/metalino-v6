@@ -511,7 +511,7 @@ body.dsk-active { background: rgb(var(--mt-bg)); }
 .dsk-group-links { display: grid; gap: .1rem; }
 .dsk-link {
   display: flex; align-items: center; gap: .7rem;
-  min-height: 2.5rem; padding: .4rem .8rem;
+  min-height: 2.75rem; padding: .4rem .8rem;
   border-radius: .8rem;
   color: rgb(var(--mt-fg-2));
   font-size: .8rem; font-weight: 600;
@@ -551,7 +551,7 @@ body.dsk-active { background: rgb(var(--mt-bg)); }
 .dsk-foot-btns { display: inline-flex; align-items: center; gap: .3rem; }
 .dsk-foot-btn {
   display: grid; place-items: center;
-  width: 2.15rem; height: 2.15rem; border-radius: 999px;
+  width: 2.75rem; height: 2.75rem; border-radius: 999px;
   border: 1px solid rgb(var(--mt-line) / .9);
   background: rgb(var(--mt-fg) / .03);
   color: rgb(var(--mt-fg-2));
@@ -575,7 +575,7 @@ body.dsk-active { background: rgb(var(--mt-bg)); }
 }
 .dsk-menu-btn {
   display: grid; place-items: center; flex: none;
-  width: 2.5rem; height: 2.5rem; border-radius: 999px;
+  width: 2.75rem; height: 2.75rem; border-radius: 999px;
   border: 1px solid rgb(var(--mt-line)); background: rgb(var(--mt-fg) / .04); color: rgb(var(--mt-fg-2)); cursor: pointer;
 }
 @media (min-width: 1024px) { .dsk-menu-btn { display: none; } }
@@ -602,7 +602,7 @@ body.dsk-active { background: rgb(var(--mt-bg)); }
 .dsk-top-actions { display: flex; align-items: center; gap: .4rem; margin-inline-start: auto; }
 .dsk-icon-btn {
   display: grid; place-items: center;
-  width: 2.5rem; height: 2.5rem; border-radius: 999px;
+  width: 2.75rem; height: 2.75rem; border-radius: 999px;
   border: 1px solid rgb(var(--mt-line));
   background: rgb(var(--mt-fg) / .04);
   color: rgb(var(--mt-fg-2));
@@ -630,7 +630,7 @@ body.dsk-active { background: rgb(var(--mt-bg)); }
 }
 .dsk-top .notif-toggle {
   position: relative; left: auto; right: auto; bottom: auto; z-index: auto;
-  width: 2.5rem; height: 2.5rem; border-radius: 999px;
+  width: 2.75rem; height: 2.75rem; border-radius: 999px;
   border: 1px solid rgb(var(--mt-line));
   background: rgb(var(--mt-fg) / .04);
   box-shadow: none; color: rgb(var(--mt-fg-2));
@@ -660,10 +660,10 @@ body.dsk-active { background: rgb(var(--mt-bg)); }
   background: rgb(var(--mt-ink-950)); color: rgb(var(--mt-fg));
   border-inline-end: 1px solid rgb(var(--mt-line) / .8);
   box-shadow: var(--mt-float-shadow);
-  transform: translateX(-102%);
+  transform: translateX(calc(-100% - 2rem));
   transition: transform .3s var(--mt-ease);
 }
-html[dir="rtl"] .dsk-drawer-panel { transform: translateX(102%); }
+html[dir="rtl"] .dsk-drawer-panel { transform: translateX(calc(100% + 2rem)); }
 .dsk-drawer-open .dsk-drawer { pointer-events: auto; }
 .dsk-drawer-open .dsk-drawer-backdrop { opacity: 1; }
 .dsk-drawer-open .dsk-drawer-panel { transform: none; }
@@ -672,6 +672,28 @@ html[dir="rtl"] .dsk-drawer-panel { transform: translateX(102%); }
 .dsk-drawer-foot { display: flex; align-items: center; gap: .6rem; flex: none; padding: .8rem; border-top: 1px solid rgb(var(--mt-line) / .8); }
 .dsk-drawer-foot .dsk-me-text { display: none; }
 .dsk-drawer-foot .dsk-foot-btn { margin-inline-start: auto; }
+.dsk-drawer-account { display: flex; align-items: center; gap: .6rem; flex: none; min-width: 0; padding: .8rem 1rem; border-bottom: 1px solid rgb(var(--mt-line) / .8); }
+.dsk-drawer-account .dsk-me-text { flex: 1; min-width: 0; display: grid; }
+.dsk-drawer-account .dsk-me-text b { font-size: .8rem; font-weight: 800; color: rgb(var(--mt-fg)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsk-drawer-account .dsk-me-text small { font-size: .65rem; color: rgb(var(--mt-fg-2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsk-drawer-panel-link { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .25rem .6rem; border-radius: 999px; border: 1px solid rgb(var(--mt-primary) / .4); background: rgb(var(--mt-primary) / .14); color: rgb(var(--mt-primary)); font-size: .66rem; font-weight: 800; white-space: nowrap; text-decoration: none; }
+.dsk-drawer-panel-link:hover { background: rgb(var(--mt-primary) / .24); }
+.dsk-drawer-action, .dsk-drawer-logout { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; flex: 1; min-width: 0; min-height: 2.75rem; padding: .35rem .6rem; border-radius: .8rem; font: inherit; font-size: .73rem; font-weight: 800; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.dsk-drawer-action { border: 1px solid rgb(var(--mt-line) / .9); background: rgb(var(--mt-fg) / .04); color: rgb(var(--mt-fg)); }
+.dsk-drawer-action:hover { background: rgb(var(--mt-fg) / .09); }
+.dsk-drawer-logout { border: 1px solid rgb(var(--mt-bad) / .35); background: rgb(var(--mt-bad-bg) / .55); color: rgb(var(--mt-bad)); }
+.dsk-drawer-logout:hover { background: rgb(var(--mt-bad-bg) / .85); }
+.dsk-drawer-action .icon, .dsk-drawer-logout .icon { width: 1rem; height: 1rem; flex: none; }
+.dsk-drawer-scroll .role-nav { margin: 0; background: transparent; border: 0; box-shadow: none; }
+.dsk-drawer .role-nav .account-nav-shell { display: flex; flex-direction: column; align-items: stretch; gap: .55rem; flex-wrap: nowrap; padding: 0; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; }
+.dsk-drawer .role-nav .account-nav-head { display: block; flex: none; width: 100%; }
+.dsk-drawer .role-nav .account-nav-search { width: 100%; height: 2.75rem; border-radius: .75rem; padding: .2rem .8rem; font-size: .76rem; }
+.dsk-drawer .role-nav .account-nav-picker { display: flex !important; align-items: center; gap: .5rem; flex: none; width: 100%; font-size: .68rem; color: rgb(var(--mt-fg-2)); }
+.dsk-drawer .role-nav .account-nav-picker select { flex: 1; min-width: 0; min-height: 2.75rem; padding: .3rem .55rem; border-radius: .7rem; border: 1px solid rgb(var(--mt-line) / .9); background: rgb(var(--mt-ink-900)); color: rgb(var(--mt-fg)); font: inherit; font-size: .74rem; }
+.dsk-drawer .role-nav .account-nav-tabs { display: none !important; }
+.dsk-drawer .role-nav .account-nav-links { display: flex; flex-direction: column; flex-wrap: nowrap; gap: .25rem; padding: 0; }
+.dsk-drawer .role-nav .account-nav-links a { display: flex; align-items: center; width: 100%; max-width: 100%; min-height: 2.75rem; padding: .45rem .7rem; border-radius: .7rem; font-size: .76rem; font-weight: 700; }
+.dsk-drawer .role-nav .account-nav-links p { padding: .5rem .2rem; font-size: .74rem; color: rgb(var(--mt-fg-2)); }
 
 /* account nav inside main — compact demo tab bar */
 .role-nav { margin: 0 0 1rem; }

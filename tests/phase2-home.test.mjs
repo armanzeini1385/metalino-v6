@@ -140,6 +140,17 @@ test('phase 2: vendors section leads with Metalino and hides every other identit
   assert.match(soonCss, /prefers-reduced-motion:reduce/)
 })
 
+test('phase 2: vendor strip is a snap-scroll carousel on mobile and a grid on tablet and desktop', () => {
+  assert.ok(homeCss.includes('.p2-vendors{display:flex;flex-direction:row;flex-wrap:nowrap;'))
+  assert.ok(homeCss.includes('overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory'))
+  assert.ok(homeCss.includes('.p2-vendors::-webkit-scrollbar{display:none}'))
+  assert.ok(homeCss.includes('.p2-vendors > *{flex:0 0 min(84vw,17.5rem);width:min(84vw,17.5rem);min-width:0;scroll-snap-align:start}'))
+  assert.ok(homeCss.includes('@media (min-width:768px){'))
+  assert.ok(homeCss.includes('.p2-vendors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;overflow:visible;scroll-snap-type:none;'))
+  assert.ok(homeCss.includes('@media (min-width:1024px){'))
+  assert.ok(homeCss.includes('.p2-vendors{grid-template-columns:repeat(4,minmax(0,1fr))}'))
+})
+
 test('phase 2: vendor platform stays disabled behind soon labels across every vendor surface', () => {
   const soonJs = read('src/soon.js')
   assert.match(soonJs, /export function soonHtml/)

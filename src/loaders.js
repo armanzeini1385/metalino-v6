@@ -4,10 +4,11 @@ const esc = v => String(v ?? '').replace(/[&<>'"]/g, m => ({ '&': '&amp;', '<': 
 let uid = 0
 const nextId = () => `ml${++uid}`
 
-export function loader1Html({ caption = '', className = '' } = {}) {
+export function loader1Html({ caption = '', sub = '', className = '', compact = false } = {}) {
   const id = nextId()
   const g = `${id}g`, sh = `${id}sh`, clip = `${id}clip`
-  return `<div class="ml-loader ml-l1${className ? ` ${className}` : ''}">
+  const cls = ['ml-loader', 'ml-l1', compact ? 'is-compact' : '', className].filter(Boolean).join(' ')
+  return `<div class="${cls}">
   <div class="ml-l1-stage" aria-hidden="true">
     <span class="ml-l1-orb"></span><span class="ml-l1-ripple"></span><span class="ml-l1-ripple r2"></span>
     <svg class="ml-l1-mark" viewBox="0 0 220 200" aria-hidden="true">
@@ -25,11 +26,11 @@ export function loader1Html({ caption = '', className = '' } = {}) {
   <div class="ml-en ml-l1-en" aria-hidden="true">ME<span class="ml-mac">T</span>ALINO</div>
   <div class="ml-l1-tag" aria-hidden="true">BUILD <b>●</b> TRADE <b>●</b> GROW</div>
   <div class="ml-l1-bar" aria-hidden="true"><i></i></div>
-  ${caption ? `<p class="ml-l1-cap">${esc(caption)}</p>` : ''}
+  ${caption || sub ? `<p class="ml-l1-cap">${esc(caption)}${sub ? `<small>${esc(sub)}</small>` : ''}</p>` : ''}
 </div>`
 }
 
-export function loader2Html({ label = 'در حال بارگذاری…', className = '', compact = false, inline = false } = {}) {
+export function loader2Html({ label = 'در حال بارگذاری…', sub = '', className = '', compact = false, inline = false } = {}) {
   const cls = ['ml-loader', 'ml-l2', compact ? 'is-compact' : '', inline ? 'is-inline' : '', className].filter(Boolean).join(' ')
   return `<div class="${cls}">
   <div class="ml-l2-orb" aria-hidden="true">
@@ -40,7 +41,7 @@ export function loader2Html({ label = 'در حال بارگذاری…', classNa
   <div class="ml-l2-fa" aria-hidden="true">متالینو</div>
   <div class="ml-en ml-l2-en" aria-hidden="true">METALINO</div>
   <div class="ml-l2-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="ml-l2-cap">${esc(label)}</div>
+  <div class="ml-l2-cap">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
 </div>`
 }
 
@@ -71,7 +72,7 @@ export function loader3Html({ label = 'در حال آماده‌سازی…', su
 </div>`
 }
 
-export function loader4Html({ caption = 'در حال ذوب و قالب‌گیری…', className = '', compact = false, inline = false } = {}) {
+export function loader4Html({ caption = 'در حال ذوب و قالب‌گیری…', sub = '', className = '', compact = false, inline = false } = {}) {
   const id = nextId()
   const g = `${id}hot`, cool = `${id}cool`, sh = `${id}shine`, gl = `${id}glint`, clip = `${id}clip`
   const cls = ['ml-loader', 'ml-l4', compact ? 'is-compact' : '', inline ? 'is-inline' : '', className].filter(Boolean).join(' ')
@@ -101,11 +102,11 @@ export function loader4Html({ caption = 'در حال ذوب و قالب‌گیر
     </svg>
   </div>
   <div class="ml-en ml-l4-en" aria-hidden="true">ME<span class="ml-mac">T</span>ALINO</div>
-  ${caption ? `<p class="ml-l4-cap">${esc(caption)}</p>` : ''}
+  ${caption || sub ? `<p class="ml-l4-cap">${esc(caption)}${sub ? `<small>${esc(sub)}</small>` : ''}</p>` : ''}
 </div>`
 }
 
-export function loader5Html({ caption = 'لطفاً کمی صبر کنید…', className = '', compact = false, inline = false } = {}) {
+export function loader5Html({ caption = 'لطفاً کمی صبر کنید…', sub = '', className = '', compact = false, inline = false } = {}) {
   const cls = ['ml-loader', 'ml-l5', compact ? 'is-compact' : '', inline ? 'is-inline' : '', className].filter(Boolean).join(' ')
   const coin = (fill) => `<svg viewBox="0 0 220 200" aria-hidden="true"><path fill="${fill}" d="${MARK_D}"/><polygon fill="#E0983F" points="${ACC_POINTS}"/></svg>`
   return `<div class="${cls}">
@@ -120,11 +121,11 @@ export function loader5Html({ caption = 'لطفاً کمی صبر کنید…', 
   </div>
   <div class="ml-l5-fa" aria-hidden="true">متالینو</div>
   <div class="ml-en ml-l5-letters" aria-hidden="true"><span>M</span><span>E</span><span class="ml-mac">T</span><span>A</span><span>L</span><span>I</span><span>N</span><span>O</span></div>
-  ${caption ? `<p class="ml-l5-cap">${esc(caption)}</p>` : ''}
+  ${caption || sub ? `<p class="ml-l5-cap">${esc(caption)}${sub ? `<small>${esc(sub)}</small>` : ''}</p>` : ''}
 </div>`
 }
 
-export function loader6Html({ caption = 'در حال اتصال…', className = '', compact = false, inline = false } = {}) {
+export function loader6Html({ caption = 'در حال اتصال…', sub = '', className = '', compact = false, inline = false } = {}) {
   const id = nextId()
   const g = `${id}g`, run = `${id}run`
   const cls = ['ml-loader', 'ml-l6', compact ? 'is-compact' : '', inline ? 'is-inline' : '', className].filter(Boolean).join(' ')
@@ -144,11 +145,11 @@ export function loader6Html({ caption = 'در حال اتصال…', className =
     </svg>
   </div>
   <div class="ml-en ml-l6-en" aria-hidden="true">ME<span class="ml-mac">T</span>ALINO</div>
-  ${caption ? `<p class="ml-l6-cap">${esc(caption)}</p>` : ''}
+  ${caption || sub ? `<p class="ml-l6-cap">${esc(caption)}${sub ? `<small>${esc(sub)}</small>` : ''}</p>` : ''}
 </div>`
 }
 
-export function loader7Html({ caption = 'در حال بارگذاری…', className = '', compact = false, inline = false } = {}) {
+export function loader7Html({ caption = 'در حال بارگذاری…', sub = '', className = '', compact = false, inline = false } = {}) {
   const id = nextId()
   const g = `${id}g`
   const cls = ['ml-loader', 'ml-l7', compact ? 'is-compact' : '', inline ? 'is-inline' : '', className].filter(Boolean).join(' ')
@@ -168,7 +169,7 @@ export function loader7Html({ caption = 'در حال بارگذاری…', class
     </div>
   </div>
   <div class="ml-en ml-l7-letters" aria-hidden="true"><span>M</span><span>E</span><span class="ml-mac">T</span><span>A</span><span>L</span><span>I</span><span>N</span><span>O</span></div>
-  ${caption ? `<p class="ml-l7-cap">${esc(caption)}</p>` : ''}
+  ${caption || sub ? `<p class="ml-l7-cap">${esc(caption)}${sub ? `<small>${esc(sub)}</small>` : ''}</p>` : ''}
 </div>`
 }
 
@@ -194,8 +195,60 @@ export function sectionLoaderHtml(text = 'در حال دریافت اطلاعا�
   return `<div class="${cls}" role="status" aria-live="polite" aria-busy="true"${style}>${inner}</div>`
 }
 
-export function authLoadingOverlayHtml({ label = 'در حال پردازش درخواست…', sub = '' } = {}) {
-  return `<div class="ml-auth-loading" role="status" aria-live="assertive" aria-busy="true" data-ml-auth-loading>${loader3Html({ label, sub, compact: true })}</div>`
+const AUTH_LOADER_RENDERERS = {
+  l1: o => loader1Html({ caption: o.label, sub: o.sub, compact: true }),
+  l2: o => loader2Html({ label: o.label, sub: o.sub, compact: true }),
+  l3: o => loader3Html({ label: o.label, sub: o.sub, compact: true }),
+  l4: o => loader4Html({ caption: o.label, sub: o.sub, compact: true }),
+  l5: o => loader5Html({ caption: o.label, sub: o.sub, compact: true }),
+  l6: o => loader6Html({ caption: o.label, sub: o.sub, compact: true }),
+  l7: o => loader7Html({ caption: o.label, sub: o.sub, compact: true })
+}
+const AUTH_LOADER_DARK = { l1: true, l2: false, l3: true, l4: true, l5: false, l6: true, l7: true }
+export const AUTH_LOADER_VARIANTS = Object.freeze(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7'])
+export const AUTH_LOADER_STORAGE_KEY = 'sazeyar.authLoaderIndex'
+
+function authStorage(storage) {
+  if (storage !== undefined) return storage
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null
+  } catch {
+    return null
+  }
+}
+
+export function normalizeAuthLoaderVariant(value) {
+  return AUTH_LOADER_VARIANTS.includes(value) ? value : 'l3'
+}
+
+export function currentAuthLoaderVariant(storage) {
+  let index = 0
+  try {
+    const raw = authStorage(storage)?.getItem?.(AUTH_LOADER_STORAGE_KEY)
+    const parsed = Number.parseInt(raw ?? '', 10)
+    if (Number.isFinite(parsed) && parsed >= 0) index = parsed % AUTH_LOADER_VARIANTS.length
+  } catch {}
+  return AUTH_LOADER_VARIANTS[index]
+}
+
+export function rotateAuthLoaderVariant(storage) {
+  const store = authStorage(storage)
+  const variant = currentAuthLoaderVariant(store)
+  const next = (AUTH_LOADER_VARIANTS.indexOf(variant) + 1) % AUTH_LOADER_VARIANTS.length
+  try { store?.setItem?.(AUTH_LOADER_STORAGE_KEY, String(next)) } catch {}
+  return variant
+}
+
+export function authGateLoaderHtml(text = 'در حال آماده‌سازی حساب شما…', { variant = '', minHeight = '60vh' } = {}) {
+  const v = normalizeAuthLoaderVariant(variant || currentAuthLoaderVariant())
+  const style = minHeight ? ` style="min-height:${esc(minHeight)}"` : ''
+  const panelCls = ['ml-loader-panel', AUTH_LOADER_DARK[v] ? 'is-dark' : ''].filter(Boolean).join(' ')
+  return `<div class="ml-section-loader ml-auth-gate" role="status" aria-live="polite" aria-busy="true" data-ml-auth-loader="${v}"${style}><div class="${panelCls}">${AUTH_LOADER_RENDERERS[v]({ label: text })}</div></div>`
+}
+
+export function authLoadingOverlayHtml({ label = 'در حال پردازش درخواست…', sub = '', variant = '' } = {}) {
+  const v = normalizeAuthLoaderVariant(variant || currentAuthLoaderVariant())
+  return `<div class="ml-auth-loading" role="status" aria-live="assertive" aria-busy="true" data-ml-auth-loading data-ml-auth-loader="${v}">${AUTH_LOADER_RENDERERS[v]({ label, sub })}</div>`
 }
 
 export function dismissSplash() {

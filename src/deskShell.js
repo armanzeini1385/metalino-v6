@@ -86,35 +86,40 @@ export function deskSidebarHtml({ view, counts = {}, icon, name, roleText, ...co
   </aside>`
 }
 
-export function deskTopbarHtml({ view, groupLabel, inbox, icon, dark, panelDest = 'settings', panelLabel = 'حساب من', name = '', roleText = '', support = false }) {
+export function deskTopbarHtml({ view, groupLabel, inbox, icon, dark, support = false }) {
   return `<header class="dsk-top">
     <button class="dsk-menu-btn" type="button" data-dsk-menu-open onclick="app.deskMenu(true)" aria-label="باز کردن منوی پنل" aria-controls="deskDrawer">${icon('menu')}</button>
     <div class="dsk-crumb"><span>${esc(groupLabel)}</span><strong>${esc(ROUTES[view]?.label || '')}</strong></div>
     <form class="dsk-search" role="search" onsubmit="return false"><span class="dsk-search-icon">${icon('search')}</span><input type="search" data-dsk-search placeholder="جست‌وجوی امکانات پنل…" aria-label="جست‌وجوی امکانات پنل" maxlength="100"></form>
     <div class="dsk-top-actions">
       <button class="dsk-icon-btn header-theme" type="button" onclick="app.toggleTheme()" aria-label="تغییر پوسته" title="${dark ? 'فعال‌کردن پوستهٔ روشن' : 'فعال‌کردن پوستهٔ تیره'}">${icon(dark ? 'sun' : 'moon')}</button>
+      <button class="dsk-icon-btn dsk-install-btn" type="button" data-pwa-install aria-label="نصب متالینو روی گوشی" title="نصب متالینو روی گوشی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button>
       ${support ? `<a class="dsk-icon-btn" href="#/tickets" data-go="tickets" aria-label="پیام‌ها و پشتیبانی" title="پیام‌ها و پشتیبانی">${icon('chat')}</a>` : ''}
       ${inbox}
-      <a class="dsk-user-chip header-panel-link" href="#/${panelDest}" data-go="${panelDest}" aria-label="${esc(panelLabel)} · ${esc(name)}" title="${esc(panelLabel)}"><span class="dsk-avatar" aria-hidden="true">${esc(userInitial(name))}</span><span class="dsk-user-meta"><b>${esc(name || panelLabel)}</b><small>${esc(roleText || panelLabel)}</small></span></a>
     </div>
   </header>`
 }
 
-export function deskDrawerHtml({ view, counts = {}, icon, name, roleText, ...context }) {
+export function deskDrawerHtml({ view, counts = {}, icon, name, roleText, accountNav = '', panelDest = 'settings', panelLabel = 'حساب من', ...context }) {
   const groups = navigationGroups(context)
-  return `<div class="dsk-drawer" id="deskDrawer" aria-hidden="true">
+  return `<div class="dsk-drawer" id="deskDrawer" aria-hidden="true" inert>
     <div class="dsk-drawer-backdrop" onclick="app.deskMenu(false)"></div>
     <div class="dsk-drawer-panel" role="dialog" aria-modal="true" aria-label="منوی پنل">
       <div class="dsk-drawer-head">
         <a class="dsk-brand" href="#/home" data-go="home" aria-label="متالینو">${brandHtml()}</a>
         <button class="dsk-icon-btn" type="button" onclick="app.deskMenu(false)" aria-label="بستن منو">${icon('close')}</button>
       </div>
-      <div class="dsk-side-section"><span class="mt-eyebrow">${esc(sectionLabel(context))}</span></div>
-      <div class="dsk-drawer-scroll" data-dsk-drawer-scroll>${navGroupsHtml(groups, view, counts, icon)}</div>
-      <div class="dsk-drawer-foot">
+      <div class="dsk-drawer-account">
         <span class="dsk-avatar" aria-hidden="true">${esc(userInitial(name))}</span>
         <span class="dsk-me-text"><b>${esc(name || 'حساب من')}</b><small>${esc(roleText || '')}</small></span>
-        <button class="dsk-foot-btn" type="button" onclick="app.signOut()" aria-label="خروج">${icon('logout')}</button>
+        <a class="dsk-drawer-panel-link" href="#/${panelDest}" data-go="${panelDest}" aria-label="${esc(panelLabel)}">${esc(panelLabel)}</a>
+      </div>
+      <div class="dsk-side-section"><span class="mt-eyebrow">${esc(sectionLabel(context))}</span></div>
+      <div class="dsk-drawer-scroll" data-dsk-drawer-scroll>${accountNav || navGroupsHtml(groups, view, counts, icon)}</div>
+      <div class="dsk-drawer-foot">
+        <button class="dsk-drawer-install" type="button" data-pwa-install aria-label="نصب متالینو روی گوشی">${icon('download')}<span>نصب</span></button>
+        <a class="dsk-drawer-action" href="#/settings" data-go="settings" aria-label="تنظیمات حساب">${icon('gear')}<span>تنظیمات</span></a>
+        <button class="dsk-drawer-logout" type="button" onclick="app.signOut()" aria-label="خروج از حساب">${icon('logout')}<span>خروج</span></button>
       </div>
     </div>
   </div>`
