@@ -41,13 +41,18 @@ test('phase 1: cream background is a single shared token', () => {
   assert.match(appearance, /background: '#F6F1E6'/)
 })
 
-test('phase 1: header search collapses on scroll with a restoring transition', () => {
-  assert.match(themeCss, /\.header-search-slot\{[^}]*max-height:4\.5rem[^}]*transition:[^}]*max-height/)
-  assert.match(themeCss, /\.site-header\.is-search-collapsed \.header-search-slot\{max-height:0;opacity:0;transform:translateY\(-6px\);pointer-events:none\}/)
-  assert.ok(mainJs.includes("h.classList.toggle('is-search-collapsed',y>160&&y>lastHeaderScrollY&&!typing)"))
-  assert.ok(mainJs.includes('if(y!==lastHeaderScrollY)'), 'repeat events at the same offset keep the collapsed state')
-  assert.ok(mainJs.includes("document.activeElement?.id==='headerSearch'"))
-  assert.match(mainJs, /window\.scrollY>160\?' is-search-collapsed':''/)
+test('phase 1: header search stays visible and shrinks with the condensed header on scroll', () => {
+  assert.ok(!themeCss.includes('is-search-collapsed'))
+  assert.ok(!mainJs.includes('is-search-collapsed'))
+  assert.ok(!themeCss.includes('.header-search-slot{overflow:hidden;max-height'))
+  assert.match(themeCss, /\.site-header\.is-condensed \.header-search\{min-height:2\.5rem\}/)
+  assert.match(themeCss, /\.site-header\.is-condensed \.header-search input\{min-height:2\.25rem\}/)
+  assert.match(themeCss, /\.site-header\.is-condensed \.header-search button\{min-height:2\.25rem\}/)
+  assert.match(themeCss, /\.site-header\.is-condensed \.site-brand img\{height:2rem\}/)
+  assert.match(themeCss, /\.site-header\.is-condensed \.header-icon\{width:2\.35rem;height:2\.35rem\}/)
+  assert.match(themeCss, /\.site-header\.is-condensed\{box-shadow/)
+  assert.ok(mainJs.includes("h.classList.toggle('is-condensed',y>56)"))
+  assert.match(mainJs, /window\.scrollY>56\?' is-condensed':''/)
 })
 
 test('phase 1: menu button beside the search is not reintroduced', () => {

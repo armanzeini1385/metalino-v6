@@ -11,7 +11,7 @@ const scaleIcon = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" s
 const heartIcon = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5S3.5 15.5 3.5 9.5a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11Z"/></svg>'
 const factoryIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V8l6 4V8l6 4V4h6v17H3Z"/></svg>'
 const calendarIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>'
-const extIcon = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4 10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>'
+const openIcon = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>'
 const chevIcon = '<svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg>'
 const closeSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 
@@ -20,6 +20,7 @@ const ms = {
   loading: null,
   loadError: null,
   cat: undefined,
+  group: null,
   factory: '',
   size: '',
   q: '',
@@ -82,6 +83,35 @@ function defaultCat() {
   return i >= 0 ? i : 0
 }
 
+const CAT_ALIAS = {
+  'تسمه': 'تسمه آهن',
+  'توری حصاری': ['توری', 'توری حصاری'],
+  'سیم آرماتوربندی': 'سیم آرماتور',
+  'سیم مفتول': 'سیم مفتول سیاه',
+  'تیرآهن لانه‌زنبوری': 'لانه زنبوری',
+  'لوله داربست': 'لوله داربستی',
+  'پروفیل قوطی': 'پروفیل',
+  'پروفیل زد': 'پروفیل Z'
+}
+CAT_ALIAS['زیگزاگ تیرچه'] = 'زیگزاگ'
+
+function localCatIdxs(names) {
+  const out = new Set()
+  const list = cats()
+  for (const raw of names || []) {
+    const name = String(raw || '').trim()
+    if (!name) continue
+    const direct = list.findIndex(c => c.name === name)
+    if (direct >= 0) out.add(direct)
+    const alias = CAT_ALIAS[name]
+    for (const alt of (alias ? [].concat(alias) : [])) {
+      const idx = list.findIndex(c => c.name === alt)
+      if (idx >= 0) out.add(idx)
+    }
+  }
+  return out
+}
+
 function priceOf(p) {
   if (p[6] == null) return null
   return ms.vat ? Math.round(p[6] * 1.1) : p[6]
@@ -91,7 +121,8 @@ function rowsFor(catIdx) {
   const out = []
   const q = norm(ms.q)
   for (const p of ms.data.products) {
-    if (catIdx != null && p[0] !== catIdx) continue
+    if (ms.group) { if (!ms.group.idxs.has(p[0])) continue }
+    else if (catIdx != null && p[0] !== catIdx) continue
     if (ms.factory && p[1] !== ms.factory) continue
     if (ms.size && p[2] !== ms.size) continue
     if (q) {
@@ -178,7 +209,7 @@ export function marketPageHtml() {
         <div class="hero-copy">
           <span class="eyebrow">بازار محصولات</span>
           <h1>بازار محصولات فولادی</h1>
-          <p>قیمت روز مقاطع فولادی به تفکیک دسته، کارخانه و سایز — دقیقاً با دادهٔ آهن‌پرایس و همان دسته‌بندی.</p>
+          <p>قیمت روز مقاطع فولادی به تفکیک دسته، کارخانه و سایز — بر پایهٔ کاتالوگ ثبت‌شدهٔ متالینو.</p>
         </div>
         <div class="hero-actions">
           <button class="btn btn-ghost" type="button" data-go="market">قیمت روز</button>
@@ -189,7 +220,7 @@ export function marketPageHtml() {
           <span><b id="mk-metaTotal">—</b> قیمت محصول</span>
           <span><b id="mk-metaCats">—</b> دستهٔ اصلی</span>
           <span><b id="mk-metaFactories">—</b> کارخانه</span>
-          <span class="hero-source">منبع: آهن‌پرایس · آخرین به‌روزرسانی <b id="mk-metaDate">—</b></span>
+          <span class="hero-source">کاتالوگ محصولات متالینو · آخرین به‌روزرسانی <b id="mk-metaDate">—</b></span>
         </div>
       </div>
     </section>
@@ -272,7 +303,7 @@ function renderMeta() {
 function renderChips() {
   const c = cats()
   const top = [...c.keys()].sort((a, b) => c[b].count - c[a].count)
-  const html = [`<button class="chip ${ms.cat == null ? 'is-active' : ''}" data-mk-cat-chip="" type="button">همه دسته‌ها</button>`]
+  const html = [`<button class="chip ${ms.cat == null && !ms.group ? 'is-active' : ''}" data-mk-cat-chip="" type="button">همه دسته‌ها</button>`]
     .concat(top.map(i => `<button class="chip ${ms.cat === i ? 'is-active' : ''}" data-mk-cat-chip="${i}" type="button" title="${esc(c[i].name)}">${esc(c[i].name)}</button>`))
   ui.chips.innerHTML = html.join('')
 }
@@ -290,7 +321,7 @@ function renderSelects() {
   const extra = [ms.factory, ms.size, ms.q].filter(Boolean).length
   ui.filtersBadge.hidden = !extra
   ui.filtersBadge.textContent = extra ? fa(extra) : ''
-  ui.filtersHint.textContent = catIdx == null ? 'همهٔ دسته‌ها' : cats()[catIdx].name
+  ui.filtersHint.textContent = ms.group ? `دستهٔ ${ms.group.label}` : (catIdx == null ? 'همهٔ دسته‌ها' : cats()[catIdx].name)
   ui.fSize.disabled = ms.tab !== 'size'
   ui.fFactory.disabled = ms.tab === 'size'
 }
@@ -308,12 +339,10 @@ function vatTag() { return ms.vat ? '<span class="vat-tag">با ارزش افز�
 function actionHtml(p, id) {
   const key = rowKey(p)
   const fav = ms.favs.has(key), cmp = ms.cmp.has(key)
-  const link = p[10] ? `<a class="act" href="${esc(p[10])}" target="_blank" rel="noopener" title="صفحهٔ کارخانه در آهن‌پرایس" aria-label="صفحهٔ کارخانه در آهن‌پرایس">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4 10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg></a>` : ''
   return `<div class="row-actions">
+      <button class="act view" data-mk-open="${id}" title="مشاهدهٔ جزئیات محصول" aria-label="مشاهدهٔ جزئیات محصول">${openIcon}</button>
       <button class="act scale ${cmp ? 'is-on' : ''}" data-mk-cmp="${id}" title="افزودن به مقایسه" aria-pressed="${cmp}" aria-label="افزودن به مقایسه">${scaleIcon}</button>
       <button class="act heart ${fav ? 'is-on' : ''}" data-mk-fav="${id}" title="افزودن به علاقه‌مندی" aria-pressed="${fav}" aria-label="افزودن به علاقه‌مندی">${heartIcon}</button>
-      ${link}
     </div>`
 }
 
@@ -333,8 +362,8 @@ function blockHtml(g, gi) {
       ? '<span class="cell-call">تماس بگیرید</span>'
       : `${money(pr)}${vatTag()}<small>تومان</small>`
     return {
-      desk: `<tr>
-          <td class="name">${esc(p[3])}</td>
+      desk: `<tr class="mk-row" data-mk-row="${rid}">
+          <td class="name"><button type="button" class="mk-name-btn" data-mk-open="${rid}">${esc(p[3])}</button></td>
           <td class="size">${p[2] ? esc(fa(p[2])) : '—'}</td>
           <td class="weight">${p[5] ? esc(fa(p[5])) : '—'}</td>
           <td class="price">${priceCell}</td>
@@ -342,9 +371,9 @@ function blockHtml(g, gi) {
           <td class="date">${esc(p[9]) || '—'}</td>
           <td>${actionHtml(p, rid)}</td>
         </tr>`,
-      mob: `<div class="m-row">
+      mob: `<div class="m-row mk-row" data-mk-row="${rid}">
           <div class="m-row-top">
-            <span class="m-row-name">${esc(p[3])}</span>
+            <button type="button" class="m-row-name mk-name-btn" data-mk-open="${rid}">${esc(p[3])}</button>
             <span class="m-row-price">${pr == null ? '<span class="cell-call">تماس بگیرید</span>' : `${money(pr)}${vatTag()}<small>تومان</small>`}</span>
           </div>
           <div class="m-row-meta">
@@ -395,7 +424,7 @@ function listHtml(catIdx) {
   const { rows, groups } = grouped(catIdx)
   indexRows(rows)
   if (!rows.length) {
-    const catName = catIdx == null ? '' : cats()[catIdx].name
+    const catName = ms.group ? `دستهٔ ${ms.group.label}` : (catIdx == null ? '' : cats()[catIdx].name)
     return `<div class="empty"><h3>محصولی با این فیلترها پیدا نشد</h3>
         <p>${ms.q ? `برای «${esc(ms.q)}»` : 'با فیلترهای فعلی'} ${catName ? `در ${esc(catName)} ` : ''}نتیجه‌ای نیست. فیلترها را پاک کنید یا دستهٔ دیگری را ببینید.</p>
         <button class="btn btn-primary" data-mk-clear-all type="button">پاک‌کردن فیلترها</button></div>`
@@ -423,15 +452,15 @@ function cardHtml(p) {
       ? `<b class="is-down">▼ ${p[7] == null ? '' : money(p[7])}</b>`
       : '<span>بدون تغییر</span>'
   const photo = photoFor(p)
-  const media = `<a class="p-card-media" href="${esc(p[10] || '#')}" target="_blank" rel="noopener" aria-label="صفحهٔ ${esc(name)} در آهن‌پرایس">
+  const media = `<button type="button" class="p-card-media" data-mk-open="${id}" aria-label="مشاهدهٔ جزئیات ${esc(name)}">
       <img src="${photo}" alt="${esc(p[3])}" loading="lazy">
-    </a>`
-  return `<article class="p-card">
+    </button>`
+  return `<article class="p-card mk-row" data-mk-row="${id}">
       <button class="fav-heart ${fav ? 'is-on' : ''}" data-mk-fav="${id}" aria-pressed="${fav}" title="افزودن به علاقه‌مندی" aria-label="افزودن به علاقه‌مندی">${fav ? '♥' : '♡'}</button>
       ${media}
       <div class="p-card-body">
         <div class="p-card-head"><span class="p-cat">${esc(cats()[p[0]].name)}</span><span class="p-brand">${esc(p[1])}</span></div>
-        <h3 class="p-name">${esc(name)}</h3>
+        <h3 class="p-name"><button type="button" class="mk-name-btn" data-mk-open="${id}">${esc(name)}</button></h3>
         <p class="p-spec">${p[4] ? `استاندارد ${esc(p[4])}` : 'قیمت روز بازار فولاد'}</p>
         <dl class="p-stats">
           <div><dt>سایز</dt><dd>${p[2] ? esc(fa(p[2])) : '—'}</dd></div>
@@ -441,7 +470,6 @@ function cardHtml(p) {
         <div class="p-meta"><span>${factoryIcon}${esc(p[1])}</span><span>${calendarIcon}${esc(p[9] || ms.data.updated)}</span></div>
         <div class="p-price-row">
           <div class="p-price ${pr == null ? 'is-noprice' : ''}">${pr == null ? '<b>تماس بگیرید</b>' : `<b>${money(pr)}</b><small>تومان</small>${vatTag()}`}</div>
-          ${p[10] ? `<a class="p-ext" href="${esc(p[10])}" target="_blank" rel="noopener">صفحهٔ کارخانه ${extIcon}</a>` : ''}
         </div>
         <div class="p-actions">
           <button class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-inquire="${id}" type="button">${asked ? 'در استعلام' : 'افزودن به استعلام'}</button>
@@ -463,10 +491,11 @@ function cardsHtml(catIdx) {
 }
 
 function renderResultbar(catIdx, rowsCount, factoriesCount) {
-  const catName = catIdx == null ? 'همهٔ دسته‌ها' : cats()[catIdx].name
+  const catName = ms.group ? `دستهٔ ${ms.group.label}` : (catIdx == null ? 'همهٔ دسته‌ها' : cats()[catIdx].name)
   ui.count.innerHTML = `<b>${money(rowsCount)}</b> محصول · <b>${money(factoriesCount)}</b> کارخانه در ${esc(catName)} <span style="color:var(--faint)">(از ${money(ms.data.products.length)} محصول)</span>`
   const chips = []
-  if (catIdx != null) chips.push(`<span class="afilter">${esc(catName)} <button data-mk-clear="cat" aria-label="حذف دسته">×</button></span>`)
+  if (ms.group) chips.push(`<span class="afilter">${esc(catName)} <button data-mk-clear="group" aria-label="حذف دسته">×</button></span>`)
+  else if (catIdx != null) chips.push(`<span class="afilter">${esc(catName)} <button data-mk-clear="cat" aria-label="حذف دسته">×</button></span>`)
   if (ms.factory) chips.push(`<span class="afilter">کارخانه: ${esc(ms.factory)} <button data-mk-clear="factory" aria-label="حذف کارخانه">×</button></span>`)
   if (ms.size) chips.push(`<span class="afilter">سایز: ${esc(fa(ms.size))} <button data-mk-clear="size" aria-label="حذف سایز">×</button></span>`)
   if (ms.q) chips.push(`<span class="afilter">جست‌وجو: ${esc(ms.q)} <button data-mk-clear="q" aria-label="حذف جست‌وجو">×</button></span>`)
@@ -504,16 +533,27 @@ export function applyMarketPending() {
   const p = ms.pending
   ms.pending = null
   if (!p || !ms.data) return
+  if ('group' in p) {
+    if (p.group) {
+      const idxs = localCatIdxs(p.group.names)
+      ms.group = { label: p.group.label || '', names: p.group.names || [], idxs }
+      ms.cat = null
+      ms.factory = ''
+      ms.size = ''
+    } else {
+      ms.group = null
+    }
+  }
   if ('cat' in p) {
     ms.cat = p.cat
     ms.factory = ''
     ms.size = ''
-    if (p.cat != null) ms.preview = p.cat
+    if (p.cat != null) { ms.group = null; ms.preview = p.cat }
   }
   if ('factory' in p) ms.factory = p.factory || ''
   if ('size' in p) ms.size = p.size || ''
   if ('q' in p) ms.q = p.q || ''
-  if ('all' in p) { ms.cat = null; ms.factory = ''; ms.size = ''; ms.q = '' }
+  if ('all' in p) { ms.cat = null; ms.group = null; ms.factory = ''; ms.size = ''; ms.q = '' }
   resetPaging()
   if (ui) {
     syncSearchInputs()
@@ -564,7 +604,7 @@ function buildMegaHtml() {
         <button class="mega-all" data-mega-allcat="${pv}" type="button">همهٔ محصولات ${esc(cat.name)}
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4 10 14"/></svg>
         </button>
-        <p class="mega-note">قیمت‌ها و دسته‌بندی دقیقاً از آهن‌پرایس گرفته شده‌اند؛ با انتخاب هر دسته، همان فیلترها روی لیست اعمال می‌شود.</p>
+        <p class="mega-note">قیمت‌ها و دسته‌بندی از کاتالوگ ثبت‌شدهٔ متالینو خوانده می‌شوند؛ با انتخاب هر دسته، همان فیلترها روی لیست اعمال می‌شود.</p>
       </div>`
 }
 
@@ -674,6 +714,7 @@ export function mountProductsMarket(root, deps = {}) {
 
   const applyCat = (i, scroll = true) => {
     ms.cat = i
+    ms.group = null
     ms.factory = ''
     ms.size = ''
     if (i != null) ms.preview = i
@@ -747,13 +788,107 @@ export function mountProductsMarket(root, deps = {}) {
     toastFn(live ? 'به سبد استعلام اضافه شد' : 'به فهرست استعلام اضافه شد')
   }
 
+  let modalState = null
+  const closeProductModal = () => {
+    if (!modalState) return
+    const { wrap, prevOverflow, trigger } = modalState
+    modalState = null
+    wrap.remove()
+    document.body.style.overflow = prevOverflow
+    if (trigger && trigger.isConnected && typeof trigger.focus === 'function') trigger.focus()
+  }
+  const openProductModal = (p, trigger) => {
+    if (!ms.data || !p) return
+    closeProductModal()
+    const pr = priceOf(p)
+    const name = shortName(p[3])
+    const cat = cats()[p[0]].name
+    const id = rowIndexUi.get(p)
+    const asked = ms.inquiries.has(inquiryKey(p))
+    const desc = `${name}${p[4] ? ` با استاندارد ${p[4]}` : ''}${p[1] ? `، تولید ${p[1]}` : ''}؛ دستهٔ ${cat}${p[2] ? ` در سایز ${fa(p[2])}` : ''}${p[5] ? ` و وزن ${fa(p[5])}` : ''}. قیمت و تاریخ ثبت‌شدهٔ این کالا در همین کارت آمده است.`
+    const wrap = document.createElement('div')
+    wrap.className = 'mk-pmodal-backdrop'
+    wrap.dataset.mkModalBackdrop = ''
+    wrap.innerHTML = `<div class="mk-pmodal" role="dialog" aria-modal="true" aria-labelledby="mkPmTitle" tabindex="-1">
+      <button type="button" class="mk-pmodal-close" data-mk-modal-close aria-label="بستن کارت محصول" title="بستن">${closeSvg}</button>
+      <div class="mk-pmodal-body">
+        <div class="mk-pmodal-head"><span class="p-cat">${esc(cat)}</span>${ms.group ? `<span class="mk-pmodal-group">${esc(ms.group.label)}</span>` : ''}<span class="p-brand">${esc(p[1] || 'کارخانه ثبت نشده')}</span></div>
+        <h2 id="mkPmTitle" class="mk-pmodal-title">${esc(name)}</h2>
+        <p class="mk-pmodal-fullname">${esc(p[3])}</p>
+        <p class="mk-pmodal-desc">${esc(desc)}</p>
+        <dl class="mk-pmodal-stats">
+          <div><dt>سایز</dt><dd>${p[2] ? esc(fa(p[2])) : '—'}</dd></div>
+          <div><dt>وزن</dt><dd>${p[5] ? esc(fa(p[5])) : '—'}</dd></div>
+          <div><dt>استاندارد</dt><dd>${p[4] ? esc(p[4]) : '—'}</dd></div>
+          <div><dt>تاریخ ثبت</dt><dd>${esc(p[9] || ms.data.updated || '—')}</dd></div>
+        </dl>
+        <div class="mk-pmodal-price-row">
+          <div class="mk-pmodal-price ${pr == null ? 'is-noprice' : ''}">${pr == null ? '<b>تماس بگیرید</b>' : `<b>${money(pr)}</b><small>تومان</small>${vatTag()}`}</div>
+          <div class="mk-pmodal-change">${changeHtml(p)}</div>
+        </div>
+        <div class="mk-pmodal-actions">
+          <button type="button" class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-modal-inquire>${asked ? 'در استعلام' : 'افزودن به استعلام'}</button>
+          <button type="button" class="btn btn-outline" data-mk-modal-close>بستن</button>
+        </div>
+      </div>
+      <div class="mk-pmodal-media">
+        <img src="${photoFor(p)}" alt="${esc(p[3])}" loading="lazy">
+        <span>${esc(p[4] ? `استاندارد ${p[4]}` : 'تصویر نمادین دسته')}</span>
+      </div>
+    </div>`
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.body.appendChild(wrap)
+    modalState = { wrap, prevOverflow, trigger }
+    const dialog = wrap.querySelector('.mk-pmodal')
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeProductModal(); return }
+      if (e.key !== 'Tab') return
+      const focusables = [...dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.offsetParent !== null)
+      if (!focusables.length) return
+      const first = focusables[0], last = focusables[focusables.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    wrap.addEventListener('keydown', onKey)
+    wrap.addEventListener('click', e => {
+      if (e.target === wrap || e.target.closest('[data-mk-modal-close]')) { closeProductModal(); return }
+      const inqBtn = e.target.closest('[data-mk-modal-inquire]')
+      if (inqBtn) {
+        registerInquiry(p)
+        inqBtn.classList.add('is-added')
+        inqBtn.textContent = 'در استعلام'
+        if (id) {
+          const listBtn = root.querySelector(`[data-mk-inquire="${id}"]`)
+          if (listBtn) { listBtn.classList.add('is-added'); listBtn.textContent = 'در استعلام' }
+        }
+      }
+    })
+    closeBtnFocus(dialog)
+  }
+  const closeBtnFocus = dialog => {
+    const closeBtn = dialog.querySelector('.mk-pmodal-close')
+    ;(closeBtn || dialog).focus({ preventScroll: true })
+  }
+
   on(ui.results, 'click', e => {
     const moreBlocks = e.target.closest('[data-mk-more-blocks]')
     if (moreBlocks) { ms.blocks += 6; renderResults(); return }
     const moreCards = e.target.closest('[data-mk-more-cards]')
     if (moreCards) { ms.visible += 60; renderResults(); return }
     const clr = e.target.closest('[data-mk-clear-all]')
-    if (clr) { ms.factory = ''; ms.size = ''; ms.q = ''; syncSearchInputs(); resetPaging(); renderResults(); return }
+    if (clr) { ms.group = null; ms.factory = ''; ms.size = ''; ms.q = ''; syncSearchInputs(); resetPaging(); renderResults(); return }
+    const openBtn = e.target.closest('[data-mk-open]')
+    if (openBtn) {
+      const row = rowById[openBtn.dataset.mkOpen]
+      if (row) openProductModal(row, openBtn)
+      return
+    }
+    const rowEl = e.target.closest('[data-mk-row]')
+    if (rowEl && !e.target.closest('button,input,label,a,select')) {
+      const row = rowById[rowEl.dataset.mkRow]
+      if (row) { openProductModal(row, rowEl); return }
+    }
     const fav = e.target.closest('[data-mk-fav]')
     if (fav) {
       const row = rowById[fav.dataset.mkFav]
@@ -817,6 +952,7 @@ export function mountProductsMarket(root, deps = {}) {
     if (!b) return
     const k = b.dataset.mkClear
     if (k === 'cat') ms.cat = null
+    else if (k === 'group') ms.group = null
     else if (k === 'q') { ms.q = ''; syncSearchInputs() }
     else ms[k] = ''
     resetPaging()
@@ -853,8 +989,11 @@ export function mountProductsMarket(root, deps = {}) {
   }
 
   const teardown = () => {
-    if (ui) clearTimeout(ui.toastTimer)
-    clearTimeout(ui.searchTimer)
+    closeProductModal()
+    if (ui) {
+      clearTimeout(ui.toastTimer)
+      clearTimeout(ui.searchTimer)
+    }
     cleanups.forEach(fn => { try { fn() } catch {} })
     ui = null
   }

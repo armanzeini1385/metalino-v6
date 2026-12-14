@@ -78,15 +78,55 @@ export function areaChart({ series = [], height = 220, width = 900, format, area
   return `<div class="ch-plot" dir="ltr"><svg class="ch-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(sets.map(s => s.label).join(' و '))}"><defs>${grads}</defs>${grid}<line class="ch-axis" x1="${padL}" y1="${padT + innerH}" x2="${w - padR}" y2="${padT + innerH}"/><line class="ch-axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + innerH}"/>${paths}${xLabels}</svg></div>`
 }
 
+// برچسب محور میله‌ای را بر اساس پهنای واقعی هر خانه می‌شکند تا برچسب‌ها روی هم نیفتند
+function wrapLabel(label, maxChars, maxLines = 3) {
+  const text = String(label ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return ['']
+  const limit = Math.max(4, Math.floor(maxChars))
+  const words = []
+  for (const word of text.split(' ')) {
+    if (word.length <= limit) { words.push(word); continue }
+    for (let i = 0; i < word.length; i += limit) words.push(word.slice(i, i + limit))
+  }
+  const lines = []
+  let current = ''
+  let clipped = false
+  for (let wi = 0; wi < words.length; wi++) {
+    const word = words[wi]
+    const candidate = current ? current + ' ' + word : word
+    if (candidate.length <= limit) { current = candidate; continue }
+    if (current) lines.push(current)
+    current = word
+    if (lines.length >= maxLines) { clipped = true; break }
+  }
+  if (!clipped && current) {
+    if (lines.length < maxLines) lines.push(current)
+    else clipped = true
+  }
+  const out = lines.slice(0, maxLines)
+  if (!out.length) out.push(text.slice(0, limit))
+  if (clipped || out.join(' ').length < text.length) {
+    const last = out[out.length - 1]
+    out[out.length - 1] = (last.length >= limit ? last.slice(0, Math.max(1, limit - 1)) : last) + '…'
+  }
+  return out
+}
+
 /** نمودار میله‌ای گروهی با محور و شبکه */
 export function barChart({ groups = [], series = [], height = 220, width = 760, format, yTicks = 4, emptyText = 'داده‌ای برای این نمودار ثبت نشده است.' }) {
   const rows = (Array.isArray(groups) ? groups : []).filter(g => Array.isArray(g.values) && g.values.length)
   if (!rows.length || !series.length) return `<p class="ch-empty">${esc(emptyText)}</p>`
-  const w = plotWidth(rows.length * series.length, 116, width, 520), h = height, padL = 54, padR = 12, padT = 14, padB = 30
+  const w = plotWidth(rows.length * series.length, 116, width, 520), h = height, padL = 54, padR = 12, padT = 14
+  const innerW = w - padL - padR
+  const slot = innerW / rows.length
+  const charW = 6.4
+  const maxChars = Math.max(4, Math.floor((slot - 10) / charW))
+  const wrapped = rows.map(g => wrapLabel(g.label, Math.min(maxChars, 22), 3))
+  const maxLines = Math.max(1, ...wrapped.map(lines => lines.length))
+  const padB = Math.max(30, 16 + maxLines * 13)
+  const innerH = h - padT - padB
   const max = Math.max(...rows.flatMap(g => g.values.map(v => Number(v.y) || 0)), 0)
   const { step, top } = niceScale(max, yTicks)
-  const innerW = w - padL - padR, innerH = h - padT - padB
-  const slot = innerW / rows.length
   const barW = Math.max(6, Math.min(26, (slot * 0.7) / series.length))
   const yAt = v => padT + innerH - ((Number(v) || 0) / top) * innerH
   const grid = Array.from({ length: yTicks + 1 }, (_, i) => {
@@ -99,9 +139,12 @@ export function barChart({ groups = [], series = [], height = 220, width = 760, 
     const rects = series.map((s, si) => {
       const point = g.values.find(v => v.key === s.key) || { y: 0 }
       const y = yAt(point.y), barH = Math.max(1, padT + innerH - y)
-      return `<rect class="ch-bar" x="${(groupX + si * (barW + 4)).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${s.color}"/>`
+      const tip = `${s.label ? s.label + ': ' : ''}${g.label} — ${format ? format(point.y) : point.y}`
+      return `<rect class="ch-bar" x="${(groupX + si * (barW + 4)).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${s.color}" tabindex="0"><title>${esc(tip)}</title></rect>`
     }).join('')
-    const label = `<text class="ch-tick" x="${cx.toFixed(1)}" y="${h - 10}" text-anchor="middle">${esc(g.label)}</text>`
+    const topY = h - padB + 16
+    const tspans = wrapped[gi].map((line, li) => `<tspan x="${cx.toFixed(1)}" dy="${li === 0 ? 0 : 13}">${esc(line)}</tspan>`).join('')
+    const label = `<text class="ch-tick ch-xlabel" x="${cx.toFixed(1)}" y="${topY}" text-anchor="middle">${tspans}</text>`
     return rects + label
   }).join('')
   return `<div class="ch-plot" dir="ltr"><svg class="ch-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><line class="ch-axis" x1="${padL}" y1="${padT + innerH}" x2="${w - padR}" y2="${padT + innerH}"/><line class="ch-axis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + innerH}"/>${grid}${bars}</svg></div>`

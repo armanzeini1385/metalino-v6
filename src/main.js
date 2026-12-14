@@ -27,7 +27,7 @@ import { initPlatform, landingPageHtml, pipelineHtml, getHomeConfig } from './en
 import './enterprise.css'
 import { orderRailBlock, mountOrderRail } from './orderRail.js'
 import './journey.css'
-import { sceneBand, factory, network, gantry, shield, duskYard, construction, yardHero, freightHighway, beamYard, steelSite } from './scenes.js'
+import { sceneBand, factory, network, gantry, shield, duskYard, construction, yardHero, freightHighway, freightHighwayWide, beamYard, steelSite } from './scenes.js'
 import { brandFull, brandMark, brandInverseFull, brandInverseMark } from './brand.js'
 import './scene.css'
 import { inboxBell, inboxPanel } from './notifications.js'
@@ -66,10 +66,12 @@ import './productsMarket.css'
 import { marketPageHtml, mountProductsMarket, mountMarketMega, marketDrawerCats, syncMarketMega, setMarketPending, applyMarketPending } from './productsMarket.js'
 import './soon.css'
 import { VENDORS_ENABLED, soonHtml } from './soon.js'
+import { cityPickerHtml, hydrateCityPickers, installCityPicker } from './cityPicker.js'
 import './homeJourney.css'
 import { syncHomeJourney } from './homeJourney.js'
 import { activeQuoteFilterChips, applyQuoteFilters, emptyQuoteFilters, parseQuoteFilters, quoteFilterOptions, removeQuoteFilter, serializeQuoteFilters, setQuoteRange, toggleQuoteFilterValue } from './quoteFilters.js'
 installResponsiveTables()
+installCityPicker()
 
 import {showShipment} from './shipping.js';
 import { mountCarriersAdmin, mountLogisticsPublic } from './logisticsPage.js'
@@ -191,7 +193,7 @@ import headRaw from './ref/header.html?raw'
 import homeRaw from './ref/home.html?raw'
 import footRaw from './ref/footer.html?raw'
 
-const IMGMAP = { hero: photo('home-hero') || yardHero, beams: photo('home-detail') || beamYard, site: photo('home-category') || steelSite, truck: photo('home-transport') || freightHighway, rebar: images.rebar, beam: images.beam, coil: images.coil, pipe: images.pipe, profile: images.profile, angle: images.angleChannel, sections: images.sections }
+const IMGMAP = { hero: photo('home-hero') || yardHero, beams: photo('home-detail') || beamYard, site: photo('home-category') || steelSite, truck: photo('home-transport') || freightHighwayWide, rebar: images.rebar, beam: images.beam, coil: images.coil, pipe: images.pipe, profile: images.profile, angle: images.angleChannel, sections: images.sections }
 const homeNetworkBand = sceneBand({
  scene: network,
  eyebrow: 'شبکهٔ تأمین',
@@ -262,10 +264,10 @@ function header(){
  values.MEGA_RFQ=rfqAvailable?'<a class="primary-button" href="#/rfq" data-go="rfq">ثبت استعلام</a>':''
  values.DRAWER_RFQ=rfqAvailable?'<a class="primary-button full" href="#/rfq" data-go="rfq">ثبت استعلام</a>':''
  values.COMMS=state.user&&routeAvailable('tickets',routeContext())?`<a class="header-icon header-comms" href="#/tickets" data-go="tickets" aria-label="پیام‌ها و پشتیبانی" title="پیام‌ها و پشتیبانی">${icon('chat')}</a>`:''
- let headHtml=refHead.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]||'').replace('class="site-header ml-header"',`class="site-header ml-header${window.scrollY>160?' is-search-collapsed':''}"`)
+ let headHtml=refHead.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]||'').replace('class="site-header ml-header"',`class="site-header ml-header${window.scrollY>56?' is-condensed':''}"`)
  const megaStart=headHtml.indexOf('<div id="mega"'), headerClose=headHtml.indexOf('</header>')
  if(megaStart>=0&&headerClose>megaStart)headHtml=headHtml.slice(0,megaStart)+'<div id="mega" class="site-mega mk-mega-wrap invisible opacity-0" inert><div class="mega-inner" id="mkMegaInner"></div></div>'+headHtml.slice(headerClose)
- return headHtml.replace('class="site-header ml-header"',`class="site-header ml-header${window.scrollY>160?' is-search-collapsed':''}"`)
+ return headHtml.replace('class="site-header ml-header"',`class="site-header ml-header${window.scrollY>56?' is-condensed':''}"`)
 }
 function footer(){
  const lock = brandInverseFull || brandFull
@@ -324,6 +326,7 @@ function applyHomeLayout(doc){
  slots.sort((a,b)=>a.key-b.key)
  for(const slot of slots) main.appendChild(slot.el)
 }
+const productTitle=s=>String(s||'').replace(/^قیمت\s+/,'').trim()||String(s||'')
 const priceDayLabel=value=>{try{const d=new Date(value);return Number.isNaN(d.getTime())?'ثبت نشده':d.toLocaleDateString('fa-IR-u-ca-persian',{day:'numeric',month:'short'})}catch{return 'ثبت نشده'}}
 function priceWatchHtml(){
  const pool=products.filter(p=>Number(p.price)>0)
@@ -344,8 +347,8 @@ function priceWatchHtml(){
  const change=values.length>1&&values[0]>0?Math.round(((values[values.length-1]-values[0])/values[0])*1000)/10:null
  const peers=products.filter(p=>String(p.id)!==String(picked.id)&&p.cat===picked.cat&&p.unitCode===picked.unitCode&&Number(p.price)>0).sort((a,b)=>Number(a.price)-Number(b.price)).slice(0,6)
  const stats=`<div class="pw-stats"><div class="pw-stat"><span>قیمت جاری</span><b>${vfmt(current)}</b><small>${esc(picked.unit||'واحد ثبت‌نشده')}${state.vatOn?' · با ارزش افزوده':''}</small></div><div class="pw-stat"><span>میانگین قیمت</span><b>${vfmt(avg)}</b><small>${values.length?`${chartDigits(values.length)} قیمت ثبت‌شده`:'تنها قیمت جاری'}</small></div><div class="pw-stat"><span>کمترین</span><b>${vfmt(min)}</b><small>در بازهٔ «${esc(rangeLabel)}»</small></div><div class="pw-stat"><span>بیشترین</span><b>${vfmt(max)}</b><small>در بازهٔ «${esc(rangeLabel)}»</small></div></div>`
- const trendCard=chartCard({title:`روند قیمت ${picked.name}`,hint:rows.length===0?`در بازهٔ «${rangeLabel}» قیمتی ثبت نشده است.`:(values.length>1?'هر نقطه، یکی از قیمت‌های ثبت‌شدهٔ همین کالا به ترتیب تاریخ اعتبار است.':'برای این کالا در این بازه تنها یک قیمت معتبر ثبت شده است، بنابراین جایگاه آن در برابر کالاهای هم‌دسته نمایش داده می‌شود.'),badge:change===null?'تغییر ثبت نشده':`${change>=0?'↑':'↓'} ${chartDigits(Math.abs(change))}٪`,tone:change!==null&&change<0?'warn':'neutral',body:values.length>1?areaChart({series:[{label:'قیمت ثبت‌شده',color:chartPalette.primary,points:history}],format:v=>vfmt(v)}):rows.length===0?`<p class="ch-empty">در بازهٔ «${esc(rangeLabel)}» قیمت ثبت‌شده‌ای برای این کالا وجود ندارد؛ بازهٔ زمانی بزرگ‌تری را انتخاب کنید.</p>`:barChart({groups:[{label:picked.name,values:[{key:'price',y:current}]},...peers.map(p=>({label:p.name,values:[{key:'price',y:Number(p.price)}]}))].slice(0,7),series:[{key:'price',label:`قیمت (${esc(picked.unit||'ریال')})`,color:chartPalette.teal}],format:v=>vfmt(v)}),footer:`<span>دسته: <b>${esc(picked.cat)}</b></span><span>واحد: <b>${esc(picked.unit||'ثبت نشده')}</b></span>${state.vatOn?'<span>قیمت‌ها با ارزش افزوده</span>':''}${change===null?'':`<span>تغییر از نخستین قیمت بازه تا اکنون: <b>${change>=0?'+':'−'}${chartDigits(Math.abs(change))}٪</b></span>`}`})
- const peerCard=values.length>1&&peers.length?chartCard({title:`مقایسه با کالاهای ${picked.cat}`,hint:'فقط کالاهای هم‌واحد و هم‌دسته؛ قیمت جاری هر کالا.',badge:`${chartDigits(peers.length+1)} کالا`,body:barChart({groups:[{label:picked.name,values:[{key:'price',y:current}]},...peers.map(p=>({label:p.name,values:[{key:'price',y:Number(p.price)}]}))],series:[{key:'price',label:`قیمت (${esc(picked.unit||'ریال')})`,color:chartPalette.accent}],format:v=>vfmt(v)})}):''
+ const trendCard=chartCard({title:`روند قیمت ${productTitle(picked.name)}`,hint:rows.length===0?`در بازهٔ «${rangeLabel}» قیمتی ثبت نشده است.`:(values.length>1?'هر نقطه، یکی از قیمت‌های ثبت‌شدهٔ همین کالا به ترتیب تاریخ اعتبار است.':'برای این کالا در این بازه تنها یک قیمت معتبر ثبت شده است، بنابراین جایگاه آن در برابر کالاهای هم‌دسته نمایش داده می‌شود.'),badge:change===null?'تغییر ثبت نشده':`${change>=0?'↑':'↓'} ${chartDigits(Math.abs(change))}٪`,tone:change!==null&&change<0?'warn':'neutral',body:values.length>1?areaChart({series:[{label:'قیمت ثبت‌شده',color:chartPalette.primary,points:history}],format:v=>vfmt(v)}):rows.length===0?`<p class="ch-empty">در بازهٔ «${esc(rangeLabel)}» قیمت ثبت‌شده‌ای برای این کالا وجود ندارد؛ بازهٔ زمانی بزرگ‌تری را انتخاب کنید.</p>`:barChart({groups:[{label:productTitle(picked.name),values:[{key:'price',y:current}]},...peers.map(p=>({label:productTitle(p.name),values:[{key:'price',y:Number(p.price)}]}))].slice(0,7),series:[{key:'price',label:`قیمت (${esc(picked.unit||'ریال')})`,color:chartPalette.teal}],format:v=>vfmt(v)}),footer:`<span>دسته: <b>${esc(picked.cat)}</b></span><span>واحد: <b>${esc(picked.unit||'ثبت نشده')}</b></span>${state.vatOn?'<span>قیمت‌ها با ارزش افزوده</span>':''}${change===null?'':`<span>تغییر از نخستین قیمت بازه تا اکنون: <b>${change>=0?'+':'−'}${chartDigits(Math.abs(change))}٪</b></span>`}`})
+ const peerCard=values.length>1&&peers.length?chartCard({title:`مقایسه با کالاهای ${picked.cat}`,hint:'فقط کالاهای هم‌واحد و هم‌دسته؛ قیمت جاری هر کالا.',badge:`${chartDigits(peers.length+1)} کالا`,body:barChart({groups:[{label:productTitle(picked.name),values:[{key:'price',y:current}]},...peers.map(p=>({label:productTitle(p.name),values:[{key:'price',y:Number(p.price)}]}))],series:[{key:'price',label:`قیمت (${esc(picked.unit||'ریال')})`,color:chartPalette.accent}],format:v=>vfmt(v)})}):''
  const options=pool.map(p=>`<option value="${jsValue(p.id)}" ${String(p.id)===String(picked.id)?'selected':''}>${esc(p.name)} — ${vfmt(p.price)}</option>`).join('')
  return `<div class="pw"><div class="pw-head"><div><h3>نمودار قیمت</h3><p>یک کالا را انتخاب کنید؛ بازهٔ زمانی را تعیین کنید و میانگین، کمترین، بیشترین و روند قیمت ثبت‌شدهٔ همان کالا را ببینید.</p></div><label class="pw-select"><span>انتخاب کالا</span><select onchange="app.priceWatchPick(this.value)" aria-label="انتخاب کالا برای نمودار قیمت">${options}</select></label></div>${rangeBar}${stats}<div class="${peerCard?'ch-grid-2':''}">${trendCard}${peerCard}</div></div>`
 }
@@ -376,9 +379,11 @@ function paintRefCard(root, refProduct){
  const sparkBox=root.querySelector('[data-ref-spark]');
  if(sparkBox){const values=invPriceSeries(refProduct).reverse();sparkBox.innerHTML=values.length>1?sparkline({values,width:150,height:36,color:trend<0?chartPalette.coral:chartPalette.primary}):'<span class="rd-muted">تنها یک قیمت ثبت‌شده</span>'}
 }
+let homeRootGroups = {}
 function home(){
  const doc = new DOMParser().parseFromString(refHome, 'text/html');
  applyHomeLayout(doc)
+ hydrateCityPickers(doc)
  const firstFaq=doc.querySelector('[data-act="faq"][data-i="0"]')
  const firstFaqAnswer=firstFaq?.parentElement.querySelector(':scope > p')
  if(firstFaqAnswer)firstFaqAnswer.textContent=faqAnswers[0]
@@ -390,12 +395,46 @@ function home(){
  refRotateIndex = 0;
  const refProduct = priceProducts[0] || products[0];
  if(refProduct) paintRefCard(doc, refProduct)
- doc.querySelectorAll('[data-cat]').forEach(card=>{
-  const countNode=card.querySelector('.num')
-  if(!countNode)return
-  const count=products.filter(p=>p.cat===card.dataset.cat).length
-  countNode.textContent=state.catalogSource==='live'?`${fmt(count)} کالا`:'داده در دسترس نیست'
- })
+ homeRootGroups={}
+ const catGrid=doc.querySelector('[data-cat]')?.closest('.grid')
+ if(catGrid){
+  const catIntro=[...doc.querySelectorAll('section p')].find(el=>el.textContent.includes('شروع کار با آهن‌آلات ساختمانی'))
+  if(catIntro)catIntro.textContent='دسته‌بندی‌ها از کالاهای ثبت‌شدهٔ همین کاتالوگ ساخته شده‌اند؛ روی هر دسته بزنید تا محصولات همان گروه را ببینید.'
+  const rootMap=new Map()
+  for(const p of products){
+   const root=p.root||p.cat||'سایر'
+   if(!rootMap.has(root))rootMap.set(root,{name:root,count:0,leaves:new Map()})
+   const g=rootMap.get(root)
+   g.count++
+   const leaf=p.cat||root
+   g.leaves.set(leaf,(g.leaves.get(leaf)||0)+1)
+  }
+  const roots=[...rootMap.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'fa'))
+  for(const g of roots) homeRootGroups[g.name]=[...g.leaves.entries()].sort((a,b)=>b[1]-a[1]).map(([name])=>name)
+  const bigImg=catGrid.querySelector('img')?.getAttribute('src')||''
+  const iconFor=name=>{
+   let body='<path d="M5 20l11 5 11-5-11-5z"></path><path d="M5 15l11 5 11-5" opacity=".6"></path><path d="M5 10l11 5 11-5-11-5z" opacity=".35"></path>'
+   if(/میلگرد/.test(name))body='<circle cx="16" cy="16" r="8"></circle><path d="M9 11l14 10M9 21l14-10" opacity=".55"></path><circle cx="16" cy="16" r="3"></circle>'
+   else if(/تیرآهن/.test(name))body='<path d="M7 6h18v4h-7v12h7v4H7v-4h7V10H7z"></path>'
+   else if(/پروفیل|قوطی/.test(name))body='<rect x="7" y="7" width="18" height="18" rx="2"></rect><rect x="11" y="11" width="10" height="10" rx="1"></rect>'
+   else if(/لوله/.test(name))body='<circle cx="16" cy="16" r="9"></circle><circle cx="16" cy="16" r="6"></circle>'
+   else if(/اتصالات/.test(name))body='<circle cx="16" cy="16" r="9"></circle><circle cx="16" cy="16" r="3"></circle><path d="M16 5v4M16 23v4M5 16h4M23 16h4"></path>'
+   else if(/نبشی|ناودانی/.test(name))body='<path d="M8 6v20h18v-4H12V6z"></path>'
+   else if(/مفتول|توری|سیم/.test(name))body='<ellipse cx="16" cy="16" rx="10" ry="6"></ellipse><ellipse cx="16" cy="16" rx="6.5" ry="3.5"></ellipse><path d="M26 16c0 4-2 8-6 10"></path>'
+   else if(/جوش/.test(name))body='<path d="M16 5v8M10 9l4 4M22 9l-4 4"></path><path d="M7 21c3-4 5-6 9-6s6 2 9 6"></path>'
+   return `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" class="h-7 w-7">${body}</svg>`
+  }
+  if(!roots.length){
+   catGrid.innerHTML='<a class="group relative col-span-2 flex min-h-[180px] flex-col justify-end rounded-2xl border border-dashed border-line bg-paper-2/60 p-6 text-ink transition hover:border-forest-700 md:col-span-4" href="#/products" data-go="products"><p class="font-display font-black text-lg">کالایی در کاتالوگ ثبت نشده است</p><p class="mt-1 text-xs text-mute">دسته‌بندی‌ها پس از ثبت محصولات فروشندگان همین‌جا ساخته می‌شوند.</p></a>'
+  }else{
+   catGrid.innerHTML=roots.slice(0,8).map((g,i)=>{
+    const leaves=homeRootGroups[g.name]
+    const sub=leaves.slice(0,3).join(' · ')+(leaves.length>3?` · +${fmt(leaves.length-3)}`:'')
+    if(i===0)return `<a class="group relative overflow-hidden rounded-2xl border p-5 transition hover:-translate-y-0.5 hover:shadow-lift col-span-2 row-span-2 border-forest-800 bg-forest-900 text-paper md:min-h-[300px]" href="#/products" data-cat="${esc(g.name)}">${bigImg?`<img src="${esc(bigImg)}" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-contain opacity-35 transition duration-700 group-hover:scale-105"/>`:''}<div class="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/60 to-forest-950/10"></div><div class="relative flex h-full flex-col"><span class="grid h-12 w-12 place-items-center rounded-xl bg-paper/10 text-paper transition">${iconFor(g.name)}</span><div class="mt-auto pt-8"><p class="font-display font-black text-3xl">${esc(g.name)}</p><p class="mt-1 text-xs text-forest-200">${esc(sub)}</p><p class="mt-3 flex items-center justify-between gap-2 text-[11px] text-forest-200"><span>${fmt(leaves.length)} زیرشاخه</span><span class="num">${fmt(g.count)} کالا</span></p></div></div></a>`
+    return `<a class="group relative overflow-hidden rounded-2xl border p-5 transition hover:-translate-y-0.5 hover:shadow-lift border-line bg-paper" href="#/products" data-cat="${esc(g.name)}"><div class="relative flex h-full flex-col"><span class="grid h-12 w-12 place-items-center rounded-xl bg-forest-50 text-forest-700 group-hover:bg-forest-800 group-hover:text-paper transition">${iconFor(g.name)}</span><div class="mt-auto pt-8"><p class="font-display font-black text-lg">${esc(g.name)}</p><p class="mt-1 text-xs text-mute">${esc(sub)}</p><p class="mt-3 flex items-center justify-between gap-2 text-[11px] text-steel"><span>${fmt(leaves.length)} زیرشاخه</span><span class="num">${fmt(g.count)} کالا</span></p></div></div></a>`
+   }).join('')
+  }
+ }
  const emptyRow = '<li class="py-3 text-xs text-mute">اطلاعات قیمت دریافت نشد؛ برای قیمت روز استعلام بگیرید.</li>';
  const priceList = doc.querySelector('section.relative.overflow-hidden ul.divide-y');
  if(priceList){
@@ -471,6 +510,17 @@ function home(){
    const label=step&&[...step.childNodes].find(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim()===from);
    if(label)label.textContent=to;
   }
+  sellerSection.classList.add('p2-seller-soon')
+  const sellerInner=sellerSection.querySelector(':scope > div.relative.mx-auto')||sellerSection.querySelector('div.relative.mx-auto.grid')
+  if(sellerInner){
+   sellerInner.classList.add('p2-seller-dim')
+   sellerInner.setAttribute('inert','')
+   sellerInner.setAttribute('aria-hidden','true')
+  }
+  sellerSection.querySelector('.sy-seller-scene')?.classList.add('p2-seller-dim')
+  if(!sellerSection.querySelector('[data-p2-seller-soon]')){
+   sellerSection.insertAdjacentHTML('beforeend',`<div class="p2-seller-soon-banner" data-p2-seller-soon role="status"><span class="p2-seller-soon-kicker">۰۷ · برای فروشندگان</span><span class="p2-seller-soon-typing">${soonHtml('soon-on-dark soon-xl')}</span><p class="p2-seller-soon-text">پنل فروشندگان متالینو به‌زودی فعال می‌شود؛ تا آن زمان ثبت‌نام و ورود به پنل فروشنده غیرفعال است.</p><span class="p2-seller-soon-note">این بخش موقتاً غیرفعال است</span></div>`)
+  }
  }
  const quoteSection=[...doc.querySelectorAll('h3')].find(heading=>heading.textContent.includes('یک درخواست، چند قیمت، یک انتخاب'))?.closest('section');
  if(quoteSection){
@@ -484,9 +534,7 @@ function home(){
   const freightGrid=freightSection.querySelector('.mt-4.grid.grid-cols-2.gap-px');
   if(freightGrid){const cells=freightGrid.children;const labels=[['هزینهٔ تقریبی حمل','پس از بررسی مسیر و بار توسط فروشنده'],['زمان تحویل','وابسته به مسیر و فروشنده'],['نوع خودرو','پس از بررسی مقدار و شرایط بار'],['مسافت جاده‌ای','پس از تعیین مبدأ و مقصد محاسبه می‌شود']];[...cells].forEach((cell,i)=>{if(labels[i])cell.innerHTML=i===0?`<span class="block text-mute text-xs">${labels[i][0]}</span><b id="transportPrice" class="mt-1 block text-sm" role="status" aria-live="polite">${labels[i][1]}</b>`:`<span class="block text-mute text-xs">${labels[i][0]}</span><b class="mt-1 block text-sm">${labels[i][1]}</b>`})}
   if(!freightSection.querySelector('[data-p2-freight]')){
-   const cities=[...new Set(products.map(p=>p.city).filter(Boolean))].slice(0,12)
-   const cityOptions=cities.length?cities.map(c=>`<option>${esc(c)}</option>`).join(''):'<option>شهر ثبت نشده</option>'
-   freightSection.insertAdjacentHTML('beforeend',`<div class="p2-freight" data-p2-freight><div class="p2-freight-map" aria-hidden="true"><svg viewBox="0 0 320 170" role="presentation"><defs><pattern id="p2map" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="rgba(11,107,79,.08)"/></pattern></defs><rect width="320" height="170" fill="url(#p2map)"/><path d="M46 118C92 42 208 148 274 54" fill="none" stroke="rgba(11,107,79,.55)" stroke-width="2.4" stroke-dasharray="7 6"/><circle cx="46" cy="118" r="7" fill="#0B6B4F"/><circle cx="46" cy="118" r="14" fill="rgba(11,107,79,.15)"/><circle cx="274" cy="54" r="7" fill="#F28C28"/><circle cx="274" cy="54" r="14" fill="rgba(242,140,40,.18)"/></svg><span class="p2-freight-map-note">نمای شماتیک مسیر — نقشهٔ واقعی پس از اتصال سرویس</span></div><div class="p2-freight-form"><div class="p2-freight-selects"><label><span>مبدأ</span><select aria-label="شهر مبدأ">${cityOptions}</select></label><label><span>مقصد</span><select aria-label="شهر مقصد">${cityOptions}</select></label></div><div class="p2-freight-actions"><button type="button" class="btn-primary" aria-disabled="true" title="پس از اتصال سرویس نقشه فعال می‌شود">محاسبهٔ مسیر و کرایه</button><a class="btn-outline" href="#/logistics" data-go="logistics">ثبت درخواست حمل</a></div><p class="p2-demo-note">محتوای نمونه — سرویس نقشه و مدل محاسبهٔ کرایه هنوز انتخاب نشده است؛ مسافت، زمان و کرایه پس از فعال‌سازی سرویس نمایش داده می‌شود.</p></div></div>`)
+   freightSection.insertAdjacentHTML('beforeend',`<div class="p2-freight" data-p2-freight><div class="p2-freight-map" aria-hidden="true"><svg viewBox="0 0 320 170" role="presentation"><defs><pattern id="p2map" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="rgba(11,107,79,.08)"/></pattern></defs><rect width="320" height="170" fill="url(#p2map)"/><path d="M46 118C92 42 208 148 274 54" fill="none" stroke="rgba(11,107,79,.55)" stroke-width="2.4" stroke-dasharray="7 6"/><circle cx="46" cy="118" r="7" fill="#0B6B4F"/><circle cx="46" cy="118" r="14" fill="rgba(11,107,79,.15)"/><circle cx="274" cy="54" r="7" fill="#F28C28"/><circle cx="274" cy="54" r="14" fill="rgba(242,140,40,.18)"/></svg><span class="p2-freight-map-note">نمای شماتیک مسیر — نقشهٔ واقعی پس از اتصال سرویس</span></div><div class="p2-freight-form"><div class="p2-freight-selects">${cityPickerHtml('freight-panel',{origin:'تهران',destination:'اصفهان'})}</div><div class="p2-freight-actions"><button type="button" class="btn-primary" aria-disabled="true" title="پس از اتصال سرویس نقشه فعال می‌شود">محاسبهٔ مسیر و کرایه</button><a class="btn-outline" href="#/logistics" data-go="logistics">ثبت درخواست حمل</a></div><p class="p2-demo-note">محتوای نمونه — سرویس نقشه و مدل محاسبهٔ کرایه هنوز انتخاب نشده است؛ مسافت، زمان و کرایه پس از فعال‌سازی سرویس نمایش داده می‌شود.</p></div></div>`)
   }
  }
  const faqSection=[...doc.querySelectorAll('section')].find(sec=>sec.querySelector('h2')?.textContent.includes('پاسخ‌های کوتاه'))
@@ -2516,7 +2564,7 @@ document.addEventListener('click',e=>{
     if(a==='faq'){ e.preventDefault(); faqToggle(act); return }
   }
   const cat=t.closest('[data-cat]')
-  if(cat){ e.preventDefault(); setMega(false); setDrawer(false); filter(cat.dataset.cat); return }
+  if(cat){ e.preventDefault(); setMega(false); setDrawer(false); const root=cat.dataset.cat; const names=homeRootGroups[root]||[root]; setMarketPending({group:{label:root,names},q:''}); go('products'); return }
   const support=t.closest('[data-act="smart-support"]')
   if(support){ e.preventDefault(); const launch=document.querySelector('.gd-launch'); if(launch)launch.click(); else if(state.user)go('ai'); else { state.toast={message:'برای گفتگو با پشتیبانی هوشمند ابتدا وارد حساب شوید.',tone:'warning'}; go('login') } return }
   const tickerToggle=t.closest('[data-p2-ticker-toggle]')
@@ -2549,7 +2597,7 @@ document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-act]'); if(!f) return
   e.preventDefault()
   const q=(new FormData(f).get('q')||$('#heroQ',f)?.value||'').toString().trim()
-  state.query=q; state.category='همه'; state.root='همه'; state.size=''; state.visibleCount=60; setDrawer(false); go('products')
+  state.query=q; state.category='همه'; state.root='همه'; state.size=''; state.visibleCount=60; setDrawer(false); setMarketPending({cat:null,group:null,factory:'',size:'',q}); go('products')
 })
 document.addEventListener('submit',e=>{
  const news=e.target.closest('[data-p2-news-form]')
@@ -2584,6 +2632,7 @@ document.addEventListener('submit',e=>{
 })
 document.addEventListener('input',e=>{ if(e.target.matches('[data-act="transport"]')) transportEstimate() })
 document.addEventListener('change',e=>{ const sel=e.target.closest?.('[data-lang-select]'); if(sel) setLanguage(sel.value) })
+document.addEventListener('citychange',e=>{ if(e.target.closest?.('[data-city-picker]')) transportEstimate() })
 document.addEventListener('pointerover',e=>{
  if(e.pointerType==='mouse'&&matchMedia('(hover: hover)').matches&&e.target.closest('[data-act="mega"]'))setMega(true)
 })
@@ -2611,7 +2660,6 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();setMega(false);$('[data-act="mega"]')?.focus()
  }
 })
-let lastHeaderScrollY=window.scrollY
 window.addEventListener('scroll',()=>{
   const h=$('#siteHeader'); if(!h) return
   const y=window.scrollY
@@ -2619,8 +2667,4 @@ window.addEventListener('scroll',()=>{
   h.classList.toggle('border-transparent',!on); h.classList.toggle('border-line',on)
   h.classList.toggle('bg-paper',!on); h.classList.toggle('bg-paper/90',on); h.classList.toggle('backdrop-blur',on)
   h.classList.toggle('is-condensed',y>56)
-  const typing=document.activeElement?.id==='headerSearch'
-  if(y!==lastHeaderScrollY) h.classList.toggle('is-search-collapsed',y>160&&y>lastHeaderScrollY&&!typing)
-  else if(typing) h.classList.remove('is-search-collapsed')
-  lastHeaderScrollY=y
 },{passive:true})
