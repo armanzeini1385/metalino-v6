@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سفارش روی ریل کارخانه — متالینو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3EFE5;
+    --ink:#1F2E28;
+    --muted:#6B776F;
+    --forest:#20513C;
+    --forest-2:#2C6A50;
+    --line:#E2DACA;
+    --card:#FFFCF5;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"VazirmatnLocal","Vazirmatn","IRANSansX",Tahoma,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 85% -10%, #E9E2D0 0%, transparent 62%),
+      radial-gradient(900px 420px at 8% 110%, #E4EADF 0%, transparent 58%),
+      var(--paper);
+    min-height:100vh;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:26px 22px 40px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+  .eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--forest-2);margin-bottom:6px}
+  h1{margin:0 0 6px;font-size:clamp(22px,2.6vw,32px);font-weight:800;color:#17352A}
+  .lead{margin:0;color:var(--muted);font-size:14px;line-height:1.95;max-width:58rem}
+  .badge{flex:none;padding:8px 14px;border-radius:999px;background:#FFFCF5;border:1px solid var(--line);color:var(--forest);font-size:12px;font-weight:800;box-shadow:0 6px 16px -12px rgba(31,46,40,.5)}
+  .layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  .stage-col{display:grid;gap:18px;min-width:0}
+  @media (max-width:980px){.layout{grid-template-columns:1fr}.stage-col{order:-1}}
+
+  .panel{display:grid;gap:14px;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 16px 36px -30px rgba(31,46,40,.55)}
+  .card h2{margin:0 0 12px;font-size:14px;font-weight:800;color:#274437;display:flex;align-items:center;gap:8px}
+  .card h2 span{font-size:11px;font-weight:600;color:var(--muted)}
+
+  .order-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .order-head b{font-size:16px;font-weight:800;color:#17352A;letter-spacing:.02em;direction:ltr}
+  .status{font-size:10.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap;border:1px solid #CFE2D3;background:#EAF2EA;color:#236246;transition:.2s}
+  .status.st-review{background:#F6EDD8;border-color:#E7D7B2;color:#8A5A16}
+  .status.st-prod{background:#EAF2EA;border-color:#CFE2D3;color:#236246}
+  .status.st-load{background:#E8EEF5;border-color:#CBD9E8;color:#33567A}
+  .status.st-done{background:#DCEBDE;border-color:#BFD9C5;color:#1D4A35}
+  .order-sub{margin:6px 0 10px;font-size:12px;color:var(--muted);line-height:1.8}
+  .order-rows{display:grid;gap:6px;border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+  .order-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+  .order-row span{color:var(--muted)}
+  .order-row b{font-size:12px;font-weight:800;color:#2E463B}
+  .order-total{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:2px solid #D8CFBC;margin-top:12px;padding-top:11px;font-size:12.5px;font-weight:800;color:#223B2F}
+  .order-total b{font-size:15px;color:var(--forest);white-space:nowrap}
+
+  .stages{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+  .stage-btn{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;border:1px solid transparent;background:transparent;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;color:#51605A;text-align:right}
+  .stage-btn b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#EFEADF;color:#5C6A62;font-size:12px}
+  .stage-btn .st-name{display:block;line-height:1.6}
+  .stage-btn small{display:block;font-size:10px;font-weight:600;color:#98A29B;margin-top:1px}
+  .stage-btn:hover{background:#F6F2E8}
+  .stage-btn.is-on{background:var(--forest);color:#fff}
+  .stage-btn.is-on b{background:rgba(255,255,255,.2);color:#fff}
+  .stage-btn.is-on small{color:rgba(255,255,255,.6)}
+  .stage-btn.is-done{color:#2C6A50}
+  .stage-btn.is-done b{background:#DCEBDE;color:#236246}
+  .stage-btn.is-done small{color:#7C9C86}
+
+  .info{display:grid;gap:6px}
+  .info h3{margin:0;font-size:14.5px;font-weight:800;color:#1D3B2E}
+  .info p{margin:0;font-size:12.5px;line-height:2;color:#5A6862}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chip{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#F0EBDE;color:#5F6B4E;border:1px solid #E4DCC8}
+  .controls{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+  .btn{border:1px solid var(--line);background:#FFFEF9;border-radius:12px;padding:9px 10px;font:inherit;font-size:12.5px;font-weight:800;color:#33443C;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:#B9CBBF}
+  .btn.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+  .btn.primary:hover{background:#1A4632}
+  .btn.icon{width:40px;padding:0;display:grid;place-items:center;font-size:15px}
+  .foot{font-size:11.5px;line-height:1.9;color:#8A958D;margin:0}
+
+  .canvas-card{position:relative;min-height:600px;border-radius:24px;overflow:hidden;background:#F5EEDC;box-shadow:inset 0 0 0 1px rgba(23,53,42,.06),0 30px 60px -42px rgba(23,53,42,.65)}
+  .canvas-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 95% at 50% 36%, rgba(255,252,244,0) 54%, rgba(190,171,133,.3) 100%);z-index:1}
+  @media (max-width:980px){.canvas-card{min-height:460px}}
+  #scene{position:absolute;inset:0}
+  #scene canvas{display:block;cursor:grab}
+  #scene canvas:active{cursor:grabbing}
+  .hud{position:absolute;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:12px;background:rgba(255,253,246,.88);color:#20362C;font-size:11.5px;font-weight:800;backdrop-filter:blur(6px);box-shadow:0 8px 18px -14px rgba(0,0,0,.5);z-index:2}
+  .hud.top{top:14px;inset-inline-start:14px}
+  .hud .dot{width:6px;height:6px;border-radius:50%;background:#3C8A62}
+  .hud.specs{bottom:14px;inset-inline-start:14px;font-weight:700;max-width:calc(100% - 28px);line-height:1.7;display:none}
+  .hud.bottom{bottom:14px;inset-inline-end:14px;font-weight:600;color:#4C5A53;background:rgba(255,253,246,.78)}
+  @media (max-width:560px){.hud.bottom{display:none}}
+  .progress{position:absolute;bottom:0;inset-inline:0;height:4px;background:rgba(23,53,42,.14);z-index:2}
+  .progress i{display:block;height:100%;width:50%;background:#2C6A50;transition:width .45s cubic-bezier(.2,.7,.2,1);border-radius:0 4px 4px 0}
+  .fallback{position:absolute;inset:0;display:none;place-content:center;padding:24px;text-align:center;font-size:13px;line-height:2;color:#42524B;z-index:3}
+
+  .lines-head,.line-row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:center}
+  .lines-head{font-size:11px;font-weight:800;color:var(--muted);padding:0 6px 7px}
+  .line-row{padding:9px 6px;border-top:1px dashed var(--line);font-size:12.5px}
+  .line-row .nm{font-weight:800;color:#2E463B;display:flex;flex-direction:column;gap:2px}
+  .line-row .nm small{font-weight:600;color:var(--muted);font-size:10.5px}
+  .line-row .qty{font-weight:800;color:var(--forest);text-align:right}
+  .line-row .unit{font-size:11.5px;font-weight:700;color:#4C5A53;text-align:left;direction:rtl}
+  .line-row .amt{font-weight:800;color:#1D3A2C;white-space:nowrap;text-align:left;direction:rtl}
+  .lines-total{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:2px solid #D8CFBC;margin-top:4px;padding-top:11px;font-size:13px;font-weight:800;color:#223B2F}
+  .lines-total b{font-size:17px;color:var(--forest);white-space:nowrap}
+  @media (max-width:700px){
+    .lines-head{display:none}
+    .line-row{grid-template-columns:1fr 1fr;row-gap:7px}
+    .line-row .unit{text-align:right}
+    .line-row .amt{grid-column:1/-1;text-align:left;font-size:11.5px}
+    .lines-total{flex-wrap:wrap}
+  }
+
+  @font-face{font-family:'VazirmatnLocal';src:url('../fonts/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+  @font-face{font-family:'VazirmatnLocal';src:url('../fonts/Vazirmatn-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+  @font-face{font-family:'VazirmatnLocal';src:url('../fonts/Vazirmatn-ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap}
+  .embed .wrap{max-width:none;padding:0}
+  .embed header.top{display:none}
+  .embed .canvas-card{min-height:520px}
+  .status.st-cancel{background:#FAE9E6;color:#A33A32;border-color:#E8C6C1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="eyebrow">نمونهٔ ماژول · بخش سفارش‌ها</span>
+      <h1>سفارش روی ریل کارخانه</h1>
+      <p class="lead">
+        وضعیت یک سفارش را مثل خط تولید کارخانه ببینید: واگن حامل بار از ایستگاه ثبت سفارش راه می‌افتد،
+        از خط برش و کنترل کیفیت رد می‌شود و زیر جرثقیل بارگیری، بار روی تریلی می‌نشیند و از درِ خروج بیرون می‌رود.
+        روی هر ایستگاه کلیک کنید یا «پخش» را بزنید تا سفارش مرحله‌به‌مرحله روی ریل جلو برود.
+      </p>
+    </div>
+    <span class="badge" id="orderBadge">—</span>
+  </header>
+
+  <div class="layout">
+    <aside class="panel">
+      <section class="card">
+        <h2>سفارش در جریان <span id="orderTag">—</span></h2>
+        <div class="order-head">
+          <b id="orderCode">—</b>
+          <span class="status st-review" id="orderStatus">—</span>
+        </div>
+        <p class="order-sub" id="orderSub">—</p>
+        <div class="chips" id="orderChips"></div>
+        <div class="order-rows">
+          <div class="order-row"><span>تاریخ ثبت</span><b id="rowCreated">—</b></div>
+          <div class="order-row"><span>فروشنده</span><b id="rowVendor">—</b></div>
+          <div class="order-row"><span>مقصد</span><b id="rowCity">—</b></div>
+          <div class="order-row"><span>زمان تحویل</span><b id="rowEta">—</b></div>
+        </div>
+        <div class="order-total"><span>مبلغ سفارش</span><b id="orderTotal">—</b></div>
+      </section>
+
+      <section class="card">
+        <h2>ایستگاه‌های ریل <span>وضعیت ثبت‌شدهٔ سفارش</span></h2>
+        <ol class="stages" id="stages"></ol>
+      </section>
+
+      <section class="card">
+        <div class="info">
+          <h3 id="infoTitle">—</h3>
+          <p id="infoText">—</p>
+          <div class="chips" id="infoChips"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="controls">
+          <button type="button" class="btn primary" id="playBtn">پخش مرحله‌به‌مرحله</button>
+          <button type="button" class="btn icon" id="prevBtn" aria-label="ایستگاه قبل">›</button>
+          <button type="button" class="btn icon" id="nextBtn" aria-label="ایستگاه بعد">‹</button>
+        </div>
+        <p class="foot" style="margin-top:10px">این صحنه وضعیت ثبت‌شدهٔ همان سفارش را نشان می‌دهد؛ هر ایستگاه با رویدادهای واقعی سامانه هم‌گام است.</p>
+      </section>
+    </aside>
+
+    <div class="stage-col">
+      <section class="canvas-card" aria-label="صحنهٔ سه‌بعدی کارخانه و ریل سفارش">
+        <div id="scene"></div>
+        <div class="hud top"><span class="dot"></span><span id="hudOrder">—</span><span style="color:#8A958D">·</span><span id="hudStage">—</span></div>
+        <div class="hud specs" id="hudSpecs">—</div>
+        <div class="hud bottom">کشیدن تصویر = چرخش ملایم کارخانه</div>
+        <div class="progress"><i id="progressBar" style="width:0"></i></div>
+        <div class="fallback" id="fallback">نمایش سه‌بعدی در این مرورگر بالا نیامد؛ فایل را در مرورگر به‌روز باز کنید.</div>
+      </section>
+
+      <section class="card" aria-label="اقلام سفارش">
+        <h2>اقلام سفارش <span id="linesHint">—</span></h2>
+        <div class="lines-head"><span>قلم کالا</span><span>مقدار</span><span>نرخ واحد (تومان)</span><span>مبلغ</span></div>
+        <div id="lineRows"></div>
+        <div class="lines-total"><span>جمع سفارش</span><b id="linesTotal">—</b></div>
+        <p class="foot" style="margin:10px 0 0">ارقام از سفارش ثبت‌شده خوانده می‌شوند؛ وزن نهایی با باسکول و قیمت قطعی با پیش‌فاکتور مشخص می‌شود.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="./three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var hasWebGL = (function () {
+    try {
+      var c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (e) { return false; }
+  })();
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FA = '۰۱۲۳۴۵۶۷۸۹';
+  function fa(n) { return String(n).replace(/\d/g, function (d) { return FA[+d]; }); }
+  function money(n) { return fa(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '٬')) + ' تومان'; }
+
+  /* ---------------------------------------------------------------- data */
+
+  var STATIONS = [
+    {
+      key: 'order', name: 'ثبت سفارش', ang: 197, rad: 8.9, signY: 3.75,
+      time: 'ثبت نشده',
+      text: 'سفارش در سامانهٔ متالینو ثبت می‌شود و برای بررسی موجودی و شرایط به فروشنده ارسال می‌شود.',
+      chips: ['ثبت در سامانه']
+    },
+    {
+      key: 'approve', name: 'تأیید و پیش‌فاکتور', ang: 167, rad: 8.9, signY: 3.6,
+      time: 'ثبت نشده',
+      text: 'فروشنده موجودی و شرایط فروش را بررسی می‌کند و تأیید یا پیش‌فاکتور در سامانه ثبت می‌شود.',
+      chips: ['بررسی موجودی']
+    },
+    {
+      key: 'cut', name: 'برش و تولید', ang: 228, rad: 8.6, signY: 4.25,
+      time: 'ثبت نشده',
+      text: 'اقلام طبق مشخصات سفارش آماده، اندازه‌زنی و بسته‌بندی می‌شوند.',
+      chips: ['آماده‌سازی اقلام']
+    },
+    {
+      key: 'qc', name: 'کنترل کیفیت', ang: 252, rad: 7.1, signY: 4.1,
+      time: 'ثبت نشده',
+      text: 'ابعاد، وزن و مدارک کیفی محموله کنترل می‌شود.',
+      chips: ['کنترل کیفی']
+    },
+    {
+      key: 'load', name: 'بارگیری', ang: 338, rad: 7.1, signY: 5.15,
+      time: 'ثبت نشده',
+      text: 'محموله آماده و روی خودروی حمل بارگیری می‌شود.',
+      chips: ['بارگیری']
+    },
+    {
+      key: 'ship', name: 'ارسال و تحویل', ang: 38, rad: 7.9, signY: 4.15,
+      time: 'ثبت نشده',
+      text: 'محموله از انبار خارج و به سمت مقصد سفارش ارسال می‌شود.',
+      chips: ['ارسال به مقصد']
+    }
+  ];
+
+  /* ---------------------------------------------------------------- ui data */
+
+  function el(id) { return document.getElementById(id); }
+  var stagesEl = el('stages');
+  var infoTitle = el('infoTitle');
+  var infoText = el('infoText');
+  var infoChips = el('infoChips');
+  var hudStage = el('hudStage');
+  var progressBar = el('progressBar');
+  var playBtn = el('playBtn');
+  var prevBtn = el('prevBtn');
+  var nextBtn = el('nextBtn');
+  var orderStatus = el('orderStatus');
+  var orderBadge = el('orderBadge');
+  var orderTag = el('orderTag');
+  var orderCode = el('orderCode');
+  var orderSub = el('orderSub');
+  var orderChips = el('orderChips');
+  var rowCreated = el('rowCreated');
+  var rowVendor = el('rowVendor');
+  var rowCity = el('rowCity');
+  var rowEta = el('rowEta');
+  var hudOrder = el('hudOrder');
+  var hudSpecs = el('hudSpecs');
+  var linesHint = el('linesHint');
+  var orderTotalEl = el('orderTotal');
+  var lineRowsEl = el('lineRows');
+  var linesTotalEl = el('linesTotal');
+  var fallbackEl = el('fallback');
+
+  var stage = 0;
+  var autoTimer = null;
+  var DATA = null;
+
+  function fmtQty(q, unit) {
+    if (q === '' || q === null || q === undefined) return '—';
+    var n = Number(q);
+    return (Number.isFinite(n) ? fa(String(n)) : String(q)) + (unit ? ' ' + unit : '');
+  }
+
+  function renderStageList() {
+    stagesEl.innerHTML = STATIONS.map(function (s, i) {
+      return '<li><button type="button" class="stage-btn" data-i="' + i + '">' +
+        '<b>' + fa(i + 1) + '</b>' +
+        '<span class="st-name">' + s.name + '<small>' + s.time + '</small></span>' +
+        '</button></li>';
+    }).join('');
+  }
+
+  function renderChips(list) {
+    orderChips.innerHTML = '';
+    (list || []).slice(0, 5).forEach(function (text) {
+      var span = document.createElement('span');
+      span.className = 'chip';
+      span.textContent = text;
+      orderChips.appendChild(span);
+    });
+  }
+
+  function renderLines() {
+    lineRowsEl.innerHTML = '';
+    var lines = DATA && Array.isArray(DATA.lines) ? DATA.lines : [];
+    if (!lines.length) {
+      var empty = document.createElement('p');
+      empty.className = 'foot';
+      empty.style.margin = '4px 0';
+      empty.textContent = 'برای این سفارش قلمی ثبت نشده است.';
+      lineRowsEl.appendChild(empty);
+    } else {
+      lines.forEach(function (l) {
+        var row = document.createElement('div');
+        row.className = 'line-row';
+        var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = l.name || 'قلم کالا';
+        if (l.sub) { var sm = document.createElement('small'); sm.textContent = l.sub; nm.appendChild(sm); }
+        var qty = document.createElement('span'); qty.className = 'qty'; qty.textContent = fmtQty(l.qty, l.unit);
+        var rate = document.createElement('span'); rate.className = 'unit'; rate.textContent = l.rateText || '—';
+        var amt = document.createElement('span'); amt.className = 'amt'; amt.textContent = l.amountText || '—';
+        row.appendChild(nm); row.appendChild(qty); row.appendChild(rate); row.appendChild(amt);
+        lineRowsEl.appendChild(row);
+      });
+    }
+    orderTotalEl.textContent = DATA ? (DATA.totalText || '—') : '—';
+    linesTotalEl.textContent = DATA ? (DATA.totalText || '—') : '—';
+    linesHint.textContent = DATA ? (lines.length ? fa(String(lines.length)) + ' قلم' : 'بدون قلم') : '—';
+  }
+
+  function applyOrder(d) {
+    if (!d || !d.code) return;
+    DATA = d;
+    orderBadge.textContent = d.code + ' · ' + fa(String(STATIONS.length)) + ' ایستگاه';
+    orderTag.textContent = d.statusLabel || '—';
+    orderCode.textContent = d.code;
+    orderSub.textContent = d.sub || '—';
+    rowCreated.textContent = d.createdText || 'ثبت نشده';
+    rowVendor.textContent = d.vendorText || 'ثبت نشده';
+    rowCity.textContent = d.cityText || 'ثبت نشده';
+    rowEta.textContent = d.etaText || 'ثبت نشده';
+    hudOrder.textContent = 'سفارش ' + d.code;
+    hudSpecs.textContent = d.summary || '—';
+    if (Array.isArray(d.stationTimes)) {
+      for (var i = 0; i < STATIONS.length; i++) STATIONS[i].time = d.stationTimes[i] || 'ثبت نشده';
+    }
+    renderStageList();
+    renderChips(d.chips);
+    renderLines();
+    stage = Math.max(0, Math.min(STATIONS.length - 1, Number(d.stage) || 0));
+    stopPlay();
+    applyStage();
+    updateUi();
+    postHeight();
+  }
+
+  renderStageList();
+  renderLines();
+
+  /* ---------------------------------------------------------------- three */
+
+  var scene, camera, renderer, host = document.getElementById('scene'), rootGroup;
+  var trolley, trolleyLoad, truckGroup, truckLoad, bladeGroup, hookGroup, scannerMat, barrierGroup;
+  var rings = [], segDots = [], signData = [];
+  var sceneReady = false;
+  var RAIL_R = 7.1;
+  function rad(d) { return d * Math.PI / 180; }
+  function wrapPi(a) { return ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; }
+  var trolleyAngCur = rad(stage >= 4 ? STATIONS[4].ang : STATIONS[stage].ang);
+  var trolleyAngTarget = trolleyAngCur;
+  var truckZTarget = -0.9, barrierTarget = 0;
+  var rotCurrent = 0, rotTarget = 0;
+
+  function stdMat(color, extra) {
+    return new THREE.MeshStandardMaterial(Object.assign({
+      color: new THREE.Color(color), roughness: 0.86, metalness: 0.05
+    }, extra || {}));
+  }
+
+  function box(parent, w, h, d, mtl, x, y, z) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mtl);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function cyl(parent, rt, rb, h, mtl, x, y, z, seg) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 12), mtl);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  /* soft contact shadow blob (diorama trick) */
+  var blobTex = (function () {
+    var c = document.createElement('canvas');
+    c.width = c.height = 128;
+    var g = c.getContext('2d');
+    var gr = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(52,44,30,.42)');
+    gr.addColorStop(0.65, 'rgba(52,44,30,.16)');
+    gr.addColorStop(1, 'rgba(52,44,30,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    var t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  function contactShadow(parent, x, z, r, op) {
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(r * 2, r * 2),
+      new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: op || 0.5, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.013, z);
+    m.renderOrder = 1;
+    parent.add(m);
+    return m;
+  }
+
+  function initThree() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color('#F5EEDC');
+    scene.fog = new THREE.Fog(new THREE.Color('#F5EEDC'), 95, 190);
+
+    camera = new THREE.OrthographicCamera(-15, 15, 15, -15, 0.1, 260);
+    var dir = new THREE.Vector3(1, 0.9, 1.15).normalize();
+    camera.position.copy(dir.multiplyScalar(62));
+    camera.lookAt(0, 1.1, 0);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.07;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbf, 1.32));
+    var sun = new THREE.DirectionalLight(0xfff3dc, 2.4);
+    sun.position.set(16, 24, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -18;
+    sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 18;
+    sun.shadow.camera.bottom = -18;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 90;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
+    scene.add(sun);
+    var fill = new THREE.DirectionalLight(0xcfd9ff, 0.35);
+    fill.position.set(-14, 10, -10);
+    scene.add(fill);
+
+    var shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(160, 160),
+      new THREE.ShadowMaterial({ opacity: 0.13 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -1.07;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    resize();
+    window.addEventListener('resize', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
+  }
+
+  function resize() {
+    if (!renderer) return;
+    var w = host.clientWidth || 600;
+    var h = host.clientHeight || 500;
+    renderer.setSize(w, h, false);
+    var aspect = w / h;
+    var hHalf = Math.max(12.5, 8.55 * aspect);
+    var vHalf = hHalf / aspect;
+    camera.top = vHalf;
+    camera.bottom = -vHalf;
+    camera.left = -hHalf;
+    camera.right = hHalf;
+    camera.updateProjectionMatrix();
+  }
+
+  function roundedRectShape(w, h, r) {
+    var s = new THREE.Shape();
+    var x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y);
+    s.lineTo(x + w - r, y);
+    s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h);
+    s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r);
+    s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+  }
+
+  /* ---------------------------------------------------------------- signs */
+
+  function canvasRoundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r);
+    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r);
+    g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+
+  function makeSign(title) {
+    var c = document.createElement('canvas');
+    c.width = 640; c.height = 240;
+    var g = c.getContext('2d');
+    g.direction = 'rtl';
+    canvasRoundRect(g, 6, 6, 628, 228, 44);
+    g.fillStyle = '#FFFCF5';
+    g.fill();
+    g.lineWidth = 6;
+    g.strokeStyle = '#D8CFBC';
+    g.stroke();
+    g.fillStyle = '#2C6A50';
+    canvasRoundRect(g, 590, 52, 16, 136, 8);
+    g.fill();
+    g.fillStyle = '#1D3A2C';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    var size = 68;
+    g.font = '800 ' + size + 'px Vazirmatn, Tahoma, sans-serif';
+    var tw = g.measureText(title).width;
+    if (tw > 540) {
+      size = Math.max(40, Math.floor(size * 540 / tw));
+      g.font = '800 ' + size + 'px Vazirmatn, Tahoma, sans-serif';
+    }
+    g.fillText(title, 300, 122);
+    var tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(3.05, 1.14, 1);
+    return sp;
+  }
+
+  function addSign(root, title, x, y, z) {
+    var sp = makeSign(title);
+    sp.position.set(x, y, z);
+    root.add(sp);
+    signData.push({ sprite: sp, base: sp.scale.clone() });
+    return sp;
+  }
+
+  /* ---------------------------------------------------------------- factory */
+
+  function buildFactory() {
+    rootGroup = new THREE.Group();
+
+    var P = {
+      slab: stdMat('#EFE6D0', { roughness: 0.95, side: THREE.DoubleSide }),
+      slabEdge: stdMat('#E2D5B8', { roughness: 0.95 }),
+      plaza: stdMat('#F4EEDF', { roughness: 0.97 }),
+      ballast: stdMat('#DCD2BB', { roughness: 0.95 }),
+      rail: stdMat('#8C8F89', { roughness: 0.5, metalness: 0.4 }),
+      sleeper: stdMat('#A08B6B', { roughness: 0.9 }),
+      concrete: stdMat('#D8D3C4', { roughness: 0.95 }),
+      road: stdMat('#DED8C9', { roughness: 0.95 }),
+      machine: stdMat('#B9BCB6', { roughness: 0.75 }),
+      machineDark: stdMat('#8B908B', { roughness: 0.7, metalness: 0.15 }),
+      orange: stdMat('#E8A33D', { roughness: 0.6 }),
+      yellow: stdMat('#F0B23F', { roughness: 0.6 }),
+      green: stdMat('#3F8A5F', { roughness: 0.72 }),
+      greenDark: stdMat('#2F724D', { roughness: 0.72 }),
+      truckCab: stdMat('#4D8E5C', { roughness: 0.55 }),
+      steel: stdMat('#AEB6B0', { roughness: 0.5, metalness: 0.35 }),
+      steelDark: stdMat('#7C8680', { metalness: 0.4, roughness: 0.5 }),
+      wood: stdMat('#B98A56', { roughness: 0.85 }),
+      woodDark: stdMat('#8F6238', { roughness: 0.85 }),
+      wall: stdMat('#F7F3E7', { roughness: 0.95 }),
+      roofA: stdMat('#E7DCC2', { roughness: 0.9 }),
+      paper: stdMat('#FDF9EF', { roughness: 0.9 }),
+      screen: stdMat('#43596B', { roughness: 0.4 }),
+      glass: stdMat('#4E657C', { roughness: 0.25, metalness: 0.2 }),
+      pale: stdMat('#E9E3D3', { roughness: 0.9 }),
+      tree1: stdMat('#6FA05C', { roughness: 0.9 }),
+      tree2: stdMat('#7FAE66', { roughness: 0.9 }),
+      trunk: stdMat('#8A6A4A', { roughness: 0.9 }),
+      red: stdMat('#C85444', { roughness: 0.7 })
+    };
+
+    var i, k;
+
+    /* round platform */
+    var prof = [
+      new THREE.Vector2(0, -1.05),
+      new THREE.Vector2(10.55, -1.05),
+      new THREE.Vector2(11.15, -0.94),
+      new THREE.Vector2(11.45, -0.72),
+      new THREE.Vector2(11.55, -0.44),
+      new THREE.Vector2(11.55, -0.12),
+      new THREE.Vector2(11.28, 0.0),
+      new THREE.Vector2(0, 0)
+    ];
+    var disc = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), P.slab);
+    disc.castShadow = true;
+    disc.receiveShadow = true;
+    rootGroup.add(disc);
+
+    var plaza = new THREE.Mesh(new THREE.CircleGeometry(10.15, 80), P.plaza);
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.y = 0.004;
+    plaza.receiveShadow = true;
+    rootGroup.add(plaza);
+
+    var groove = new THREE.Mesh(new THREE.RingGeometry(9.95, 10.15, 80), P.slabEdge);
+    groove.rotation.x = -Math.PI / 2;
+    groove.position.y = 0.006;
+    rootGroup.add(groove);
+
+    var medallion = new THREE.Mesh(new THREE.RingGeometry(3.18, 3.34, 64), P.slabEdge);
+    medallion.rotation.x = -Math.PI / 2;
+    medallion.position.y = 0.006;
+    rootGroup.add(medallion);
+
+    var innerRing = new THREE.Mesh(new THREE.RingGeometry(1.62, 1.7, 56), P.slabEdge);
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.005;
+    rootGroup.add(innerRing);
+
+    /* circular rail */
+    var ballast = new THREE.Mesh(new THREE.RingGeometry(RAIL_R - 0.8, RAIL_R + 0.8, 96), P.ballast);
+    ballast.rotation.x = -Math.PI / 2;
+    ballast.position.y = 0.012;
+    ballast.receiveShadow = true;
+    rootGroup.add(ballast);
+
+    for (i = 0; i < 40; i++) {
+      var th = i * Math.PI * 2 / 40;
+      var sl = box(rootGroup, 0.3, 0.05, 1.35, P.sleeper, Math.cos(th) * RAIL_R, 0.04, Math.sin(th) * RAIL_R);
+      sl.rotation.y = -th - Math.PI / 2;
+    }
+    var railGeo1 = new THREE.TorusGeometry(RAIL_R - 0.3, 0.045, 6, 150);
+    railGeo1.rotateX(Math.PI / 2);
+    var r1 = new THREE.Mesh(railGeo1, P.rail);
+    r1.position.y = 0.09;
+    r1.receiveShadow = true;
+    rootGroup.add(r1);
+    var railGeo2 = new THREE.TorusGeometry(RAIL_R + 0.3, 0.045, 6, 150);
+    railGeo2.rotateX(Math.PI / 2);
+    var r2 = new THREE.Mesh(railGeo2, P.rail);
+    r2.position.y = 0.09;
+    rootGroup.add(r2);
+
+    /* progress dots along the ring between stations */
+    for (i = 0; i < STATIONS.length - 1; i++) {
+      var a = STATIONS[i].ang, b = STATIONS[i + 1].ang;
+      var dAng = ((b - a + 540) % 360) - 180;
+      var n = Math.max(4, Math.round(Math.abs(dAng) / 7));
+      var mats = [];
+      for (var j = 1; j < n; j++) {
+        var th2 = rad(a + dAng * j / n);
+        var m2 = stdMat('#D8CFB8', { roughness: 0.9 });
+        m2.emissive = new THREE.Color('#000000');
+        var dot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.03, 10), m2);
+        dot.position.set(Math.cos(th2) * RAIL_R, 0.03, Math.sin(th2) * RAIL_R);
+        dot.receiveShadow = true;
+        rootGroup.add(dot);
+        mats.push(m2);
+      }
+      segDots.push(mats);
+    }
+
+    /* station floor rings */
+    for (i = 0; i < STATIONS.length; i++) {
+      var ringMat = stdMat('#B9BFB4', { roughness: 0.8 });
+      ringMat.emissive = new THREE.Color('#B9BFB4');
+      ringMat.emissiveIntensity = 0.05;
+      var ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 0.97, 40), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      var th3 = rad(STATIONS[i].ang);
+      ring.position.set(Math.cos(th3) * RAIL_R, 0.022, Math.sin(th3) * RAIL_R);
+      ring.receiveShadow = true;
+      rootGroup.add(ring);
+      rings.push({ mesh: ring, mat: ringMat });
+    }
+
+    function stationGroup(st) {
+      var th = rad(st.ang);
+      var g = new THREE.Group();
+      g.position.set(Math.cos(th) * st.rad, 0, Math.sin(th) * st.rad);
+      g.rotation.y = -th - Math.PI / 2;
+      rootGroup.add(g);
+      return g;
+    }
+
+    /* shared scenery props */
+    function tree(x, z, s) {
+      var g = new THREE.Group();
+      cyl(g, 0.08 * s, 0.11 * s, 0.7 * s, P.trunk, 0, 0.35 * s, 0, 8);
+      var c1 = new THREE.Mesh(new THREE.SphereGeometry(0.6 * s, 10, 8), P.tree1);
+      c1.position.y = 1.05 * s;
+      c1.castShadow = true;
+      g.add(c1);
+      var c2 = new THREE.Mesh(new THREE.SphereGeometry(0.42 * s, 10, 8), P.tree2);
+      c2.position.set(0.3 * s, 1.42 * s, 0.16 * s);
+      c2.castShadow = true;
+      g.add(c2);
+      contactShadow(g, 0, 0, 0.95 * s, 0.55);
+      g.position.set(x, 0, z);
+      rootGroup.add(g);
+    }
+
+    function bush(x, z, s) {
+      var g = new THREE.Group();
+      var b1 = new THREE.Mesh(new THREE.SphereGeometry(0.3 * s, 8, 7), P.tree2);
+      b1.position.y = 0.23 * s;
+      b1.scale.y = 0.82;
+      b1.castShadow = true;
+      g.add(b1);
+      var b2 = new THREE.Mesh(new THREE.SphereGeometry(0.2 * s, 8, 7), P.tree1);
+      b2.position.set(0.26 * s, 0.15 * s, 0.12 * s);
+      b2.castShadow = true;
+      g.add(b2);
+      contactShadow(g, 0.1 * s, 0, 0.5 * s, 0.4);
+      g.position.set(x, 0, z);
+      rootGroup.add(g);
+    }
+
+    function pallet(parent, x, z, rot) {
+      var g = new THREE.Group();
+      box(g, 1.2, 0.09, 0.85, P.wood, 0, 0.045, 0);
+      box(g, 1.2, 0.04, 0.12, P.woodDark, 0, 0.11, -0.33);
+      box(g, 1.2, 0.04, 0.12, P.woodDark, 0, 0.11, 0);
+      box(g, 1.2, 0.04, 0.12, P.woodDark, 0, 0.11, 0.33);
+      g.position.set(x, 0, z);
+      g.rotation.y = rot || 0;
+      parent.add(g);
+      return g;
+    }
+
+    function coilStack(parent, x, z) {
+      var g = new THREE.Group();
+      g.position.set(x, 0, z);
+      parent.add(g);
+      pallet(g, 0, 0, 0);
+      function coil(cx, cy) {
+        var c1 = cyl(g, 0.42, 0.42, 0.34, P.steel, cx, cy, 0, 20);
+        c1.rotation.x = Math.PI / 2;
+        var c2 = cyl(g, 0.17, 0.17, 0.36, P.machineDark, cx, cy, 0, 14);
+        c2.rotation.x = Math.PI / 2;
+      }
+      coil(-0.28, 0.27);
+      coil(0.28, 0.27);
+      coil(0, 0.62);
+      contactShadow(g, 0, 0, 0.95, 0.5);
+    }
+
+    function beamStack(parent, x, z, rot, len) {
+      var g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rot || 0;
+      parent.add(g);
+      pallet(g, 0, 0, 0);
+      for (var r = 0; r < 3; r++) {
+        for (var c = 0; c < 2; c++) {
+          box(g, len, 0.13, 0.15, P.steel, 0, 0.19 + r * 0.14, (c - 0.5) * 0.24);
+        }
+      }
+      box(g, 0.06, 0.5, 0.5, P.orange, -len * 0.3, 0.35, 0);
+      contactShadow(g, 0, 0, len * 0.62, 0.45);
+    }
+
+    function crateStack(parent, x, z, rot) {
+      var g = new THREE.Group();
+      function crate(lx, ly, lz, cs, r2) {
+        var b = box(g, 0.62 * cs, 0.46 * cs, 0.62 * cs, P.wood, lx, ly + 0.23 * cs, lz);
+        b.rotation.y = r2 || 0;
+        var e = box(g, 0.64 * cs, 0.05 * cs, 0.64 * cs, P.woodDark, lx, ly + 0.455 * cs, lz);
+        e.rotation.y = r2 || 0;
+      }
+      crate(0, 0, 0, 1, 0.1);
+      crate(0.66, 0, 0.04, 1, -0.12);
+      crate(0.3, 0.47, 0.0, 0.9, 0.25);
+      g.position.set(x, 0, z);
+      g.rotation.y = rot || 0;
+      parent.add(g);
+      contactShadow(g, 0.3, 0, 1.05, 0.5);
+      return g;
+    }
+
+    function barrels(parent, x, z) {
+      var g = new THREE.Group();
+      var bm1 = stdMat('#B0684A', { roughness: 0.62 });
+      var bm2 = stdMat('#68808B', { roughness: 0.62 });
+      var spots = [[0, 0, bm1], [0.52, 0.1, bm2], [0.18, -0.5, bm1]];
+      for (var i = 0; i < spots.length; i++) {
+        cyl(g, 0.24, 0.24, 0.56, spots[i][2], spots[i][0], 0.28, spots[i][1], 14);
+        cyl(g, 0.255, 0.255, 0.035, P.steelDark, spots[i][0], 0.16, spots[i][1], 14);
+        cyl(g, 0.255, 0.255, 0.035, P.steelDark, spots[i][0], 0.4, spots[i][1], 14);
+      }
+      g.position.set(x, 0, z);
+      parent.add(g);
+      contactShadow(g, 0.25, 0, 0.85, 0.45);
+      return g;
+    }
+
+    function spool(parent, x, z, rot) {
+      var g = new THREE.Group();
+      var d1 = cyl(g, 0.42, 0.42, 0.09, P.woodDark, -0.3, 0.42, 0, 18);
+      d1.rotation.z = Math.PI / 2;
+      var d2 = cyl(g, 0.42, 0.42, 0.09, P.woodDark, 0.3, 0.42, 0, 18);
+      d2.rotation.z = Math.PI / 2;
+      var rl = cyl(g, 0.3, 0.3, 0.52, P.steel, 0, 0.42, 0, 18);
+      rl.rotation.z = Math.PI / 2;
+      g.position.set(x, 0, z);
+      g.rotation.y = rot || 0;
+      parent.add(g);
+      contactShadow(g, 0, 0, 0.7, 0.45);
+      return g;
+    }
+
+    /* station 1 - registration office */
+    var g1 = stationGroup(STATIONS[0]);
+    box(g1, 3.7, 0.1, 2.9, P.wall, 0, 0.05, 0);
+    box(g1, 3.7, 2.15, 0.12, P.wall, 0, 1.1, -1.28);
+    box(g1, 0.12, 2.15, 2.75, P.wall, -1.79, 1.1, 0.02);
+    box(g1, 0.12, 2.15, 1.7, P.wall, 1.79, 1.1, -0.55);
+    box(g1, 4.1, 0.16, 3.3, P.roofA, 0, 2.3, 0);
+    box(g1, 4.1, 0.07, 3.3, P.wall, 0, 2.18, 0);
+    box(g1, 4.14, 0.09, 0.1, P.green, 0, 2.36, 1.62);
+    box(g1, 4.14, 0.09, 0.1, P.green, 0, 2.36, -1.62);
+    box(g1, 0.1, 0.09, 3.34, P.green, 2.03, 2.36, 0);
+    box(g1, 0.1, 0.09, 3.34, P.green, -2.03, 2.36, 0);
+    box(g1, 3.74, 0.14, 0.06, P.slabEdge, 0, 0.1, -1.34);
+    box(g1, 0.06, 0.14, 2.82, P.slabEdge, -1.86, 0.1, 0.02);
+    box(g1, 0.06, 0.14, 1.76, P.slabEdge, 1.86, 0.1, -0.55);
+    box(g1, 0.14, 2.15, 0.14, P.pale, 1.72, 1.1, 1.34);
+    box(g1, 0.14, 2.15, 0.14, P.pale, -1.72, 1.1, 1.34);
+    box(g1, 3.58, 0.14, 0.14, P.pale, 0, 2.08, 1.34);
+    box(g1, 0.95, 0.6, 0.07, P.screen, 0.55, 1.62, -1.2);
+    box(g1, 0.55, 0.05, 0.4, P.steelDark, 0.55, 1.28, -1.2);
+    box(g1, 1.7, 0.08, 0.85, P.wood, 0.1, 0.76, 0.35);
+    box(g1, 0.07, 0.72, 0.07, P.woodDark, -0.65, 0.36, 0.0);
+    box(g1, 0.07, 0.72, 0.07, P.woodDark, -0.65, 0.36, 0.7);
+    box(g1, 0.07, 0.72, 0.07, P.woodDark, 0.85, 0.36, 0.0);
+    box(g1, 0.07, 0.72, 0.07, P.woodDark, 0.85, 0.36, 0.7);
+    box(g1, 0.1, 0.14, 0.1, P.steelDark, 0.42, 0.87, 0.35);
+    box(g1, 0.55, 0.36, 0.05, P.screen, 0.42, 1.1, 0.33);
+    box(g1, 0.5, 0.05, 0.36, P.paper, -0.3, 0.83, 0.3);
+    box(g1, 0.46, 0.05, 0.32, P.paper, -0.32, 0.88, 0.33);
+    box(g1, 0.5, 0.06, 0.4, P.paper, -1.0, 0.11, 0.85);
+    box(g1, 0.44, 0.06, 0.34, P.paper, -1.02, 0.17, 0.86);
+    box(g1, 0.58, 1.15, 0.52, P.greenDark, -1.25, 0.62, -0.85);
+    box(g1, 0.5, 1.35, 0.45, P.pale, 1.25, 0.72, -0.95);
+    box(g1, 0.4, 0.18, 0.4, P.green, 1.25, 1.5, -0.95);
+    cyl(g1, 0.2, 0.24, 0.07, P.machineDark, 0.1, 0.45, 1.05, 12);
+    cyl(g1, 0.04, 0.05, 0.42, P.steelDark, 0.1, 0.22, 1.05, 8);
+    g1.scale.set(1.12, 1.32, 1.06);
+
+    /* station 2 - approval office */
+    var g2 = stationGroup(STATIONS[1]);
+    box(g2, 3.3, 0.1, 2.6, P.wall, 0, 0.05, 0);
+    box(g2, 3.3, 2.0, 0.12, P.wall, 0, 1.05, -1.18);
+    box(g2, 0.12, 2.0, 2.5, P.wall, -1.62, 1.05, -0.01);
+    box(g2, 0.12, 2.0, 2.5, P.wall, 1.62, 1.05, -0.01);
+    box(g2, 2.5, 0.45, 0.1, P.wall, 0, 0.23, 1.22);
+    box(g2, 2.5, 0.4, 0.1, P.wall, 0, 1.85, 1.22);
+    box(g2, 1.75, 1.15, 0.05, P.glass, 0, 1.02, 1.2);
+    box(g2, 3.7, 0.18, 2.95, P.green, 0, 2.18, 0);
+    box(g2, 3.7, 0.1, 0.1, P.wall, 0, 2.07, 1.5);
+    box(g2, 1.6, 0.08, 0.8, P.wood, 0.2, 0.76, -0.1);
+    box(g2, 0.07, 0.72, 0.07, P.woodDark, -0.5, 0.36, -0.42);
+    box(g2, 0.07, 0.72, 0.07, P.woodDark, -0.5, 0.36, 0.22);
+    box(g2, 0.07, 0.72, 0.07, P.woodDark, 0.9, 0.36, -0.42);
+    box(g2, 0.07, 0.72, 0.07, P.woodDark, 0.9, 0.36, 0.22);
+    box(g2, 0.5, 0.34, 0.05, P.screen, 0.45, 1.08, -0.12);
+    box(g2, 0.5, 0.05, 0.34, P.paper, -0.15, 0.83, -0.05);
+    box(g2, 0.55, 0.75, 0.5, P.pale, 2.05, 0.4, 0.5);
+    box(g2, 0.4, 0.05, 0.3, P.paper, 2.05, 0.8, 0.55);
+    cyl(g2, 0.16, 0.2, 0.24, P.red, -2.0, 0.12, 1.0, 10);
+    var pl = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), P.tree2);
+    pl.position.set(-2.0, 0.45, 1.0);
+    pl.castShadow = true;
+    g2.add(pl);
+    g2.scale.set(1.12, 1.32, 1.06);
+
+    /* station 3 - cutting line */
+    var g3 = stationGroup(STATIONS[2]);
+    box(g3, 5.2, 0.14, 3.2, P.concrete, 0, 0.07, 0);
+    box(g3, 5.2, 0.05, 0.16, P.yellow, 0, 0.16, 1.48);
+    box(g3, 3.2, 0.5, 1.9, P.machineDark, 0, 0.42, -0.35);
+    box(g3, 0.55, 2.1, 2.0, P.machine, -1.75, 1.12, -0.35);
+    box(g3, 0.55, 2.1, 2.0, P.machine, 1.75, 1.12, -0.35);
+    box(g3, 4.05, 0.62, 2.0, P.machine, 0, 2.35, -0.35);
+    box(g3, 4.05, 0.52, 0.16, P.orange, 0, 2.06, 0.62);
+    bladeGroup = new THREE.Group();
+    box(bladeGroup, 0.95, 0.42, 0.55, P.orange, 0, 0, 0);
+    box(bladeGroup, 0.08, 0.5, 1.35, P.steelDark, 0, -0.44, 0);
+    bladeGroup.position.set(0, 1.65, 0.3);
+    g3.add(bladeGroup);
+    for (i = 0; i < 5; i++) {
+      var rr = cyl(g3, 0.09, 0.09, 1.25, P.steel, -1.0 + i * 0.5, 0.5, 1.0, 10);
+      rr.rotation.x = Math.PI / 2;
+    }
+    box(g3, 1.9, 0.05, 1.15, P.steel, 0, 0.57, 1.0);
+    box(g3, 1.86, 0.05, 1.1, P.machineDark, 0.02, 0.63, 1.0);
+    box(g3, 0.6, 0.95, 0.5, P.greenDark, -2.55, 0.62, 0.95);
+    box(g3, 0.4, 0.28, 0.05, P.screen, -2.55, 1.28, 0.95);
+    for (i = 0; i < 5; i++) {
+      cyl(g3, 0.035, 0.035, 0.9, P.yellow, -2.2 + i * 1.1, 0.5, -1.5, 8);
+    }
+    box(g3, 4.6, 0.05, 0.05, P.yellow, 0, 0.93, -1.5);
+    box(g3, 4.6, 0.05, 0.05, P.yellow, 0, 0.58, -1.5);
+    g3.scale.set(1.0, 1.35, 1.0);
+
+    /* station 4 - QC portal over the rail */
+    var g4 = stationGroup(STATIONS[3]);
+    box(g4, 0.9, 0.1, 0.7, P.concrete, 0, 0.05, 1.15);
+    box(g4, 0.9, 0.1, 0.7, P.concrete, 0, 0.05, -1.15);
+    box(g4, 0.6, 2.35, 0.32, P.machine, 0, 1.2, 1.15);
+    box(g4, 0.6, 2.35, 0.32, P.machine, 0, 1.2, -1.15);
+    box(g4, 0.62, 0.38, 3.0, P.machine, 0, 2.5, 0);
+    scannerMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#46DA84'),
+      transparent: true,
+      opacity: 0.3,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    var sheet = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.0), scannerMat);
+    sheet.rotation.y = Math.PI / 2;
+    sheet.position.set(0, 1.25, 0);
+    g4.add(sheet);
+    var barMat = stdMat('#3BAF62', { roughness: 0.4 });
+    barMat.emissive = new THREE.Color('#3BAF62');
+    barMat.emissiveIntensity = 0.9;
+    box(g4, 0.42, 0.16, 2.1, barMat, 0, 2.2, 0);
+    box(g4, 0.2, 0.03, 2.3, barMat, 0, 0.07, 0);
+    box(g4, 0.05, 2.0, 0.05, barMat, 0.34, 1.15, 1.0);
+    box(g4, 0.05, 2.0, 0.05, barMat, 0.34, 1.15, -1.0);
+    box(g4, 0.55, 1.05, 0.5, P.pale, 1.75, 0.55, 1.35);
+    box(g4, 0.4, 0.24, 0.06, P.screen, 1.75, 0.95, 1.61);
+    g4.scale.set(1.0, 1.28, 1.0);
+
+    /* station 5 - gantry crane over the rail */
+    var g5 = stationGroup(STATIONS[4]);
+    box(g5, 0.3, 3.05, 0.3, P.yellow, 0, 1.52, 1.75);
+    box(g5, 0.3, 3.05, 0.3, P.yellow, 0, 1.52, -1.75);
+    box(g5, 0.42, 0.4, 4.3, P.yellow, 0, 3.24, 0);
+    box(g5, 0.34, 0.3, 0.9, P.steelDark, 0, 2.95, 0.25);
+    hookGroup = new THREE.Group();
+    cyl(hookGroup, 0.022, 0.022, 1.8, P.steelDark, 0, 0.35, 0, 8);
+    box(hookGroup, 0.24, 0.3, 0.24, P.orange, 0, -0.62, 0);
+    box(hookGroup, 0.36, 0.1, 0.36, P.steelDark, 0, -0.82, 0);
+    hookGroup.position.set(0, 1.9, 0);
+    g5.add(hookGroup);
+    box(g5, 0.7, 0.08, 0.7, P.concrete, 0, 0.04, 1.75);
+    box(g5, 0.7, 0.08, 0.7, P.concrete, 0, 0.04, -1.75);
+    beamStack(g5, 2.5, -0.2, 0, 1.6);
+    g5.scale.set(1.0, 1.32, 1.0);
+
+    /* station 6 - truck gate */
+    var g6 = stationGroup(STATIONS[5]);
+    box(g6, 2.7, 0.04, 4.6, P.road, 0, 0.02, -1.25);
+    for (i = 0; i < 5; i++) {
+      box(g6, 0.12, 0.02, 0.5, P.paper, 0, 0.045, 0.6 - i * 0.95);
+    }
+    box(g6, 0.24, 2.5, 0.3, P.green, -1.55, 1.25, -1.15);
+    box(g6, 0.24, 2.5, 0.3, P.green, 1.55, 1.25, -1.15);
+    box(g6, 4.0, 0.2, 2.5, P.green, 0, 2.6, -1.15);
+    box(g6, 4.0, 0.08, 0.1, P.wall, 0, 2.48, 0.1);
+    box(g6, 0.14, 1.0, 0.14, P.steelDark, 1.45, 0.5, 1.0);
+    barrierGroup = new THREE.Group();
+    for (i = 0; i < 4; i++) {
+      box(barrierGroup, 0.55, 0.09, 0.09, i % 2 ? P.paper : P.red, -0.32 - i * 0.55, 0, 0);
+    }
+    barrierGroup.position.set(1.45, 0.92, 1.0);
+    g6.add(barrierGroup);
+    box(g6, 1.0, 1.5, 1.0, P.wall, -2.5, 0.75, 0.5);
+    box(g6, 1.2, 0.14, 1.2, P.green, -2.5, 1.57, 0.5);
+    box(g6, 0.55, 0.45, 0.06, P.glass, -2.5, 1.05, 1.02);
+
+    truckGroup = new THREE.Group();
+    box(truckGroup, 3.3, 0.14, 1.5, P.steelDark, 0, 0.72, 0);
+    box(truckGroup, 3.4, 0.1, 0.95, P.machineDark, 0, 0.6, 0);
+    box(truckGroup, 1.0, 0.95, 1.42, P.truckCab, 2.0, 1.16, 0);
+    box(truckGroup, 0.07, 0.42, 1.28, P.glass, 2.52, 1.42, 0);
+    box(truckGroup, 0.12, 0.2, 1.44, P.steelDark, 2.56, 0.62, 0);
+    var tx = [-1.15, 0.15, 1.8], tz = [-0.78, 0.78];
+    for (i = 0; i < 3; i++) {
+      for (k = 0; k < 2; k++) {
+        var tw = cyl(truckGroup, 0.3, 0.3, 0.18, P.machineDark, tx[i], 0.32, tz[k], 16);
+        tw.rotation.x = Math.PI / 2;
+      }
+    }
+    truckLoad = buildSteelLoad(P, 1.85);
+    truckLoad.position.set(-0.1, 0.84, 0);
+    truckGroup.add(truckLoad);
+    truckGroup.rotation.y = Math.PI / 2;
+    truckGroup.position.set(0, 0.02, -0.9);
+    g6.add(truckGroup);
+    contactShadow(truckGroup, 0, 0, 2.0, 0.42);
+    g6.scale.set(1.0, 1.3, 1.0);
+    truckGroup.scale.y = 1 / 1.3;
+
+    /* trolley on the ring */
+    trolley = new THREE.Group();
+    box(trolley, 2.3, 0.14, 1.4, P.yellow, 0, 0.36, 0);
+    box(trolley, 2.34, 0.08, 0.14, P.machineDark, 0, 0.27, -0.6);
+    box(trolley, 2.34, 0.08, 0.14, P.machineDark, 0, 0.27, 0.6);
+    box(trolley, 0.12, 0.18, 1.44, P.machineDark, -1.1, 0.28, 0);
+    box(trolley, 0.12, 0.18, 1.44, P.machineDark, 1.1, 0.28, 0);
+    var wx = [-0.8, 0.8], wz = [-0.58, 0.58];
+    for (i = 0; i < 2; i++) {
+      for (k = 0; k < 2; k++) {
+        var wheel = cyl(trolley, 0.17, 0.17, 0.12, P.machineDark, wx[i], 0.2, wz[k], 14);
+        wheel.rotation.x = Math.PI / 2;
+      }
+    }
+    trolleyLoad = buildSteelLoad(P, 1.85);
+    trolleyLoad.position.y = 0.47;
+    trolley.add(trolleyLoad);
+    contactShadow(trolley, 0, 0, 1.5, 0.5);
+    trolley.position.set(Math.cos(trolleyAngCur) * RAIL_R, 0.02, Math.sin(trolleyAngCur) * RAIL_R);
+    trolley.rotation.y = -trolleyAngCur - Math.PI / 2;
+    rootGroup.add(trolley);
+
+    /* scenery around the rim */
+    function at(ang, radius) {
+      var t = rad(ang);
+      return [Math.cos(t) * radius, Math.sin(t) * radius];
+    }
+    var tv = [
+      [60, 10.3, 1.05], [72, 10.25, 0.92], [84, 10.35, 1.12], [96, 10.2, 0.95],
+      [108, 10.3, 1.08], [120, 10.25, 0.88], [131, 10.3, 1.0],
+      [268, 10.3, 1.05], [280, 10.25, 0.9], [292, 10.3, 1.1],
+      [352, 10.25, 0.95], [2, 10.3, 1.1], [12, 10.25, 0.85]
+    ];
+    for (i = 0; i < tv.length; i++) {
+      var pt = at(tv[i][0], tv[i][1]);
+      tree(pt[0], pt[1], tv[i][2]);
+    }
+    var pc1 = at(147, 9.9);
+    coilStack(rootGroup, pc1[0], pc1[1]);
+    var pc2 = at(316, 9.8);
+    coilStack(rootGroup, pc2[0], pc2[1]);
+    var pb1 = at(302, 9.4);
+    beamStack(rootGroup, pb1[0], pb1[1], -rad(302) - Math.PI / 2, 1.7);
+
+    /* small yard props + bushes for a lived-in diorama */
+    var pr1 = at(90, 9.3);
+    crateStack(rootGroup, pr1[0], pr1[1], -rad(90) + 0.4);
+    var pr2 = at(54, 9.6);
+    crateStack(rootGroup, pr2[0], pr2[1], -rad(54) - 0.3);
+    var pr3 = at(99, 9.5);
+    barrels(rootGroup, pr3[0], pr3[1]);
+    var pr4 = at(288, 9.45);
+    barrels(rootGroup, pr4[0], pr4[1]);
+    var pr5 = at(295, 9.25);
+    spool(rootGroup, pr5[0], pr5[1], rad(80));
+    var bv = [[85, 9.0, 1.0], [121, 9.2, 0.85], [273, 9.1, 0.95], [347, 9.25, 0.9]];
+    for (i = 0; i < bv.length; i++) {
+      var bp = at(bv[i][0], bv[i][1]);
+      bush(bp[0], bp[1], bv[i][2]);
+    }
+
+    /* signs above the stations */
+    for (i = 0; i < STATIONS.length; i++) {
+      var st = STATIONS[i], th4 = rad(st.ang), sr = st.rad + 0.15;
+      addSign(rootGroup, fa(i + 1) + ' · ' + st.name, Math.cos(th4) * sr, st.signY, Math.sin(th4) * sr);
+    }
+
+    scene.add(rootGroup);
+    applyStage();
+  }
+
+  function buildSteelLoad(P, len) {
+    var g = new THREE.Group();
+    for (var r = 0; r < 3; r++) {
+      for (var c = 0; c < 2; c++) {
+        box(g, len, 0.13, 0.16, P.steel, 0, 0.07 + r * 0.14, (c - 0.5) * 0.3);
+      }
+    }
+    box(g, 0.06, 0.55, 0.62, P.orange, -len * 0.3, 0.2, 0);
+    box(g, 0.06, 0.55, 0.62, P.orange, len * 0.3, 0.2, 0);
+    return g;
+  }
+
+  /* ---------------------------------------------------------------- stage */
+
+  function applyStage() {
+    if (!sceneReady) return;
+    trolleyAngTarget = rad(stage >= 4 ? STATIONS[4].ang : STATIONS[stage].ang);
+    truckZTarget = stage >= 5 ? -1.5 : -0.9;
+    barrierTarget = stage >= 5 ? -1.25 : 0;
+    trolleyLoad.visible = stage < 4;
+    truckLoad.visible = stage >= 4;
+    for (var i = 0; i < rings.length; i++) {
+      var active = i === stage, done = i < stage;
+      var col = active ? '#2C6A50' : done ? '#7FAF92' : '#B9BFB4';
+      rings[i].mat.color.set(col);
+      rings[i].mat.emissive.set(col);
+      rings[i].mat.emissiveIntensity = active ? 0.45 : done ? 0.16 : 0.04;
+      rings[i].mesh.scale.setScalar(1);
+    }
+    for (var s = 0; s < segDots.length; s++) {
+      for (var d = 0; d < segDots[s].length; d++) {
+        var m = segDots[s][d], on = stage > s;
+        m.color.set(on ? '#3C8A62' : '#D8CFB8');
+        m.emissive.set(on ? '#3C8A62' : '#000000');
+        m.emissiveIntensity = on ? 0.3 : 0;
+      }
+    }
+    for (var k = 0; k < signData.length; k++) {
+      signData[k].sprite.scale.copy(signData[k].base);
+    }
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    var t = (now || performance.now()) / 1000;
+
+    if (trolley) {
+      var dAng = wrapPi(trolleyAngTarget - trolleyAngCur);
+      if (Math.abs(dAng) > 0.0004) {
+        trolleyAngCur += reduced ? dAng : dAng * 0.06;
+      }
+      trolley.position.set(Math.cos(trolleyAngCur) * RAIL_R, 0.02, Math.sin(trolleyAngCur) * RAIL_R);
+      trolley.rotation.y = -trolleyAngCur - Math.PI / 2;
+    }
+    if (truckGroup) {
+      truckGroup.position.z += (truckZTarget - truckGroup.position.z) * 0.05;
+    }
+    if (barrierGroup) {
+      barrierGroup.rotation.z += (barrierTarget - barrierGroup.rotation.z) * 0.08;
+    }
+    if (bladeGroup) {
+      bladeGroup.position.y = 1.65 + (stage === 2 ? Math.sin(t * 6) * 0.14 : 0);
+    }
+    if (hookGroup) {
+      hookGroup.position.y = 1.9 + (stage === 4 ? Math.sin(t * 3) * 0.12 : 0);
+    }
+    if (scannerMat) {
+      scannerMat.opacity = stage === 3 ? 0.5 + 0.25 * Math.max(0, Math.sin(t * 5)) : 0.14;
+    }
+    for (var i = 0; i < rings.length; i++) {
+      if (i === stage && !reduced) {
+        rings[i].mesh.scale.setScalar(1 + 0.06 * Math.sin(t * 4));
+      }
+    }
+    if (signData[stage] && !reduced) {
+      var s = 1 + 0.03 * Math.sin(t * 3);
+      signData[stage].sprite.scale.copy(signData[stage].base).multiplyScalar(s);
+    }
+    if (Math.abs(rotTarget - rotCurrent) > 0.0005) {
+      rotCurrent += (rotTarget - rotCurrent) * 0.12;
+      if (rootGroup) rootGroup.rotation.y = rotCurrent;
+    }
+    if (renderer) renderer.render(scene, camera);
+  }
+
+  /* ---------------------------------------------------------------- ui */
+
+  function statusFor() {
+    if (DATA) return [DATA.statusLabel || 'وضعیت ثبت نشده', DATA.tone || 'st-review'];
+    return ['در انتظار دادهٔ سفارش', 'st-review'];
+  }
+
+  function updateUi() {
+    var btns = stagesEl.querySelectorAll('.stage-btn');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle('is-on', j === stage);
+      btns[j].classList.toggle('is-done', j < stage);
+    }
+    var s = STATIONS[stage];
+    infoTitle.textContent = s.name;
+    infoText.textContent = s.text + (DATA && stage > DATA.stage ? ' (پیش‌نمایش این مرحله)' : '');
+    infoChips.innerHTML = s.chips.map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('');
+    hudStage.textContent = 'ایستگاه ' + fa(stage + 1) + ' از ' + fa(STATIONS.length);
+    progressBar.style.width = (DATA && typeof DATA.percent === 'number' ? DATA.percent : ((stage + 1) / STATIONS.length * 100)) + '%';
+    var st = statusFor();
+    orderStatus.textContent = st[0];
+    orderStatus.className = 'status ' + st[1];
+    playBtn.textContent = autoTimer ? 'توقف پخش' : 'پخش مرحله‌به‌مرحله';
+    prevBtn.disabled = stage === 0;
+    nextBtn.disabled = stage === STATIONS.length - 1;
+    prevBtn.style.opacity = stage === 0 ? 0.4 : 1;
+    nextBtn.style.opacity = stage === STATIONS.length - 1 ? 0.4 : 1;
+  }
+
+  function setStage(i) {
+    stage = i;
+    applyStage();
+    updateUi();
+  }
+
+  function stopPlay() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  stagesEl.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.stage-btn') : null;
+    if (!btn) return;
+    stopPlay();
+    setStage(+btn.getAttribute('data-i'));
+  });
+
+  playBtn.addEventListener('click', function () {
+    if (autoTimer) {
+      stopPlay();
+      updateUi();
+      return;
+    }
+    if (stage >= STATIONS.length - 1) setStage(0);
+    autoTimer = setInterval(function () {
+      if (stage >= STATIONS.length - 1) {
+        stopPlay();
+        updateUi();
+        return;
+      }
+      setStage(stage + 1);
+    }, 2400);
+    updateUi();
+  });
+
+  prevBtn.addEventListener('click', function () {
+    stopPlay();
+    if (stage > 0) setStage(stage - 1); else updateUi();
+  });
+
+  nextBtn.addEventListener('click', function () {
+    stopPlay();
+    if (stage < STATIONS.length - 1) setStage(stage + 1); else updateUi();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { stopPlay(); if (stage < STATIONS.length - 1) setStage(stage + 1); }
+    if (e.key === 'ArrowRight') { stopPlay(); if (stage > 0) setStage(stage - 1); }
+  });
+
+  function bindDrag(el) {
+    var dragging = null;
+    el.addEventListener('pointerdown', function (e) {
+      dragging = { x: e.clientX, rot: rotTarget };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - dragging.x;
+      rotTarget = Math.max(-0.35, Math.min(0.35, dragging.rot + dx * 0.005));
+    });
+    function up() { dragging = null; }
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+  }
+
+  function boot() {
+    if (hasWebGL) {
+      try {
+        initThree();
+        buildFactory();
+        bindDrag(renderer.domElement);
+        sceneReady = true;
+        updateUi();
+        requestAnimationFrame(loop);
+      } catch (err) {
+        fallbackEl.style.display = 'grid';
+        fallbackEl.textContent = 'نمایش سه‌بعدی بالا نیامد: ' + (err && err.message ? err.message : 'خطای نامشخص');
+        updateUi();
+      }
+    } else {
+      fallbackEl.style.display = 'grid';
+      updateUi();
+    }
+    try { parent.postMessage({ type: 'metalino-order-ready' }, '*'); } catch (e) {}
+  }
+
+  function postHeight() {
+    try {
+      parent.postMessage({ type: 'metalino-order-height', height: Math.ceil(document.body.scrollHeight) }, '*');
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', postHeight);
+  if (window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+
+  var EMBED = /[?&]embed=1/.test(window.location.search);
+  if (EMBED) document.documentElement.classList.add('embed');
+
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.type !== 'metalino-order') return;
+    applyOrder(d.order || d);
+  });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(boot);
+  } else {
+    boot();
+  }
+
+  updateUi();
+})();
+</script>
+</body>
+</html>

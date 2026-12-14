@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراحل ساخت پروژه و برآورد مصالح — متالینو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3EFE5;
+    --ink:#1F2E28;
+    --muted:#6B776F;
+    --forest:#20513C;
+    --forest-2:#2C6A50;
+    --line:#E2DACA;
+    --card:#FFFCF5;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"VazirmatnLocal","Vazirmatn","IRANSansX",Tahoma,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 85% -10%, #E9E2D0 0%, transparent 62%),
+      radial-gradient(900px 420px at 8% 110%, #E4EADF 0%, transparent 58%),
+      var(--paper);
+    min-height:100vh;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 22px 40px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+  .eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--forest-2);margin-bottom:6px}
+  h1{margin:0 0 6px;font-size:clamp(22px,2.6vw,32px);font-weight:800;color:#17352A}
+  .lead{margin:0;color:var(--muted);font-size:14px;line-height:1.95;max-width:56rem}
+  .badge{flex:none;padding:8px 14px;border-radius:999px;background:#FFFCF5;border:1px solid var(--line);color:var(--forest);font-size:12px;font-weight:800;box-shadow:0 6px 16px -12px rgba(31,46,40,.5)}
+  .layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  .stage-col{display:grid;gap:18px;min-width:0}
+  @media (max-width:980px){.layout{grid-template-columns:1fr}}
+
+  .panel{display:grid;gap:14px;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 16px 36px -30px rgba(31,46,40,.55)}
+  .card h2{margin:0 0 12px;font-size:14px;font-weight:800;color:#274437;display:flex;align-items:center;gap:8px}
+  .card h2 span{font-size:11px;font-weight:600;color:var(--muted)}
+
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .type{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:13px;border:1px solid var(--line);background:#FFFEF9;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;color:#3D4B44;text-align:right;transition:.18s}
+  .type:hover{border-color:#B9CBBF;transform:translateY(-1px)}
+  .type svg{width:34px;height:26px;flex:none;color:#7C8B82}
+  .type.is-on{background:#EAF3EA;border-color:#8DB29B;color:#1D4A35;box-shadow:0 0 0 1px #8DB29B inset}
+  .type.is-on svg{color:#2C6A50}
+
+  .field{display:grid;gap:8px;padding-top:12px;margin-top:12px;border-top:1px dashed var(--line)}
+  .field:first-of-type{padding-top:0;margin-top:0;border-top:0}
+  .field-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4A5A52}
+  .field-head b{font-size:11.5px;font-weight:800;color:var(--forest);background:#EAF2EA;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  input[type=range]{width:100%;accent-color:var(--forest);height:22px;margin:0;cursor:pointer}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .seg-btn{border:1px solid var(--line);background:#FFFEF9;border-radius:10px;padding:7px 0;font:inherit;font-size:12px;font-weight:800;color:#51605A;cursor:pointer;transition:.15s}
+  .seg-btn:hover{border-color:#B9CBBF}
+  .seg-btn.is-on{background:var(--forest);border-color:var(--forest);color:#fff}
+  .floors-list{display:grid;gap:7px}
+  .floor-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:#FFFEF9;border-radius:11px;padding:5px 8px}
+  .floor-row b{font-size:11.5px;font-weight:700;color:#4C5A53}
+  .stepper{display:flex;align-items:center;gap:4px;direction:ltr}
+  .step-btn{width:26px;height:26px;padding:0;border:1px solid var(--line);background:#fff;border-radius:8px;font:inherit;font-size:15px;font-weight:800;line-height:1;color:#33443C;cursor:pointer}
+  .step-btn:hover{border-color:#B9CBBF}
+  .step-btn:disabled{opacity:.35;cursor:default}
+  .step-val{min-width:40px;text-align:center;font-size:12.5px;font-weight:800;color:var(--forest)}
+  .facades{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .facade{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:#FFFEF9;border-radius:11px;padding:8px 9px;font:inherit;font-size:11.5px;font-weight:700;color:#4C5A53;cursor:pointer;transition:.15s;text-align:right;line-height:1.5}
+  .facade:hover{border-color:#B9CBBF}
+  .facade.is-on{border-color:#8DB29B;background:#EAF3EA;color:#1D4A35;box-shadow:0 0 0 1px #8DB29B inset}
+  .facade .sw{flex:none;width:15px;height:15px;border-radius:5px;border:1px solid rgba(0,0,0,.1);background:linear-gradient(135deg,var(--sw) 0 52%,var(--sw2) 52% 100%)}
+  .hud.specs{bottom:14px;inset-inline-start:14px;font-weight:700;max-width:calc(100% - 28px);line-height:1.7}
+  @media (max-width:560px){.hud.bottom{display:none}}
+
+  .stages{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+  .stage-btn{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;border:1px solid transparent;background:transparent;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;color:#51605A;text-align:right;transition:.18s}
+  .stage-btn b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#EFEADF;color:#5C6A62;font-size:12px}
+  .stage-btn:hover{background:#F6F2E8}
+  .stage-btn.is-on{background:var(--forest);color:#fff}
+  .stage-btn.is-on b{background:rgba(255,255,255,.2);color:#fff}
+  .stage-btn.is-done{color:#2C6A50}
+  .stage-btn.is-done b{background:#DCEBDE;color:#236246}
+
+  .info{display:grid;gap:6px}
+  .info h3{margin:0;font-size:14.5px;font-weight:800;color:#1D3B2E}
+  .info p{margin:0;font-size:12.5px;line-height:2;color:#5A6862}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chip{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#F0EBDE;color:#5F6B4E;border:1px solid #E4DCC8}
+  .controls{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+  .btn{border:1px solid var(--line);background:#FFFEF9;border-radius:12px;padding:9px 10px;font:inherit;font-size:12.5px;font-weight:800;color:#33443C;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:#B9CBBF}
+  .btn.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+  .btn.primary:hover{background:#1A4632}
+  .btn.icon{width:40px;padding:0;display:grid;place-items:center;font-size:15px}
+  .foot{font-size:11.5px;line-height:1.9;color:#8A958D;margin:0}
+
+  @media (max-width:980px){.layout{grid-template-columns:1fr}}
+  .canvas-card{position:relative;min-height:600px;border-radius:24px;overflow:hidden;background:#CFCBE9;box-shadow:inset 0 0 0 1px rgba(23,53,42,.06),0 30px 60px -42px rgba(23,53,42,.65)}
+  @media (max-width:980px){.stage-col{order:-1}.canvas-card{min-height:420px}}
+  #scene{position:absolute;inset:0}
+  #scene canvas{display:block;cursor:grab}
+  #scene canvas:active{cursor:grabbing}
+  .hud{position:absolute;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:12px;background:rgba(255,253,246,.88);color:#20362C;font-size:11.5px;font-weight:800;backdrop-filter:blur(6px);box-shadow:0 8px 18px -14px rgba(0,0,0,.5)}
+  .hud.top{top:14px;inset-inline-start:14px}
+  .hud .dot{width:6px;height:6px;border-radius:50%;background:#3C8A62}
+  .hud.bottom{bottom:14px;inset-inline-end:14px;font-weight:600;color:#4C5A53;background:rgba(255,253,246,.78)}
+  .progress{position:absolute;bottom:0;inset-inline:0;height:4px;background:rgba(23,53,42,.14)}
+  .progress i{display:block;height:100%;width:16.6%;background:#2C6A50;transition:width .45s cubic-bezier(.2,.7,.2,1);border-radius:0 4px 4px 0}
+  .fallback{position:absolute;inset:0;display:none;place-content:center;padding:24px;text-align:center;font-size:13px;line-height:2;color:#42524B}
+
+  @font-face{font-family:'VazirmatnLocal';src:url('../fonts/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+  @font-face{font-family:'VazirmatnLocal';src:url('../fonts/Vazirmatn-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+  @font-face{font-family:'VazirmatnLocal';src:url('../fonts/Vazirmatn-ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap}
+
+  .embed .wrap{max-width:none;padding:0;background:transparent}
+  .embed header.top{display:none}
+  .embed .canvas-card{min-height:520px}
+
+  .bom{margin-top:0}
+  .bom h2 .src{font-size:10.5px;font-weight:700;color:#2C6A50;background:#EAF2EA;border-radius:999px;padding:2px 8px;white-space:normal;text-align:right;line-height:1.6}
+  .bom-head,.bom-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1.05fr);gap:8px;align-items:center}
+  .bom-head{font-size:11px;font-weight:800;color:var(--muted);padding:0 6px 7px}
+  .bom-row{padding:9px 6px;border-top:1px dashed var(--line);font-size:12.5px}
+  .bom-row .nm{font-weight:800;color:#2E463B;display:flex;flex-direction:column;gap:2px}
+  .bom-row .nm small{font-weight:600;color:var(--muted);font-size:10.5px}
+  .bom-row .qty{font-weight:800;color:var(--forest);text-align:right}
+  .bom-row input{width:100%;border:1px solid var(--line);border-radius:9px;background:#FFFEF9;padding:5px 7px;font:inherit;font-size:11.5px;font-weight:700;color:#33443C;text-align:left;direction:ltr}
+  .bom-row .rate-fixed{font-size:11.5px;font-weight:800;color:#33443C;background:#F3EEE2;border:1px solid var(--line);border-radius:9px;padding:5px 7px;display:block;text-align:left;direction:ltr}
+  .bom-row .amt{font-weight:800;color:#1D3A2C;white-space:nowrap;text-align:left;direction:rtl}
+  .bom-total{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:2px solid #D8CFBC;margin-top:4px;padding-top:11px;font-size:13px;font-weight:800;color:#223B2F}
+  .bom-total b{font-size:17px;color:var(--forest);white-space:nowrap}
+  @media (max-width:700px){
+    .bom-head{display:none}
+    .bom-row{grid-template-columns:1fr 1fr;row-gap:7px}
+    .bom-row .amt{grid-column:1/-1;text-align:left;font-size:11.5px}
+    .bom-total{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="eyebrow">نمونهٔ ماژول · بخش برآورد هزینه</span>
+      <h1>مراحل ساخت پروژه روی صحنهٔ ایزومتریک</h1>
+      <p class="lead">
+        نوع پروژه را انتخاب کنید و مرحله‌به‌مرحله پیشرفت ساخت را ببینید؛ از خاکبرداری و فونداسیون تا اسکلت، سقف، نما و تحویل.
+        متراژ، تعداد طبقات، تعداد ساختمان و نمای آن را هم تغییر دهید و اثرش را همان‌جا روی مدل ببینید.
+        برآورد مصالح و هزینهٔ آن پایین همین صحنه به‌روز می‌شود و نرخ آهن‌آلات از تابلوی قیمت متالینو خوانده می‌شود.
+      </p>
+    </div>
+    <span class="badge">۸ نوع پروژه · ۶ مرحله</span>
+  </header>
+
+  <div class="layout">
+    <aside class="panel">
+      <section class="card">
+        <h2>نوع پروژه <span>همان ۸ نوع بخش برآورد</span></h2>
+        <div class="types" id="types" role="group" aria-label="انتخاب نوع پروژه"></div>
+      </section>
+
+      <section class="card">
+        <h2>مشخصات ساختمان <span>زنده روی صحنه</span></h2>
+        <div class="field">
+          <div class="field-head"><span>متراژ بنا (مساحت کف)</span><b id="areaVal">۲۸۰ م²</b></div>
+          <input type="range" id="areaRange" min="120" max="1000" step="20" value="280" aria-label="متراژ بنا">
+        </div>
+        <div class="field" id="floorsField">
+          <div class="field-head"><span>تعداد طبقات</span><b id="floorsVal">۲ طبقه</b></div>
+          <input type="range" id="floorsRange" min="1" max="12" step="1" value="2" aria-label="تعداد طبقات">
+          <div class="floors-list" id="floorsList" hidden></div>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>تعداد ساختمان</span><b id="countVal">۱ ساختمان</b></div>
+          <div class="seg" id="countSeg"></div>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>نما</span><b id="facadeVal">سیمانی روشن</b></div>
+          <div class="facades" id="facades"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>مراحل ساخت <span>روی هر مرحله کلیک کنید</span></h2>
+        <ol class="stages" id="stages"></ol>
+      </section>
+
+      <section class="card">
+        <div class="info">
+          <h3 id="infoTitle">—</h3>
+          <p id="infoText">—</p>
+          <div class="chips" id="infoChips"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="controls">
+          <button type="button" class="btn primary" id="playBtn">پخش مراحل</button>
+          <button type="button" class="btn icon" id="prevBtn" aria-label="مرحلهٔ قبل">›</button>
+          <button type="button" class="btn icon" id="nextBtn" aria-label="مرحلهٔ بعد">‹</button>
+        </div>
+        <p class="foot" style="margin-top:10px">اعداد برآورد تقریبی‌اند؛ برای قیمت قطعی، استعلام و باسکول ملاک است.</p>
+      </section>
+    </aside>
+
+    <div class="stage-col">
+    <section class="canvas-card" aria-label="صحنهٔ سه‌بعدی مراحل ساخت">
+      <div id="scene"></div>
+      <div class="hud top"><span class="dot"></span><span id="hudType">ویلای لوکس</span><span style="color:#8A958D">·</span><span id="hudStage">مرحلهٔ ۳ از ۶</span></div>
+      <div class="hud specs" id="hudSpecs">۱ ساختمان · ۲۸۰ م² · ۲ طبقه · نمای سیمانی</div>
+      <div class="hud bottom">کشیدن تصویر = چرخش ملایم صحنه</div>
+      <div class="progress"><i id="progressBar" style="width:50%"></i></div>
+      <div class="fallback" id="fallback">نمایش سه‌بعدی در این مرورگر بالا نیامد؛ فایل را در مرورگر به‌روز باز کنید.</div>
+    </section>
+
+  <section class="card bom" aria-label="تخمین مصالح و قیمت روز">
+    <h2>تخمین مصالح و قیمت روز <span class="src" id="bomSource">نرخ نمایشی · قابل ویرایش</span></h2>
+    <div class="bom-head"><span>ماده</span><span>مقدار</span><span>نرخ واحد (تومان)</span><span>مبلغ</span></div>
+    <div id="bomRows"></div>
+    <div class="bom-total"><span>جمع تقریبی مصالح</span><b id="bomTotal">—</b></div>
+    <p class="foot" style="margin:10px 0 0">مصرف‌ها بر پایهٔ زیربنا، تعداد طبقات و نوع سازه تخمین زده می‌شوند؛ نرخ بتن، بلوک و سیمان قابل ویرایش است. مبلغ قطعی پس از استعلام و باسکول مشخص می‌شود.</p>
+  </section>
+    </div>
+  </div>
+</div>
+
+<script src="./three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var hasWebGL = (function () {
+    try {
+      var c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (e) { return false; }
+  })();
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FA = '۰۱۲۳۴۵۶۷۸۹';
+  function fa(n) { return String(n).replace(/\d/g, function (d) { return FA[+d]; }); }
+
+  /* ---------------------------------------------------------------- types */
+
+  var TYPES = {
+    villa: {
+      name: 'ویلای لوکس', bg: '#CFCBE9', slab: '#F2D78E', slabEdge: '#DFBE6C',
+      wall: '#F3EEE1', win: '#4E657C', trim: '#E8DDC6',
+      aspect: 1.43, floors: 2, area: 280, count: 1,
+      crane: { x: 6.3, z: -5.1, h: 7.6 },
+      extras: ['pool']
+    },
+    tower: {
+      name: 'برج مسکونی', bg: '#2E3D55', slab: '#EBD49B', slabEdge: '#D6BC72',
+      wall: '#A9BBB5', win: '#3D5368', trim: '#EDE2CC',
+      aspect: 1.12, floors: 9, area: 175, count: 1,
+      crane: { x: 6.2, z: -5.2, h: 11.2 },
+      extras: ['tank']
+    },
+    complex: {
+      name: 'مجتمع مسکونی', bg: '#E6D3CE', slab: '#F0D69B', slabEdge: '#DDBE74',
+      wall: '#F1E9D9', win: '#4C6178', trim: '#E2D5BC',
+      aspect: 1.1, floors: 3, area: 300, count: 3,
+      crane: { x: 6.4, z: 4.8, h: 8.6 }
+    },
+    lowrise: {
+      name: 'مسکونی چندطبقه', bg: '#DCE6D3', slab: '#F2D98F', slabEdge: '#DFC06D',
+      wall: '#F4EEE0', win: '#4B6277', trim: '#E6DAC3',
+      aspect: 1.5, floors: 4, area: 340, count: 1,
+      crane: { x: 6.3, z: -5.2, h: 8.4 }
+    },
+    commercial: {
+      name: 'تجاری و اداری', bg: '#D7E4EC', slab: '#EFD89C', slabEdge: '#DCC077',
+      wall: '#EFE7D7', win: '#46627A', trim: '#E1D4BB',
+      aspect: 1.48, floors: 4, area: 310, count: 1,
+      crane: { x: 6.2, z: -5.2, h: 8.4 },
+      extras: ['sign'],
+      sign: 'بازار مرکزی'
+    },
+    factory: {
+      name: 'کارخانه و سوله', bg: '#59636E', slab: '#E9D19A', slabEdge: '#D3B877',
+      wall: '#DDE1E2', win: '#3E5566', trim: '#C9CFD0',
+      aspect: 1.67, floors: 1, height: 2.8, gable: true, area: 540, count: 1,
+      crane: { x: 6.4, z: -5.1, h: 7.8 }
+    },
+    warehouse: {
+      name: 'انبار و مجموعهٔ صنعتی', bg: '#E9DCC6', slab: '#F0D68E', slabEdge: '#DCBD6D',
+      wall: '#EFE6D2', win: '#4A5C67', trim: '#DCCFB6',
+      aspect: 1.625, floors: 1, height: 2.4, gable: true, doors: 3, area: 650, count: 1,
+      crane: { x: 6.5, z: -5.2, h: 7.2 }
+    },
+    civil: {
+      name: 'عمرانی و چندساختمانی', bg: '#BACBE0', slab: '#EFD79C', slabEdge: '#DBBF75',
+      wall: '#F0E9DA', win: '#455C72', trim: '#DFD2B9',
+      aspect: 1.18, floors: 3, area: 290, count: 2,
+      crane: { x: 6.4, z: 4.9, h: 8.6 }
+    }
+  };
+
+  var FACADES = {
+    cement: { name: 'سیمانی روشن', short: 'سیمانی', mode: 'grid' },
+    brick: { name: 'آجری گرم', short: 'آجری', mode: 'grid', wall: '#B76A52', win: '#3D4C58', trim: '#EADDC7', sw: ['#C07A5E', '#8E4E3C'] },
+    glass: { name: 'شیشه‌ای مدرن', short: 'شیشه‌ای', mode: 'curtain', wall: '#93A5B1', win: '#2F485A', trim: '#DCE2E5', sw: ['#A9BCC8', '#2F485A'] },
+    dark: { name: 'کامپوزیت تیره', short: 'کامپوزیت', mode: 'ribbon', wall: '#4A535B', win: '#22303A', trim: '#E4DCC9', sw: ['#4A535B', '#22303A'] }
+  };
+
+  var STAGES = [
+    { title: 'آماده‌سازی و خاکبرداری', text: 'محوطه پاک‌سازی و گودبرداری می‌شود؛ پیش از شروع، وضعیت خاک با گزارش ژئوتکنیک روشن می‌شود.', items: [] },
+    { title: 'فونداسیون', text: 'آرماتوربندی و بتن‌ریزی فونداسیون انجام می‌شود و ریشهٔ ستون‌ها با میلگرد بالا می‌آید.', items: ['میلگرد آجدار', 'خاموت'] },
+    { title: 'اسکلت', text: 'ستون‌ها و تیرهای اصلی سوار می‌شوند و جرثقیل مقاطع را در ارتفاع جابه‌جا می‌کند.', items: ['تیرآهن', 'ستون', 'اتصالات'] },
+    { title: 'سقف و پوشش', text: 'دال طبقات و سقف اجرا می‌شود؛ ورق عرشه و تیرچه وارد مرحلهٔ اجرا می‌شوند.', items: ['ورق عرشه', 'تیرچه'] },
+    { title: 'نما و تأسیسات', text: 'نما، پنجره‌ها و تأسیسات نصب می‌شود. نما در برآورد فولاد فعلی لحاظ نمی‌شود.', items: [] },
+    { title: 'تحویل', text: 'محوطه‌سازی کامل می‌شود و ساختمان آمادهٔ بهره‌برداری است.', items: [] }
+  ];
+
+  var FLOOR_H = 0.95;
+
+  /* ---------------------------------------------------------------- helpers */
+
+  function hexShade(hex, amt) {
+    var c = new THREE.Color(hex);
+    c.offsetHSL(0, 0, amt / 255);
+    return '#' + c.getHexString();
+  }
+
+  function stdMat(color, extra) {
+    return new THREE.MeshStandardMaterial(Object.assign({
+      color: new THREE.Color(color), roughness: 0.86, metalness: 0.05
+    }, extra || {}));
+  }
+
+  function makePalette(t, f) {
+    var wallColor = (f && f.wall) || t.wall;
+    var winColor = (f && f.win) || t.win;
+    var trimColor = (f && f.trim) || t.trim || '#E8DDC6';
+    var P = {
+      slab: stdMat(t.slab, { roughness: 0.93 }),
+      slabEdge: stdMat(t.slabEdge || '#DFBE6C'),
+      wall: stdMat(wallColor),
+      wallDark: stdMat(hexShade(wallColor, -10)),
+      win: stdMat(winColor, { roughness: 0.36, metalness: 0.22 }),
+      trim: stdMat(trimColor),
+      concrete: stdMat('#D9D3C5', { roughness: 0.95 }),
+      concreteDark: stdMat('#BEB7A8'),
+      steel: stdMat('#70777D', { roughness: 0.55, metalness: 0.4 }),
+      yellow: stdMat('#EFB83E', { roughness: 0.55, metalness: 0.2 }),
+      yellowDark: stdMat('#D49E2C'),
+      rebar: stdMat('#A97A53', { roughness: 0.6, metalness: 0.3 }),
+      soil: stdMat('#8B7654', { roughness: 1 }),
+      dirt: stdMat('#C3A268', { roughness: 1 }),
+      rock: stdMat('#E8E2D6', { roughness: 1 }),
+      green: stdMat('#7FA27C', { roughness: 0.95 }),
+      greenDark: stdMat('#6D9169'),
+      trunk: stdMat('#8B6A4B'),
+      dark: stdMat('#3F454B'),
+      glass: stdMat('#5E7E97', { roughness: 0.3, metalness: 0.35 }),
+      pool: stdMat('#8FCBDD', { roughness: 0.3, metalness: 0.1 }),
+      pavement: stdMat('#EAE3D2'),
+      road: stdMat('#5B626A'),
+      white: stdMat('#F6F2E8'),
+      cab: stdMat('#5B80A9')
+    };
+    P.winMode = (f && f.mode) || 'grid';
+    return P;
+  }
+
+  function box(parent, w, h, d, mtl, x, y, z) {
+    var geo = new THREE.BoxGeometry(w, h, d);
+    var m = new THREE.Mesh(geo, mtl);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function cyl(parent, rt, rb, h, mtl, x, y, z, seg) {
+    var geo = new THREE.CylinderGeometry(rt, rb, h, seg || 10);
+    var m = new THREE.Mesh(geo, mtl);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function cone(parent, r, h, mtl, x, y, z, seg) {
+    var geo = new THREE.ConeGeometry(r, h, seg || 8);
+    var m = new THREE.Mesh(geo, mtl);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function roundedRectShape(w, h, r) {
+    var s = new THREE.Shape();
+    var x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y);
+    s.lineTo(x + w - r, y);
+    s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h);
+    s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r);
+    s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+  }
+
+  /* ---------------------------------------------------------------- scenes */
+
+  function addSlab(root, t, P) {
+    var shape = roundedRectShape(16, 16, 1.8);
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.9, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: 10
+    });
+    geo.rotateX(-Math.PI / 2);
+    var mesh = new THREE.Mesh(geo, [P.slab, P.slabEdge]);
+    mesh.position.y = -0.96;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+
+  function addGroundDetail(root, P) {
+    var spots = [[-5.6, 5.4, 1.3], [4.9, 2.9, 0.9], [1.6, -5.6, 1.1], [-3.4, -4.9, 0.7]];
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      var m = box(root, s[2], 0.02, s[2] * 0.7, P.dirt, s[0], 0.012, s[1]);
+      m.rotation.y = i * 0.5;
+    }
+    rock(root, 0.22, P.rock, -5.9, 0.16, 2.6, 0.7);
+    rock(root, 0.18, P.rock, 5.6, 0.13, -2.4, 0.7);
+    rock(root, 0.26, P.dirt, 2.2, 0.2, 5.6, 0.75);
+  }
+
+  function rock(parent, r, mtl, x, y, z, sy) {
+    var geo = new THREE.DodecahedronGeometry(r, 0);
+    var m = new THREE.Mesh(geo, mtl);
+    m.position.set(x, y, z);
+    m.scale.y = sy || 0.7;
+    m.rotation.y = x * 0.9;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function foundations(root, b, P) {
+    var w = b.w, d = b.d;
+    var pad = b.pad || 1.5;
+    box(root, w + pad, 0.18, d + pad, P.dirt, b.x, 0.09, b.z);
+    var cols = Math.max(2, Math.round(w / 2.2) + 1);
+    var rows = Math.max(2, Math.round(d / 2.2) + 1);
+    var i, j, x, z, k;
+    var offs = [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]];
+    for (i = 0; i < cols; i++) {
+      for (j = 0; j < rows; j++) {
+        x = b.x + (cols === 1 ? 0 : (i / (cols - 1) - 0.5)) * (w - 0.8);
+        z = b.z + (rows === 1 ? 0 : (j / (rows - 1) - 0.5)) * (d - 0.8);
+        box(root, 0.76, 0.3, 0.76, P.concrete, x, 0.24, z);
+        for (k = 0; k < 4; k++) {
+          cyl(root, 0.028, 0.028, 0.6, P.rebar, x + offs[k][0], 0.62, z + offs[k][1], 6);
+        }
+      }
+    }
+    box(root, w - 0.5, 0.14, 0.3, P.concreteDark, b.x, 0.12, b.z - d / 2 + 0.35);
+    box(root, w - 0.5, 0.14, 0.3, P.concreteDark, b.x, 0.12, b.z + d / 2 - 0.35);
+  }
+
+  function columns(root, b, P) {
+    var H = b.height || b.floors * FLOOR_H;
+    var cols = Math.max(2, Math.round(b.w / 2.2) + 1);
+    var rows = Math.max(2, Math.round(b.d / 2.2) + 1);
+    var i, j, x, z;
+    for (i = 0; i < cols; i++) {
+      for (j = 0; j < rows; j++) {
+        x = b.x + (cols === 1 ? 0 : (i / (cols - 1) - 0.5)) * (b.w - 0.8);
+        z = b.z + (rows === 1 ? 0 : (j / (rows - 1) - 0.5)) * (b.d - 0.8);
+        box(root, 0.3, H + 0.3, 0.3, P.concrete, x, (H + 0.3) / 2 + 0.05, z);
+        cyl(root, 0.025, 0.025, 0.32, P.rebar, x + 0.07, H + 0.35, z + 0.07, 6);
+      }
+    }
+    var levels = [];
+    for (var f = 1; f < b.floors; f++) levels.push(f * FLOOR_H);
+    levels.push(H);
+    for (var l = 0; l < levels.length; l++) {
+      var y = levels[l];
+      box(root, b.w + 0.1, 0.16, 0.2, P.concreteDark, b.x, y, b.z - b.d / 2);
+      box(root, b.w + 0.1, 0.16, 0.2, P.concreteDark, b.x, y, b.z + b.d / 2);
+      box(root, 0.2, 0.16, b.d + 0.1, P.concreteDark, b.x - b.w / 2, y, b.z);
+      box(root, 0.2, 0.16, b.d + 0.1, P.concreteDark, b.x + b.w / 2, y, b.z);
+    }
+  }
+
+  function gableRoof(root, b, P, H) {
+    var w = b.w + 0.7, d = b.d + 0.7, rise = 1.15;
+    var shape = new THREE.Shape();
+    shape.moveTo(-w / 2, 0);
+    shape.lineTo(w / 2, 0);
+    shape.lineTo(0, rise);
+    shape.closePath();
+    var geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 4 });
+    geo.translate(0, 0, -d / 2);
+    var mesh = new THREE.Mesh(geo, P.slabEdge);
+    mesh.position.set(b.x, H + 0.02, b.z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+
+  function floors(root, b, P) {
+    if (b.gable) {
+      for (var k = 1; k < b.floors; k++) {
+        box(root, b.w + 0.34, 0.15, b.d + 0.34, P.slab, b.x, k * FLOOR_H + 0.06, b.z);
+      }
+      gableRoof(root, b, P, b.height || 2.6);
+      return;
+    }
+    for (var f = 1; f <= b.floors; f++) {
+      box(root, b.w + 0.34, 0.15, b.d + 0.34, P.slab, b.x, f * FLOOR_H + 0.06, b.z);
+    }
+  }
+
+  function windowsFor(root, b, P, H) {
+    var mode = P.winMode || 'grid';
+    var colsX = Math.max(2, Math.round(b.w / 1.7));
+    var colsZ = Math.max(2, Math.round(b.d / 1.7));
+    var i, f, x, z, y;
+    if (mode !== 'grid') {
+      var gableSingle = b.gable && b.floors <= 1;
+      var bandH = gableSingle ? H * 0.26 : FLOOR_H * (mode === 'curtain' ? 0.62 : 0.34);
+      var centers = [];
+      if (gableSingle) centers.push(H * 0.46);
+      else for (f = 0; f < b.floors; f++) centers.push(f * FLOOR_H + FLOOR_H * 0.5);
+      var bw = b.w * (mode === 'curtain' ? 0.94 : 0.84);
+      var dw = b.d * (mode === 'curtain' ? 0.94 : 0.84);
+      for (var q = 0; q < centers.length; q++) {
+        y = centers[q];
+        box(root, bw, bandH, 0.06, P.win, b.x, y, b.z + b.d / 2 + 0.035);
+        box(root, bw, bandH, 0.06, P.win, b.x, y, b.z - b.d / 2 - 0.035);
+        box(root, 0.06, bandH, dw, P.win, b.x + b.w / 2 + 0.035, y, b.z);
+        box(root, 0.06, bandH, dw, P.win, b.x - b.w / 2 - 0.035, y, b.z);
+        if (mode === 'curtain') {
+          for (i = 1; i <= colsX; i++) {
+            x = b.x - b.w / 2 + i * (b.w / (colsX + 1));
+            box(root, 0.05, bandH + 0.05, 0.1, P.trim, x, y, b.z + b.d / 2 + 0.05);
+            box(root, 0.05, bandH + 0.05, 0.1, P.trim, x, y, b.z - b.d / 2 - 0.05);
+          }
+          for (i = 1; i <= colsZ; i++) {
+            z = b.z - b.d / 2 + i * (b.d / (colsZ + 1));
+            box(root, 0.1, bandH + 0.05, 0.05, P.trim, b.x + b.w / 2 + 0.05, y, z);
+            box(root, 0.1, bandH + 0.05, 0.05, P.trim, b.x - b.w / 2 - 0.05, y, z);
+          }
+        }
+      }
+      return;
+    }
+    if (b.gable && b.floors <= 1) {
+      var rowsG = 1;
+      for (i = 0; i < colsX; i++) {
+        x = b.x - b.w / 2 + (i + 0.5) * (b.w / colsX);
+        for (var g = 0; g < rowsG; g++) {
+          y = H * (0.42 + g * 0.3);
+          box(root, (b.w / colsX) * 0.46, H * 0.24, 0.05, P.win, x, y, b.z + b.d / 2 + 0.03);
+          box(root, (b.w / colsX) * 0.46, H * 0.24, 0.05, P.win, x, y, b.z - b.d / 2 - 0.03);
+        }
+      }
+      for (i = 0; i < colsZ; i++) {
+        z = b.z - b.d / 2 + (i + 0.5) * (b.d / colsZ);
+        box(root, 0.05, H * 0.24, (b.d / colsZ) * 0.46, P.win, b.x + b.w / 2 + 0.03, H * 0.42, z);
+        box(root, 0.05, H * 0.24, (b.d / colsZ) * 0.46, P.win, b.x - b.w / 2 - 0.03, H * 0.42, z);
+      }
+      return;
+    }
+    for (f = 0; f < b.floors; f++) {
+      y = f * FLOOR_H + FLOOR_H * 0.56;
+      for (i = 0; i < colsX; i++) {
+        x = b.x - b.w / 2 + (i + 0.5) * (b.w / colsX);
+        box(root, (b.w / colsX) * 0.46, FLOOR_H * 0.4, 0.05, P.win, x, y, b.z + b.d / 2 + 0.03);
+        box(root, (b.w / colsX) * 0.46, FLOOR_H * 0.4, 0.05, P.win, x, y, b.z - b.d / 2 - 0.03);
+      }
+      for (i = 0; i < colsZ; i++) {
+        z = b.z - b.d / 2 + (i + 0.5) * (b.d / colsZ);
+        box(root, 0.05, FLOOR_H * 0.4, (b.d / colsZ) * 0.46, P.win, b.x + b.w / 2 + 0.03, y, z);
+        box(root, 0.05, FLOOR_H * 0.4, (b.d / colsZ) * 0.46, P.win, b.x - b.w / 2 - 0.03, y, z);
+      }
+    }
+  }
+
+  function textTexture(text) {
+    var c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    var g = c.getContext('2d');
+    g.fillStyle = '#F5EFE1';
+    g.fillRect(0, 0, 512, 128);
+    g.fillStyle = '#2C6A50';
+    g.fillRect(0, 108, 512, 20);
+    g.fillStyle = '#31544A';
+    g.font = '800 62px Tahoma, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, 256, 58);
+    var t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function facade(root, b, P, t, H) {
+    box(root, b.w, H, b.d, P.wall, b.x, H / 2 + 0.02, b.z);
+    var corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+    for (var c = 0; c < 4; c++) {
+      box(root, 0.13, H, 0.13, P.trim, b.x + corners[c][0] * (b.w / 2 - 0.02), H / 2 + 0.02, b.z + corners[c][1] * (b.d / 2 - 0.02));
+    }
+    windowsFor(root, b, P, H);
+    if (!b.gable) {
+      var top = H + 0.13;
+      box(root, b.w + 0.2, 0.24, 0.1, P.trim, b.x, top, b.z - b.d / 2 - 0.03);
+      box(root, b.w + 0.2, 0.24, 0.1, P.trim, b.x, top, b.z + b.d / 2 + 0.03);
+      box(root, 0.1, 0.24, b.d + 0.2, P.trim, b.x - b.w / 2 - 0.03, top, b.z);
+      box(root, 0.1, 0.24, b.d + 0.2, P.trim, b.x + b.w / 2 + 0.03, top, b.z);
+    }
+    if (t.extras && t.extras.indexOf('sign') >= 0 && t.sign) {
+      var plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.1, 0.72),
+        new THREE.MeshBasicMaterial({ map: textTexture(t.sign) })
+      );
+      plane.position.set(b.x, FLOOR_H * 1.62, b.z + b.d / 2 + 0.09);
+      root.add(plane);
+    }
+    if (b.doors) {
+      var doorH = Math.min(H, 2.6) * 0.62;
+      for (var k = 0; k < b.doors; k++) {
+        var dx = b.x - b.w / 2 + (k + 1) * (b.w / (b.doors + 1));
+        box(root, b.w / (b.doors + 1) * 0.62, doorH, 0.08, P.dark, dx, doorH / 2 + 0.02, b.z + b.d / 2 + 0.05);
+      }
+    }
+    if (t.wall === '#F3EEE1' && H < 2) { /* no-op */ }
+  }
+
+  function roofExtras(root, b, P, t, H) {
+    if (b.gable) {
+      box(root, 0.5, 0.16, 0.9, P.trim, b.x, H + 1.25, b.z);
+      return;
+    }
+    var topY = H + 0.14;
+    box(root, 0.62, 0.62, 0.52, P.trim, b.x - b.w / 4, topY + 0.31, b.z - b.d / 4);
+    if (t.extras && t.extras.indexOf('tank') >= 0) {
+      var tx = b.x + b.w / 4, tz = b.z - b.d / 4;
+      for (var i = 0; i < 4; i++) {
+        cyl(root, 0.035, 0.035, 0.4, P.dark, tx + (i % 2 ? 0.24 : -0.24), topY + 0.2, tz + (i < 2 ? 0.24 : -0.24), 6);
+      }
+      cyl(root, 0.42, 0.42, 0.82, P.trim, tx, topY + 0.81, tz, 14);
+      cone(root, 0.44, 0.26, P.trim, tx, topY + 1.35, tz, 14);
+    }
+    box(root, 0.34, 0.26, 0.3, P.concreteDark, b.x + b.w / 4, topY + 0.13, b.z + b.d / 4);
+    box(root, 0.28, 0.22, 0.26, P.concreteDark, b.x + b.w / 4 + 0.42, topY + 0.11, b.z + b.d / 4 - 0.2);
+  }
+
+  function crane(root, t, P, extraH) {
+    var g = new THREE.Group();
+    var h = t.crane.h + (extraH || 0);
+    var off = 0.22;
+    box(g, 1.5, 0.16, 1.5, P.concrete, 0, 0.08, 0);
+    for (var sx = -1; sx <= 1; sx += 2) {
+      for (var sz = -1; sz <= 1; sz += 2) {
+        box(g, 0.08, h, 0.08, P.yellow, sx * off, h / 2 + 0.16, sz * off);
+      }
+    }
+    var y;
+    for (y = 0.9; y < h; y += 1.1) {
+      box(g, off * 2 + 0.1, 0.055, 0.055, P.yellow, 0, y, off);
+      box(g, off * 2 + 0.1, 0.055, 0.055, P.yellow, 0, y, -off);
+      box(g, 0.055, 0.055, off * 2 + 0.1, P.yellow, off, y, 0);
+      box(g, 0.055, 0.055, off * 2 + 0.1, P.yellow, -off, y, 0);
+    }
+    for (var i = 0; i < Math.floor(h / 1.1); i++) {
+      var br = box(g, 0.045, Math.sqrt(1.1 * 1.1 + 0.44 * 0.44), 0.045, P.yellowDark, 0, 0.9 + i * 1.1 + 0.55, off);
+      br.rotation.x = Math.atan2(0.44, 1.1);
+    }
+    var top = h + 0.16;
+    box(g, 0.62, 0.5, 0.6, P.cab, 0.52, top - 0.38, 0);
+    var jibLen = 7.6;
+    box(g, jibLen, 0.16, 0.24, P.yellow, -jibLen / 2 + 0.25, top + 0.22, 0);
+    box(g, jibLen * 0.82, 0.055, 0.055, P.yellowDark, -jibLen * 0.38 + 0.25, top + 0.55, 0);
+    for (i = 0; i < 7; i++) {
+      var dg = box(g, 0.045, 0.42, 0.045, P.yellowDark, -0.55 - i * 0.95, top + 0.4, 0);
+      dg.rotation.z = i % 2 ? 0.74 : -0.74;
+    }
+    box(g, 2.4, 0.16, 0.26, P.yellow, 1.55, top + 0.22, 0);
+    box(g, 0.82, 0.6, 0.5, P.concreteDark, 2.45, top - 0.02, 0);
+    box(g, 0.075, 1.15, 0.075, P.yellowDark, 0, top + 0.78, 0);
+    var lineMat = new THREE.LineBasicMaterial({ color: 0x474d53 });
+    var pts = [new THREE.Vector3(0, top + 1.3, 0), new THREE.Vector3(-6.0, top + 0.3, 0)];
+    var tie = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat);
+    g.add(tie);
+    var pts2 = [new THREE.Vector3(0, top + 1.3, 0), new THREE.Vector3(2.5, top + 0.3, 0)];
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2), lineMat));
+    var hookX = -5.3;
+    var pts3 = [new THREE.Vector3(hookX, top + 0.3, 0), new THREE.Vector3(hookX, top - 1.7, 0)];
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts3), lineMat));
+    box(g, 0.18, 0.18, 0.18, P.dark, hookX, top - 1.8, 0);
+    var beam = cyl(g, 0.11, 0.11, 1.7, P.dark, hookX, top - 2.1, 0, 10);
+    beam.rotation.z = Math.PI / 2;
+    cyl(g, 0.13, 0.13, 0.16, stdMat('#B2543F'), hookX - 0.85, top - 2.1, 0, 10).rotation.z = Math.PI / 2;
+    cyl(g, 0.13, 0.13, 0.16, stdMat('#B2543F'), hookX + 0.85, top - 2.1, 0, 10).rotation.z = Math.PI / 2;
+    g.position.set(t.crane.x, 0, t.crane.z);
+    root.add(g);
+  }
+
+  function excavator(root, P) {
+    var g = new THREE.Group();
+    box(g, 1.5, 0.34, 0.4, P.dark, 0, 0.17, 0.38);
+    box(g, 1.5, 0.34, 0.4, P.dark, 0, 0.17, -0.38);
+    var w1 = cyl(g, 0.17, 0.17, 0.18, P.dark, -0.5, 0.17, 0.38, 10); w1.rotation.x = Math.PI / 2;
+    var w2 = cyl(g, 0.17, 0.17, 0.18, P.dark, 0.5, 0.17, 0.38, 10); w2.rotation.x = Math.PI / 2;
+    var w3 = cyl(g, 0.17, 0.17, 0.18, P.dark, -0.5, 0.17, -0.38, 10); w3.rotation.x = Math.PI / 2;
+    var w4 = cyl(g, 0.17, 0.17, 0.18, P.dark, 0.5, 0.17, -0.38, 10); w4.rotation.x = Math.PI / 2;
+    box(g, 1.05, 0.5, 0.95, P.yellow, 0, 0.58, 0);
+    box(g, 0.5, 0.52, 0.5, P.glass, -0.16, 1.06, 0.16);
+    box(g, 0.56, 0.1, 0.56, P.yellow, -0.16, 1.36, 0.16);
+    var boom = box(g, 1.25, 0.18, 0.2, P.yellow, 0.85, 0.98, 0); boom.rotation.z = 0.52;
+    var arm = box(g, 0.95, 0.14, 0.17, P.yellow, 1.58, 0.76, 0); arm.rotation.z = -0.95;
+    box(g, 0.5, 0.34, 0.5, P.dark, 2.02, 0.44, 0);
+    g.position.set(4.7, 0.02, 4.5);
+    g.rotation.y = -0.6;
+    root.add(g);
+  }
+
+  function sitePrep(root, t, P) {
+    excavator(root, P);
+    rock(root, 0.5, P.dirt, -2.2, 0.3, 5.6, 0.6);
+    rock(root, 0.36, P.dirt, -1.4, 0.22, 5.0, 0.55);
+    rock(root, 0.26, P.rock, 3.1, 0.18, -5.2, 0.7);
+    var stakes = [[-3.2, 3.6], [3.4, -3.9], [-4.6, -1.2]];
+    for (var i = 0; i < stakes.length; i++) {
+      cyl(root, 0.035, 0.035, 0.7, P.yellowDark, stakes[i][0], 0.35, stakes[i][1], 6);
+    }
+  }
+
+  function fence(root, P) {
+    var half = 7.15;
+    var i, p;
+    for (i = -3; i <= 3; i++) {
+      p = i * 2.4;
+      box(root, 0.09, 0.86, 0.09, P.white, p, 0.43, half);
+      box(root, 0.09, 0.86, 0.09, P.white, p, 0.43, -half);
+      box(root, 0.09, 0.86, 0.09, P.white, half, 0.43, p);
+      box(root, 0.09, 0.86, 0.09, P.white, -half, 0.43, p);
+    }
+    box(root, half * 2, 0.05, 0.05, P.yellow, 0, 0.5, half);
+    box(root, half * 2, 0.05, 0.05, P.yellow, 0, 0.78, half);
+    box(root, half * 2, 0.05, 0.05, P.yellow, 0, 0.5, -half);
+    box(root, half * 2, 0.05, 0.05, P.yellow, 0, 0.78, -half);
+    box(root, 0.05, 0.05, half * 2, P.yellow, half, 0.5, 0);
+    box(root, 0.05, 0.05, half * 2, P.yellow, half, 0.78, 0);
+    box(root, 0.05, 0.05, half * 2, P.yellow, -half, 0.5, 0);
+    box(root, 0.05, 0.05, half * 2, P.yellow, -half, 0.78, 0);
+  }
+
+  function tree(root, P, x, z, s) {
+    s = s || 1;
+    cyl(root, 0.09 * s, 0.13 * s, 0.9 * s, P.trunk, x, 0.45 * s, z, 8);
+    cone(root, 0.78 * s, 1.15 * s, P.green, x, 1.28 * s, z, 8);
+    cone(root, 0.58 * s, 0.9 * s, P.greenDark, x, 1.8 * s, z, 8);
+  }
+
+  function handover(root, t, P, single) {
+    box(root, 14.6, 0.05, 2.3, P.road, 0, 0.035, 6.05);
+    for (var i = -5; i <= 5; i += 1.7) {
+      box(root, 0.7, 0.022, 0.12, P.white, i, 0.068, 6.05);
+    }
+    box(root, 15, 0.045, 1.25, P.pavement, 0, 0.032, 4.1);
+    tree(root, P, -6.5, 4.55, 0.92);
+    tree(root, P, 6.5, 4.55, 0.92);
+    tree(root, P, -6.4, -6.1, 0.85);
+    tree(root, P, 6.4, -6.1, 0.85);
+    rock(root, 0.3, P.rock, -5.4, 0.2, 5.2, 0.7);
+    rock(root, 0.22, P.rock, 5.4, 0.16, 5.3, 0.7);
+    if (single && t.extras && t.extras.indexOf('pool') >= 0) {
+      box(root, 2.1, 0.1, 2.9, P.pavement, 5.65, 0.05, -1.9);
+      box(root, 1.8, 0.12, 2.6, P.pool, 5.65, 0.09, -1.9);
+      box(root, 1.8, 0.02, 2.6, stdMat('#B9E6F1', { roughness: 0.2 }), 5.65, 0.16, -1.9);
+    }
+    if (single) {
+      box(root, 2.6, 0.32, 0.42, P.trim, -5.6, 0.18, 3.2);
+      box(root, 2.6, 0.32, 0.42, P.trim, -5.6, 0.18, 2.55);
+    }
+  }
+
+  var M2_PER_UNIT2 = 6.25;
+
+  function layoutBlocks(t, count, areaTotal, floorsArr) {
+    var per = Math.max(30, areaTotal / Math.max(1, count));
+    var areaU = Math.max(4.5, per / M2_PER_UNIT2);
+    var aspect = t.aspect || 1.4;
+    var bd = Math.sqrt(areaU / aspect);
+    var bw = aspect * bd;
+    var defFl = Math.max(1, Math.min(12, Math.round(t.floors || 1)));
+    var gap = 1.5;
+    var xMax = 5.7, zTop = 4.0, zBottom = -4.6;
+    var offs = [];
+    var i, j, sx, sz, f, iter, ex, zt, zb;
+
+    function buildOffsets() {
+      offs = [];
+      if (count <= 1) { offs.push([0, 0]); return; }
+      sx = (bw + gap) / 2;
+      sz = (bd + gap) / 2;
+      if (count === 2) { offs.push([-sx, 0], [sx, 0]); return; }
+      if (count === 3) { offs.push([-sx, sz], [sx, sz], [0, -sz]); return; }
+      for (i = -1; i <= 1; i += 2) {
+        for (j = -1; j <= 1; j += 2) offs.push([i * sx, j * sz]);
+      }
+    }
+
+    for (iter = 0; iter < 4; iter++) {
+      buildOffsets();
+      ex = 0; zt = -99; zb = 99;
+      for (i = 0; i < offs.length; i++) {
+        ex = Math.max(ex, Math.abs(offs[i][0]) + bw / 2);
+        zt = Math.max(zt, offs[i][1] + bd / 2);
+        zb = Math.min(zb, offs[i][1] - bd / 2);
+      }
+      f = Math.min(1, xMax / ex, zTop / zt, zBottom / zb);
+      if (f > 0.999) break;
+      bw *= f;
+      bd *= f;
+    }
+    buildOffsets();
+    ex = 0; zt = -99; zb = 99;
+    for (i = 0; i < offs.length; i++) {
+      ex = Math.max(ex, Math.abs(offs[i][0]) + bw / 2);
+      zt = Math.max(zt, offs[i][1] + bd / 2);
+      zb = Math.min(zb, offs[i][1] - bd / 2);
+    }
+    var zShift = (zTop + zBottom) / 2 - (zt + zb) / 2;
+
+    var blocks = [];
+    for (i = 0; i < offs.length; i++) {
+      var fl = Math.max(1, Math.min(12, Math.round(+(floorsArr && floorsArr[i]) || defFl)));
+      blocks.push({
+        w: bw, d: bd,
+        x: offs[i][0],
+        z: offs[i][1] + zShift,
+        floors: fl,
+        height: t.gable ? (t.height || 2.6) + (fl - 1) * FLOOR_H : 0,
+        gable: !!t.gable,
+        doors: t.doors || 0,
+        pad: count > 1 ? 0.9 : 1.4
+      });
+    }
+    return blocks;
+  }
+
+  function buildScene(typeKey, stage, areaTotal, count, facadeKey, floorsArr) {
+    var t = TYPES[typeKey];
+    var f = FACADES[facadeKey] || FACADES.cement;
+    var P = makePalette(t, f);
+    var root = new THREE.Group();
+    addSlab(root, t, P);
+    addGroundDetail(root, P);
+    var blocks = layoutBlocks(t, count, areaTotal, floorsArr);
+    var i, maxH = 0;
+    for (i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      var H = b.height || b.floors * FLOOR_H;
+      if (H > maxH) maxH = H;
+      if (stage >= 1 && stage <= 3) foundations(root, b, P);
+      if (stage >= 2 && stage <= 3) columns(root, b, P);
+      if (stage >= 3) floors(root, b, P);
+      if (stage >= 4) facade(root, b, P, t, H);
+      if (stage >= 4) roofExtras(root, b, P, t, H);
+    }
+    var craneBoost = Math.max(0, Math.min(maxH + 1.6 - t.crane.h, 11.5 - t.crane.h));
+    if (stage === 0) sitePrep(root, t, P);
+    if (stage >= 2 && stage <= 4) crane(root, t, P, craneBoost);
+    if (stage < 5) fence(root, P);
+    if (stage >= 5) handover(root, t, P, count === 1);
+    return { root: root, palette: P };
+  }
+
+  /* ---------------------------------------------------------------- three setup */
+
+  var host = document.getElementById('scene');
+  var scene, camera, renderer, rootGroup = null;
+  var targetBg = new THREE.Color('#CFCBE9');
+  var transition = null;
+  var rotTarget = 0, rotCurrent = 0;
+  var currentType = 'villa', stage = 2;
+  var areaTotal = TYPES.villa.area;
+  var floorCounts = (function () {
+    var d = TYPES.villa.floors || 1;
+    return [d, d, d, d];
+  })();
+  var count = TYPES.villa.count || 1;
+  var facadeKey = 'cement';
+  var autoTimer = null;
+
+  function disposeGroup(g) {
+    var geos = new Set(), mats = new Set();
+    g.traverse(function (o) {
+      if (o.geometry) geos.add(o.geometry);
+      if (o.material) {
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { mats.add(m); });
+      }
+    });
+    geos.forEach(function (x) { x.dispose(); });
+    mats.forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+  }
+
+  function resize() {
+    if (!renderer) return;
+    var w = host.clientWidth || 600;
+    var h = host.clientHeight || 500;
+    renderer.setSize(w, h, false);
+    var aspect = w / h;
+    var r = 12.6;
+    var vHalf = Math.max(r, r / Math.max(aspect, 0.35));
+    camera.top = vHalf;
+    camera.bottom = -vHalf;
+    camera.left = -vHalf * aspect;
+    camera.right = vHalf * aspect;
+    camera.updateProjectionMatrix();
+  }
+
+  function initThree() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color('#CFCBE9');
+    scene.fog = new THREE.Fog(new THREE.Color('#CFCBE9'), 70, 140);
+
+    camera = new THREE.OrthographicCamera(-15, 15, 15, -15, 0.1, 220);
+    var dir = new THREE.Vector3(1, 0.84, 1.16).normalize();
+    camera.position.copy(dir.multiplyScalar(52));
+    camera.lookAt(0, 2.4, 0);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.appendChild(renderer.domElement);
+
+    var hemi = new THREE.HemisphereLight(0xffffff, 0xd8cfbf, 1.25);
+    scene.add(hemi);
+    var sun = new THREE.DirectionalLight(0xfff3dc, 2.5);
+    sun.position.set(16, 24, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -16;
+    sun.shadow.camera.right = 16;
+    sun.shadow.camera.top = 16;
+    sun.shadow.camera.bottom = -16;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 90;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
+    scene.add(sun);
+    var fill = new THREE.DirectionalLight(0xcfd9ff, 0.35);
+    fill.position.set(-14, 10, -10);
+    scene.add(fill);
+
+    var shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 140),
+      new THREE.ShadowMaterial({ opacity: 0.15 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -0.99;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    resize();
+    window.addEventListener('resize', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
+  }
+
+  function rebuild(animate) {
+    if (!renderer) return;
+    if (rootGroup) {
+      scene.remove(rootGroup);
+      disposeGroup(rootGroup);
+      rootGroup = null;
+    }
+    var built = buildScene(currentType, stage, areaTotal, count, facadeKey, floorCounts);
+    rootGroup = built.root;
+    rootGroup.rotation.y = rotCurrent;
+    scene.add(rootGroup);
+    targetBg.set(TYPES[currentType].bg);
+    if (scene.fog) scene.fog.color.set(TYPES[currentType].bg);
+    if (animate && !reduced) transition = { start: performance.now(), dur: 480 };
+    updateUi();
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (rootGroup && transition) {
+      var k = Math.min(1, (now - transition.start) / transition.dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      rootGroup.scale.setScalar(0.965 + 0.035 * e);
+      rootGroup.position.y = -0.45 * (1 - e);
+      if (k >= 1) transition = null;
+    }
+    if (Math.abs(rotTarget - rotCurrent) > 0.0005) {
+      rotCurrent += (rotTarget - rotCurrent) * 0.12;
+      if (rootGroup) rootGroup.rotation.y = rotCurrent;
+    }
+    if (scene && scene.background) scene.background.lerp(targetBg, 0.08);
+    if (renderer) renderer.render(scene, camera);
+  }
+
+  /* ---------------------------------------------------------------- ui */
+
+  function typeIcon(key) {
+    var open = '<svg viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">';
+    var body = '';
+    if (key === 'villa') body = '<path d="M6 27V16l16-9 16 9v11"/><path d="M14 27v-7h8v7"/><path d="M31 27v-5h5v5"/>';
+    else if (key === 'tower') body = '<path d="M17 28V4h10v24"/><path d="M21 8h2M21 12h2M21 16h2M21 20h2M21 24h2"/>';
+    else if (key === 'complex') body = '<path d="M5 27V15h10v12"/><path d="M15 27V8h11v19"/><path d="M26 27V17h12v10"/><path d="M19 12h3M19 16h3M19 20h3"/>';
+    else if (key === 'lowrise') body = '<path d="M9 27V10h26v17"/><path d="M14 14h6M24 14h6M14 18h6M24 18h6M14 22h6M24 22h6"/>';
+    else if (key === 'commercial') body = '<path d="M8 27V9h28v18"/><path d="M13 14h18M13 18h18M13 22h11"/>';
+    else if (key === 'factory') body = '<path d="M5 27V15l9 5v-5l9 5v-5l9 5v7"/><path d="M9 27v-4h4v4"/>';
+    else if (key === 'warehouse') body = '<path d="M4 27V17h36v10"/><path d="M10 27v-6h6v6M22 27v-6h6v6"/>';
+    else body = '<path d="M6 27V12h10v15"/><path d="M20 27V6h10v21"/><path d="M23 10h4M23 14h4M23 18h4M23 22h4"/>';
+    return open + body + '</svg>';
+  }
+
+  var typesEl = document.getElementById('types');
+  var stagesEl = document.getElementById('stages');
+  var infoTitle = document.getElementById('infoTitle');
+  var infoText = document.getElementById('infoText');
+  var infoChips = document.getElementById('infoChips');
+  var hudType = document.getElementById('hudType');
+  var hudStage = document.getElementById('hudStage');
+  var progressBar = document.getElementById('progressBar');
+  var playBtn = document.getElementById('playBtn');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var fallbackEl = document.getElementById('fallback');
+  var areaRange = document.getElementById('areaRange');
+  var areaVal = document.getElementById('areaVal');
+  var floorsRange = document.getElementById('floorsRange');
+  var floorsVal = document.getElementById('floorsVal');
+  var floorsList = document.getElementById('floorsList');
+  var countVal = document.getElementById('countVal');
+  var countSeg = document.getElementById('countSeg');
+  var facadeVal = document.getElementById('facadeVal');
+  var facadesEl = document.getElementById('facades');
+  var hudSpecs = document.getElementById('hudSpecs');
+
+  /* ---------------------------------------------------------------- materials estimate */
+
+  var EMBED = /[?&]embed=1/.test(window.location.search);
+  if (EMBED) document.documentElement.classList.add('embed');
+
+  var rates = { concrete: 3200000, block: 28000, cement: 220000 };
+  var steel = { rebarTon: 46800000, ipeTon: 63800000, board: false };
+  var bomRowsEl = document.getElementById('bomRows');
+  var bomTotalEl = document.getElementById('bomTotal');
+  var bomSourceEl = document.getElementById('bomSource');
+  var bomItems = [];
+
+  function money(n) {
+    var s = String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+    return fa(s);
+  }
+
+  function builtArea() {
+    var per = areaTotal / Math.max(1, count);
+    var sum = 0;
+    for (var i = 0; i < count; i++) sum += per * (floorCounts[i] || 1);
+    return sum;
+  }
+
+  function bomData() {
+    var A = builtArea();
+    var gable = !!TYPES[currentType].gable;
+    return [
+      { key: 'rebar', name: 'میلگرد آجدار A3', sub: 'نرخ تابلوی قیمت متالینو', unit: 'کیلوگرم', qty: 45 * A, rate: steel.rebarTon / 1000, fixed: true },
+      { key: 'ipe', name: 'تیرآهن و پروفیل', sub: gable ? 'سازهٔ سوله · تابلو' : 'تیرآهن IPE ۱۸ · تابلو', unit: 'کیلوگرم', qty: (gable ? 38 : 12) * A, rate: steel.ipeTon / 1000, fixed: true },
+      { key: 'concrete', name: 'بتن آماده', sub: 'نرخ قابل ویرایش', unit: 'م³', qty: 0.33 * A, rate: rates.concrete, fixed: false },
+      { key: 'block', name: 'بلوک سیمانی', sub: '۲۰×۲۰×۴۰ · قابل ویرایش', unit: 'عدد', qty: 10 * A, rate: rates.block, fixed: false },
+      { key: 'cement', name: 'سیمان', sub: 'کیسهٔ ۵۰ کیلویی · قابل ویرایش', unit: 'کیسه', qty: 0.45 * A, rate: rates.cement, fixed: false }
+    ];
+  }
+
+  function buildBom() {
+    bomData().forEach(function (d) {
+      var row = document.createElement('div');
+      row.className = 'bom-row';
+      var nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.innerHTML = '<span>' + d.name + '</span><small>' + d.sub + '</small>';
+      var qty = document.createElement('div');
+      qty.className = 'qty';
+      var rateCell;
+      if (d.fixed) {
+        rateCell = document.createElement('span');
+        rateCell.className = 'rate-fixed';
+      } else {
+        rateCell = document.createElement('input');
+        rateCell.type = 'number';
+        rateCell.min = '1000';
+        rateCell.step = '1000';
+        rateCell.setAttribute('aria-label', 'نرخ ' + d.name);
+        (function (key, input) {
+          input.addEventListener('input', function () {
+            rates[key] = Math.max(0, +input.value || 0);
+            renderBom();
+          });
+        })(d.key, rateCell);
+      }
+      var amt = document.createElement('div');
+      amt.className = 'amt';
+      row.appendChild(nm);
+      row.appendChild(qty);
+      row.appendChild(rateCell);
+      row.appendChild(amt);
+      bomRowsEl.appendChild(row);
+      bomItems.push({ qty: qty, rate: rateCell, amt: amt });
+    });
+  }
+
+  function renderBom() {
+    var data = bomData();
+    var total = 0;
+    for (var i = 0; i < data.length; i++) {
+      var d = data[i];
+      var r = bomItems[i];
+      r.qty.textContent = money(d.qty) + ' ' + d.unit;
+      if (d.fixed) r.rate.textContent = money(d.rate);
+      else if (document.activeElement !== r.rate) r.rate.value = d.rate;
+      var amount = d.qty * d.rate;
+      total += amount;
+      r.amt.textContent = money(amount) + ' تومان';
+    }
+    bomTotalEl.textContent = money(total) + ' تومان';
+    bomSourceEl.textContent = steel.board
+      ? 'آهن‌آلات از تابلوی قیمت متالینو · بقیه قابل ویرایش'
+      : 'نرخ نمایشی · قابل ویرایش';
+  }
+
+  buildBom();
+
+  function postHeight() {
+    try {
+      parent.postMessage({ type: 'metalino-stage-height', height: Math.ceil(document.body.scrollHeight) }, '*');
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', postHeight);
+  if (window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.type !== 'metalino-stage-prices') return;
+    if (+d.rebarTon > 0) steel.rebarTon = +d.rebarTon;
+    if (+d.ipeTon > 0) steel.ipeTon = +d.ipeTon;
+    steel.board = true;
+    renderBom();
+  });
+
+  try { parent.postMessage({ type: 'metalino-stage-ready' }, '*'); } catch (e) {}
+
+
+  Object.keys(TYPES).forEach(function (key) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'type' + (key === currentType ? ' is-on' : '');
+    b.setAttribute('data-type', key);
+    b.innerHTML = typeIcon(key) + '<span>' + TYPES[key].name + '</span>';
+    b.addEventListener('click', function () {
+      if (currentType === key) return;
+      currentType = key;
+      areaTotal = TYPES[key].area;
+      var typeFl = TYPES[key].floors || 1;
+      floorCounts = [typeFl, typeFl, typeFl, typeFl];
+      count = TYPES[key].count || 1;
+      rotTarget = 0;
+      rebuild(true);
+    });
+    typesEl.appendChild(b);
+  });
+
+  STAGES.forEach(function (s, i) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'stage-btn';
+    b.innerHTML = '<b>' + fa(i + 1) + '</b><span>' + s.title + '</span>';
+    b.addEventListener('click', function () {
+      stopPlay();
+      stage = i;
+      rebuild(true);
+    });
+    li.appendChild(b);
+    stagesEl.appendChild(li);
+  });
+
+  var countBtns = [];
+  [1, 2, 3, 4].forEach(function (n) {
+    var cb = document.createElement('button');
+    cb.type = 'button';
+    cb.className = 'seg-btn';
+    cb.textContent = fa(n);
+    cb.setAttribute('aria-label', fa(n) + ' ساختمان');
+    cb.addEventListener('click', function () {
+      count = n;
+      rebuild(true);
+    });
+    countSeg.appendChild(cb);
+    countBtns.push(cb);
+  });
+
+  var floorRows = [];
+  [0, 1, 2, 3].forEach(function (idx) {
+    var row = document.createElement('div');
+    row.className = 'floor-row';
+    row.innerHTML = '<b>ساختمان ' + fa(idx + 1) + '</b>';
+    var st = document.createElement('div');
+    st.className = 'stepper';
+    var minus = document.createElement('button');
+    minus.type = 'button';
+    minus.className = 'step-btn';
+    minus.textContent = '−';
+    minus.setAttribute('aria-label', 'کاهش طبقات ساختمان ' + fa(idx + 1));
+    var val = document.createElement('span');
+    val.className = 'step-val';
+    var plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'step-btn';
+    plus.textContent = '+';
+    plus.setAttribute('aria-label', 'افزودن طبقات ساختمان ' + fa(idx + 1));
+    minus.addEventListener('click', function () { setFloor(idx, -1); });
+    plus.addEventListener('click', function () { setFloor(idx, 1); });
+    st.appendChild(minus);
+    st.appendChild(val);
+    st.appendChild(plus);
+    row.appendChild(st);
+    floorsList.appendChild(row);
+    floorRows.push({ row: row, minus: minus, plus: plus, val: val });
+  });
+
+  function setFloor(idx, delta) {
+    floorCounts[idx] = Math.max(1, Math.min(12, floorCounts[idx] + delta));
+    rebuild(true);
+  }
+
+  function floorsSummary() {
+    var shown = floorCounts.slice(0, Math.max(1, count));
+    var same = true;
+    for (var i = 1; i < shown.length; i++) if (shown[i] !== shown[0]) same = false;
+    if (same) return fa(shown[0]) + ' طبقه';
+    return 'طبقات ' + shown.map(fa).join(' / ');
+  }
+
+  var facadeKeys = Object.keys(FACADES);
+  var facadeBtns = [];
+  facadeKeys.forEach(function (key) {
+    var fd = FACADES[key];
+    var fb = document.createElement('button');
+    fb.type = 'button';
+    fb.className = 'facade';
+    var sw = fd.sw || ['#EFE7D7', '#9FB3AD'];
+    fb.innerHTML = '<i class="sw" style="--sw:' + sw[0] + ';--sw2:' + sw[1] + '"></i><span>' + fd.name + '</span>';
+    fb.addEventListener('click', function () {
+      facadeKey = key;
+      rebuild(true);
+    });
+    facadesEl.appendChild(fb);
+    facadeBtns.push(fb);
+  });
+
+  var areaTimer = null;
+  areaRange.addEventListener('input', function () {
+    areaTotal = +areaRange.value;
+    areaVal.textContent = fa(areaTotal) + ' م²';
+    if (areaTimer) clearTimeout(areaTimer);
+    areaTimer = setTimeout(function () { rebuild(true); }, 120);
+  });
+
+  var floorsTimer = null;
+  floorsRange.addEventListener('input', function () {
+    floorCounts[0] = +floorsRange.value;
+    floorsVal.textContent = floorsSummary();
+    if (floorsTimer) clearTimeout(floorsTimer);
+    floorsTimer = setTimeout(function () { rebuild(true); }, 120);
+  });
+
+  function updateUi() {
+    var typeButtons = typesEl.querySelectorAll('.type');
+    for (var i = 0; i < typeButtons.length; i++) {
+      typeButtons[i].classList.toggle('is-on', typeButtons[i].getAttribute('data-type') === currentType);
+    }
+    var stageButtons = stagesEl.querySelectorAll('.stage-btn');
+    for (var j = 0; j < stageButtons.length; j++) {
+      stageButtons[j].classList.toggle('is-on', j === stage);
+      stageButtons[j].classList.toggle('is-done', j < stage);
+    }
+    var s = STAGES[stage];
+    infoTitle.textContent = s.title;
+    infoText.textContent = s.text;
+    infoChips.innerHTML = s.items.map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('');
+    hudType.textContent = TYPES[currentType].name;
+    hudStage.textContent = 'مرحلهٔ ' + fa(stage + 1) + ' از ' + fa(STAGES.length);
+    progressBar.style.width = ((stage + 1) / STAGES.length * 100) + '%';
+    areaRange.value = areaTotal;
+    areaVal.textContent = fa(areaTotal) + ' م²';
+    var single = count === 1;
+    floorsRange.style.display = single ? '' : 'none';
+    floorsList.hidden = single;
+    if (single) floorsRange.value = floorCounts[0];
+    for (i = 0; i < floorRows.length; i++) {
+      var fr = floorRows[i];
+      fr.row.style.display = i < count ? '' : 'none';
+      fr.val.textContent = fa(floorCounts[i]) + ' طبقه';
+      fr.minus.disabled = floorCounts[i] <= 1;
+      fr.plus.disabled = floorCounts[i] >= 12;
+    }
+    floorsVal.textContent = single ? floorsSummary() : 'هر ساختمان جدا';
+    countVal.textContent = fa(count) + ' ساختمان';
+    for (i = 0; i < countBtns.length; i++) countBtns[i].classList.toggle('is-on', i + 1 === count);
+    facadeVal.textContent = FACADES[facadeKey].name;
+    for (i = 0; i < facadeBtns.length; i++) facadeBtns[i].classList.toggle('is-on', facadeKeys[i] === facadeKey);
+    hudSpecs.textContent = fa(count) + ' ساختمان · ' + fa(areaTotal) + ' م² · ' + floorsSummary() + ' · نمای ' + FACADES[facadeKey].short;
+    playBtn.textContent = autoTimer ? 'توقف پخش' : 'پخش مراحل';
+    prevBtn.disabled = stage === 0;
+    nextBtn.disabled = stage === STAGES.length - 1;
+    prevBtn.style.opacity = stage === 0 ? 0.4 : 1;
+    nextBtn.style.opacity = stage === STAGES.length - 1 ? 0.4 : 1;
+    renderBom();
+  }
+
+  function stopPlay() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (autoTimer) {
+      stopPlay();
+      updateUi();
+      return;
+    }
+    if (stage >= STAGES.length - 1) {
+      stage = 0;
+      rebuild(true);
+    }
+    autoTimer = setInterval(function () {
+      if (stage >= STAGES.length - 1) {
+        stopPlay();
+        updateUi();
+        return;
+      }
+      stage += 1;
+      rebuild(true);
+    }, 2200);
+    updateUi();
+  });
+
+  prevBtn.addEventListener('click', function () {
+    stopPlay();
+    if (stage > 0) { stage -= 1; rebuild(true); }
+  });
+
+  nextBtn.addEventListener('click', function () {
+    stopPlay();
+    if (stage < STAGES.length - 1) { stage += 1; rebuild(true); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { stopPlay(); if (stage < STAGES.length - 1) { stage += 1; rebuild(true); } }
+    if (e.key === 'ArrowRight') { stopPlay(); if (stage > 0) { stage -= 1; rebuild(true); } }
+  });
+
+  function bindDrag(el) {
+    var dragging = null;
+    el.addEventListener('pointerdown', function (e) {
+      dragging = { x: e.clientX, rot: rotTarget };
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - dragging.x;
+      var next = dragging.rot + dx * 0.006;
+      rotTarget = Math.max(-0.6, Math.min(0.6, next));
+    });
+    function up() { dragging = null; }
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+  }
+
+  if (hasWebGL) {
+    try {
+      initThree();
+      bindDrag(renderer.domElement);
+      rebuild(false);
+      requestAnimationFrame(loop);
+    } catch (err) {
+      fallbackEl.style.display = 'grid';
+      fallbackEl.textContent = 'نمایش سه‌بعدی بالا نیامد: ' + (err && err.message ? err.message : 'خطای نامشخص');
+    }
+  } else {
+    fallbackEl.style.display = 'grid';
+  }
+})();
+</script>
+</body>
+</html>

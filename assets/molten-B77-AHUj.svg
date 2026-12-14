@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" shape-rendering="geometricPrecision"><defs>
+    <linearGradient id="molten-steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbfc"/><stop offset=".16" stop-color="#cbd6db"/>
+      <stop offset=".34" stop-color="#f0f5f6"/><stop offset=".58" stop-color="#96a6ae"/>
+      <stop offset=".78" stop-color="#dce4e7"/><stop offset="1" stop-color="#697b84"/>
+    </linearGradient>
+    <linearGradient id="molten-steel-v" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef4f6"/><stop offset=".22" stop-color="#bdc9cf"/>
+      <stop offset=".52" stop-color="#81929b"/><stop offset=".76" stop-color="#cbd5da"/>
+      <stop offset="1" stop-color="#657781"/>
+    </linearGradient>
+    <linearGradient id="molten-steel-h" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#697b84"/><stop offset=".18" stop-color="#dbe4e7"/>
+      <stop offset=".42" stop-color="#f7fafb"/><stop offset=".67" stop-color="#9eacb3"/>
+      <stop offset="1" stop-color="#5c6e77"/>
+    </linearGradient>
+    <radialGradient id="molten-face" cx=".36" cy=".28" r=".8">
+      <stop offset="0" stop-color="#fbfdfd"/><stop offset=".38" stop-color="#d3dde1"/>
+      <stop offset=".72" stop-color="#9cabb2"/><stop offset="1" stop-color="#687b84"/>
+    </radialGradient>
+    <linearGradient id="molten-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6f818a"/><stop offset=".45" stop-color="#354850"/>
+      <stop offset="1" stop-color="#1d2d34"/>
+    </linearGradient>
+    <linearGradient id="molten-green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4c9a82"/><stop offset=".38" stop-color="#1c6b58"/>
+      <stop offset="1" stop-color="#083c33"/>
+    </linearGradient>
+    <linearGradient id="molten-green-dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#277460"/><stop offset="1" stop-color="#082f29"/>
+    </linearGradient>
+    <linearGradient id="molten-orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd099"/><stop offset=".28" stop-color="#f79a4a"/>
+      <stop offset=".7" stop-color="#e86c24"/><stop offset="1" stop-color="#a83e15"/>
+    </linearGradient>
+    <linearGradient id="molten-silver" x1="0" y1="0" x2="1" y2=".25">
+      <stop offset="0" stop-color="#7f9099"/><stop offset=".12" stop-color="#fbfdfe"/>
+      <stop offset=".27" stop-color="#aab8bf"/><stop offset=".43" stop-color="#ffffff"/>
+      <stop offset=".56" stop-color="#788a93"/><stop offset=".72" stop-color="#eef4f6"/>
+      <stop offset=".88" stop-color="#a9b7be"/><stop offset="1" stop-color="#5f717a"/>
+    </linearGradient>
+    <radialGradient id="molten-hot" cx=".42" cy=".35" r=".72">
+      <stop offset="0" stop-color="#fff7bf"/><stop offset=".3" stop-color="#ffd25c"/>
+      <stop offset=".64" stop-color="#ff8b24"/><stop offset="1" stop-color="#d84712"/>
+    </radialGradient>
+    <radialGradient id="molten-shadow">
+      <stop offset="0" stop-color="#172a2c" stop-opacity=".3"/>
+      <stop offset=".65" stop-color="#172a2c" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#172a2c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="molten-blur" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="molten-glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="molten-brush" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 1H9 M0 5H9" stroke="#ffffff" stroke-opacity=".2" stroke-width=".7"/>
+    </pattern>
+    <pattern id="molten-corrugated" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M2 0V18 M9 0V18" stroke="#ffffff" stroke-opacity=".13" stroke-width="2"/>
+      <path d="M6 0V18 M13 0V18" stroke="#1a2d33" stroke-opacity=".12" stroke-width="1"/>
+    </pattern>
+  </defs><ellipse cx="652" cy="584" rx="408" ry="48" fill="url(#molten-shadow)" opacity="0.62"/><polygon points="844,529.34 1094,476 1094,569 844,622.34" fill="url(#molten-steel-v)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="967,422.66 1094,476 1094,569 967,515.66" fill="url(#molten-dark)" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><polygon points="717,476 967,422.66 1094,476 844,529.34" fill="#4a5d64" stroke="#566a73" stroke-width="1.6" stroke-linejoin="round"/><line x1="717" y1="476" x2="967" y2="422.66" stroke="#ffffff" stroke-width="2" opacity=".55"/><polygon points="730,477 953,477 953,506 730,506" fill="#263a41" /><ellipse cx="841" cy="491" rx="111" ry="27" fill="url(#molten-hot)" filter="url(#molten-glow)"/><polygon points="755,495 928,495 913,537 771,537" fill="url(#molten-hot)" opacity=".94"/><path d="M775 509Q840 530 909 505" fill="none" stroke="#fff2a6" stroke-width="4" opacity=".8"/><g transform="translate(405 298) rotate(24)"><ellipse cx="0" cy="135" rx="142" ry="28" fill="#1d3036" opacity=".28"/><polygon points="-151,-103 151,-103 121,111 83,151 -83,151 -121,111" fill="url(#molten-steel-v)" stroke="#405861" stroke-width="4"/><polygon points="-151,-103 -121,111 -83,151 -58,126 -75,-86" fill="#74868e" opacity=".55"/><polygon points="151,-103 121,111 83,151 62,124 83,-86" fill="#344a53" opacity=".72"/><ellipse cx="0" cy="-102" rx="153" ry="43" fill="url(#molten-dark)" stroke="#50656d" stroke-width="4"/><ellipse cx="0" cy="-105" rx="132" ry="31" fill="url(#molten-hot)" filter="url(#molten-glow)"/><ellipse cx="-12" cy="-111" rx="92" ry="17" fill="#fff1a0" opacity=".62"/><polygon points="-157,-111 -178,-124 -193,-99 -171,-82" fill="url(#molten-steel)" stroke="#4b616a" stroke-width="3"/><polygon points="151,-111 181,-126 211,-96 182,-78" fill="url(#molten-steel)" stroke="#4b616a" stroke-width="3"/><polygon points="-137,9 137,9 130,43 -130,43" fill="url(#molten-orange)" stroke="#9f4218" stroke-width="2"/><line x1="-125" y1="16" x2="125" y2="16" stroke="#ffd09d" stroke-width="3" opacity=".6"/><circle cx="-160" cy="3" r="29" fill="url(#molten-dark)" stroke="#70838b" stroke-width="3"/><circle cx="-160" cy="3" r="12" fill="#243940" /><circle cx="160" cy="3" r="29" fill="url(#molten-dark)" stroke="#70838b" stroke-width="3"/><circle cx="160" cy="3" r="12" fill="#243940" /><path d="M-99 67Q0 104 99 67" fill="none" stroke="#f3a34f" stroke-width="3" opacity=".55"/></g><path d="M600 310C628 343 654 371 690 400S754 452 800 479" fill="none" stroke="#d95216" stroke-width="26" stroke-linecap="round" opacity=".38" filter="url(#molten-glow)"/><path d="M600 309C630 344 657 374 693 403S754 452 801 480" fill="none" stroke="url(#molten-orange)" stroke-width="17" stroke-linecap="round"/><path d="M600 305C632 340 661 371 697 399S758 446 802 474" fill="none" stroke="#fff3a8" stroke-width="5" stroke-linecap="round" opacity=".9"/><circle cx="646" cy="355" r="4" fill="url(#molten-hot)" filter="url(#molten-glow)"/><circle cx="681" cy="390" r="3" fill="url(#molten-hot)" filter="url(#molten-glow)"/><circle cx="728" cy="428" r="5" fill="url(#molten-hot)" filter="url(#molten-glow)"/><circle cx="763" cy="457" r="3" fill="url(#molten-hot)" filter="url(#molten-glow)"/><circle cx="617" cy="337" r="3" fill="url(#molten-hot)" filter="url(#molten-glow)"/><path d="M670 382L659 369M720 425L733 411M752 448L766 437" fill="none" stroke="#ffb13e" stroke-width="3" stroke-linecap="round"/></svg>
