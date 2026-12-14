@@ -66,7 +66,6 @@ import './productsMarket.css'
 import { marketPageHtml, mountProductsMarket, mountMarketMega, marketDrawerCats, syncMarketMega, setMarketPending, applyMarketPending } from './productsMarket.js'
 import './soon.css'
 import { VENDORS_ENABLED, soonHtml } from './soon.js'
-import { AUTH_SLIDE_MS, AUTH_SLIDES } from './authSlides.js'
 import './homeJourney.css'
 import { syncHomeJourney } from './homeJourney.js'
 import { activeQuoteFilterChips, applyQuoteFilters, emptyQuoteFilters, parseQuoteFilters, quoteFilterOptions, removeQuoteFilter, serializeQuoteFilters, setQuoteRange, toggleQuoteFilterValue } from './quoteFilters.js'
@@ -350,6 +349,33 @@ function priceWatchHtml(){
  const options=pool.map(p=>`<option value="${jsValue(p.id)}" ${String(p.id)===String(picked.id)?'selected':''}>${esc(p.name)} — ${vfmt(p.price)}</option>`).join('')
  return `<div class="pw"><div class="pw-head"><div><h3>نمودار قیمت</h3><p>یک کالا را انتخاب کنید؛ بازهٔ زمانی را تعیین کنید و میانگین، کمترین، بیشترین و روند قیمت ثبت‌شدهٔ همان کالا را ببینید.</p></div><label class="pw-select"><span>انتخاب کالا</span><select onchange="app.priceWatchPick(this.value)" aria-label="انتخاب کالا برای نمودار قیمت">${options}</select></label></div>${rangeBar}${stats}<div class="${peerCard?'ch-grid-2':''}">${trendCard}${peerCard}</div></div>`
 }
+function paintRefCard(root, refProduct){
+ const setRef=(sel,value)=>{const node=root.querySelector(sel);if(node)node.textContent=value};
+ setRef('[data-ref-name]',refProduct.name||'کالای ثبت‌شده');
+ setRef('[data-ref-source]',refProduct.seller?`${translate(state.settings.language,'ثبت‌شده')} · ${refProduct.seller}`:'ثبت‌شده در کاتالوگ');
+ setRef('[data-ref-price]',vatFmt(refProduct.price));
+ setRef('[data-ref-spec="unit"]',refProduct.unit||'واحد نامشخص');
+ setRef('[data-ref-spec="spec"]',refProduct.spec||'مشخصات ثبت نشده');
+ setRef('[data-ref-spec="seller"]',refProduct.seller||'تأییدشده');
+ const refCode=root.querySelector('[data-ref-code]');
+ if(refCode)refCode.textContent=`REFERENCE / ${String(refProduct.id).replace(/-/g,'').slice(0,6).toUpperCase()}`;
+ const trend=invPriceTrend(refProduct);
+ const refChange=root.querySelector('[data-ref-change]');
+ if(refChange){
+  refChange.classList.remove('is-up','is-down','is-flat');
+  if(trend===null){refChange.textContent='تغییر ثبت نشده';refChange.classList.add('is-flat')}
+  else{refChange.textContent=`${trend>=0?'↑':'↓'} ${chartDigits(Math.abs(trend))}٪`;refChange.classList.add(trend<0?'is-down':'is-up')}
+ }
+ const art=root.querySelector('[data-ref-art]');
+ if(art&&refProduct.image){
+  art.src=refProduct.image;
+  art.alt=`نمای ${refProduct.name}`;
+  if(photoUrls.has(refProduct.image))art.dataset.realPhoto='1';
+  else delete art.dataset.realPhoto;
+ }
+ const sparkBox=root.querySelector('[data-ref-spark]');
+ if(sparkBox){const values=invPriceSeries(refProduct).reverse();sparkBox.innerHTML=values.length>1?sparkline({values,width:150,height:36,color:trend<0?chartPalette.coral:chartPalette.primary}):'<span class="rd-muted">تنها یک قیمت ثبت‌شده</span>'}
+}
 function home(){
  const doc = new DOMParser().parseFromString(refHome, 'text/html');
  applyHomeLayout(doc)
@@ -360,28 +386,10 @@ function home(){
  const priceProducts = products.filter(p=>Number(p.price)>0).slice(0,8);
  const fmt = v => money(v);
  const ctaIndex=nextCtaIndex(CTA_MESSAGES.length,(()=>{try{const n=Number(localStorage.getItem('ml:cta-last'));return Number.isInteger(n)?n:-1}catch{return -1}})())
+ refRotateProducts = priceProducts.length>1 ? priceProducts : [];
+ refRotateIndex = 0;
  const refProduct = priceProducts[0] || products[0];
- if(refProduct){
-  const setRef=(sel,value)=>{const node=doc.querySelector(sel);if(node)node.textContent=value};
-  setRef('[data-ref-name]',refProduct.name||'کالای ثبت‌شده');
-  setRef('[data-ref-source]',refProduct.seller?`${translate(state.settings.language,'ثبت‌شده')} · ${refProduct.seller}`:'ثبت‌شده در کاتالوگ');
-  setRef('[data-ref-price]',vatFmt(refProduct.price));
-  setRef('[data-ref-spec="unit"]',refProduct.unit||'واحد نامشخص');
-  setRef('[data-ref-spec="spec"]',refProduct.spec||'مشخصات ثبت نشده');
-  setRef('[data-ref-spec="seller"]',refProduct.seller||'تأییدشده');
-  const refCode=doc.querySelector('[data-ref-code]');
-  if(refCode)refCode.textContent=`REFERENCE / ${String(refProduct.id).replace(/-/g,'').slice(0,6).toUpperCase()}`;
-  const trend=invPriceTrend(refProduct);
-  const refChange=doc.querySelector('[data-ref-change]');
-  if(refChange){
-   if(trend===null){refChange.textContent='تغییر ثبت نشده';refChange.classList.add('is-flat')}
-   else{refChange.textContent=`${trend>=0?'↑':'↓'} ${chartDigits(Math.abs(trend))}٪`;refChange.classList.add(trend<0?'is-down':'is-up')}
-  }
-  const art=doc.querySelector('[data-ref-art]');
-  if(art&&refProduct.image){art.src=refProduct.image;if(photoUrls.has(refProduct.image))art.dataset.realPhoto='1'}
-  const sparkBox=doc.querySelector('[data-ref-spark]');
-  if(sparkBox){const values=invPriceSeries(refProduct).reverse();sparkBox.innerHTML=values.length>1?sparkline({values,width:150,height:36,color:trend<0?chartPalette.coral:chartPalette.primary}):'<span class="rd-muted">تنها یک قیمت ثبت‌شده</span>'}
- }
+ if(refProduct) paintRefCard(doc, refProduct)
  doc.querySelectorAll('[data-cat]').forEach(card=>{
   const countNode=card.querySelector('.num')
   if(!countNode)return
@@ -918,15 +926,11 @@ function authSloganBlock(){
 function vendorPreviewHtml(){
  return `<div class="vprev-modal" data-vendor-preview-dialog hidden><div class="vprev-card" role="dialog" aria-modal="true" aria-labelledby="vprevTitle"><header class="vprev-head"><b id="vprevTitle">پیش‌نمایش پنل فروشنده</b><span class="soon-badge">${soonHtml()}</span><button type="button" data-vendor-preview-close aria-label="بستن پیش‌نمایش">${icon('close')}</button></header><figure class="vprev-shot" aria-hidden="true"><span class="vprev-ribbon">پیش‌نمایش تصویری</span><div class="vprev-mock"><span class="vprev-side"></span><div class="vprev-main"><span class="vprev-bar"></span><div class="vprev-cards"><i></i><i></i><i></i></div><div class="vprev-rows"><i></i><i></i><i></i><i></i></div></div></div></figure><p class="vprev-note">تصویر شماتیک (محتوای نمونه) — این پیش‌نمایش غیرفعال است، با پنل واقعی فروشنده متفاوت است و هیچ مسیر ورودی به فروشگاه نمی‌دهد.</p></div></div>`
 }
-function authSlidesHtml(mobile){
- const src=f=>new URL(`./images/products/${f}`,document.baseURI).href
- return `<figure class="auth-visual auth-slides${mobile?' auth-visual--mobile':''}" data-auth-slides aria-label="محصولات متالینو"><div class="auth-slides-frame">${AUTH_SLIDES.map((s,i)=>`<img class="auth-slide${i===0?' is-on':''}" src="${src(s.file)}" alt="${esc(s.title)}" width="768" height="768" loading="${mobile?'lazy':'eager'}">`).join('')}</div><figcaption class="auth-slide-meta"><b data-auth-slide-title>${esc(AUTH_SLIDES[0].title)}</b><span data-auth-slide-note>${esc(AUTH_SLIDES[0].note)}</span></figcaption><div class="auth-slide-dots" role="group" aria-label="انتخاب محصول">${AUTH_SLIDES.map((s,i)=>`<button type="button" class="auth-slide-dot${i===0?' is-on':''}" data-auth-slide-dot="${i}" aria-label="نمایش ${esc(s.title)}" aria-current="${i===0?'true':'false'}"></button>`).join('')}</div></figure>`
-}
-function authPage(mode){const signup=mode==='signup';return `<div class="auth-screen"><div class="auth-side"><div class="auth-side-inner">${authSlidesHtml(false)}${logo()}<span class="eyebrow">متالینو · بازار آهن</span><h1>${signup?'یک حساب بسازید؛ بازار را یکپارچه ببینید.':'به مرکز خرید و عملیات فولاد وارد شوید.'}</h1><p>${signup?'برای خرید، فروشندگی یا مدیریت عملیات حساب خود را ایجاد کنید.':'قیمت، موجودی، استعلام و سفارش‌های خود را از یک محیط کنترل کنید.'}</p><div class="auth-benefits"><span>${icon('check')} بازار و قیمت</span><span>${icon('check')} استعلام و سفارش</span><span>${icon('check')} ابزارهای عملیاتی</span></div>${authSloganBlock()}${authMarketBlock()}</div></div><div class="auth-card-wrap">${mobileBrand()}${authSlidesHtml(true)}<div class="auth-card"><div class="auth-card-top"><div><span class="eyebrow">${signup?'ساخت حساب جدید':'خوش آمدید'}</span><h2>${signup?'ثبت‌نام':'ورود'}</h2><p>${signup?'اطلاعات خود را وارد کنید و نقش کاربری را انتخاب کنید.':'با ایمیل و رمز عبور وارد حساب خود شوید.'}</p></div><div class="auth-actions"><button type="button" class="icon-button auth-theme" onclick="app.toggleTheme()" aria-label="${state.darkMode?'فعال‌کردن پوستهٔ روشن':'فعال‌کردن پوستهٔ تیره'}" title="${state.darkMode?'پوستهٔ روشن':'پوستهٔ تیره'}" aria-pressed="${state.darkMode}">${icon(state.darkMode?'sun':'moon')}</button><button class="icon-button" onclick="app.go('home')" aria-label="بستن">${icon('close')}</button></div></div><div class="auth-tabs"><button class="${!signup?'active':''}" onclick="app.go('login')">ورود</button><button class="${signup?'active':''}" onclick="app.go('signup')">ثبت‌نام</button></div>${signup?`<label>نام و نام خانوادگی<input id="authName" autocomplete="name" placeholder="مثلاً آرمان زین‌پور"></label><div class="role-select"><button class="${state.authRole==='customer'?'active':''}" onclick="app.setAuthRole('customer')"><span>${icon('user')}</span><b>مشتری</b><small>خرید و مدیریت سفارش</small></button><button type="button" class="role-soon" disabled aria-disabled="true"><span>${icon('factory')}</span><b>فروشنده <em class="soon-badge">${soonHtml()}</em></b><small>ثبت‌نام فروشندگان در حال آماده‌سازی است</small></button></div><button type="button" class="vendor-preview-link" data-vendor-preview>پیش‌نمایش پنل فروشنده ${icon('chevron')}</button>`:''}<label>ایمیل<input id="authEmail" type="email" autocomplete="email" placeholder="name@company.com" value="${esc(state.authEmail||'')}"></label><label>رمز عبور<input id="authPassword" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="حداقل ۶ کاراکتر"></label>${!signup?`<p class="auth-switch"><button onclick="app.requestPasswordReset()">رمز عبور را فراموش کرده‌اید؟</button></p>`:''}${state.authNotice?`<div class="auth-note">${esc(state.authNotice)}</div>`:''}${state.authMessage?`<div class="auth-error">${esc(state.authMessage)}</div>`:''}<button class="primary-button full auth-submit" onclick="app.${signup?'signUp':'signIn'}()" ${state.authLoading?'disabled':''}>${state.authLoading?'در حال پردازش…':signup?'ساخت حساب':'ورود به حساب'} ${icon('arrow')}</button><p class="auth-switch">${signup?'حساب دارید؟':'حساب ندارید؟'} <button onclick="app.go('${signup?'login':'signup'}')">${signup?'وارد شوید':'ثبت‌نام کنید'}</button></p><div class="auth-note">${isSupabaseConfigured?'ورود به حساب آنلاین فعال است.':'ورود به حساب موقتاً در دسترس نیست؛ لطفاً بعداً تلاش کنید.'}</div></div></div></div>`}
+function authPage(mode){const signup=mode==='signup';return `<div class="auth-screen"><div class="auth-side"><div class="auth-side-inner">${logo()}<span class="eyebrow">متالینو · بازار آهن</span><h1>${signup?'یک حساب بسازید؛ بازار را یکپارچه ببینید.':'به مرکز خرید و عملیات فولاد وارد شوید.'}</h1><p>${signup?'برای خرید، فروشندگی یا مدیریت عملیات حساب خود را ایجاد کنید.':'قیمت، موجودی، استعلام و سفارش‌های خود را از یک محیط کنترل کنید.'}</p><div class="auth-benefits"><span>${icon('check')} بازار و قیمت</span><span>${icon('check')} استعلام و سفارش</span><span>${icon('check')} ابزارهای عملیاتی</span></div>${authSloganBlock()}${authMarketBlock()}</div></div><div class="auth-card-wrap">${mobileBrand()}<div class="auth-card"><div class="auth-card-top"><div><span class="eyebrow">${signup?'ساخت حساب جدید':'خوش آمدید'}</span><h2>${signup?'ثبت‌نام':'ورود'}</h2><p>${signup?'اطلاعات خود را وارد کنید و نقش کاربری را انتخاب کنید.':'با ایمیل و رمز عبور وارد حساب خود شوید.'}</p></div><div class="auth-actions"><button type="button" class="icon-button auth-theme" onclick="app.toggleTheme()" aria-label="${state.darkMode?'فعال‌کردن پوستهٔ روشن':'فعال‌کردن پوستهٔ تیره'}" title="${state.darkMode?'پوستهٔ روشن':'پوستهٔ تیره'}" aria-pressed="${state.darkMode}">${icon(state.darkMode?'sun':'moon')}</button><button class="icon-button" onclick="app.go('home')" aria-label="بستن">${icon('close')}</button></div></div><div class="auth-tabs"><button class="${!signup?'active':''}" onclick="app.go('login')">ورود</button><button class="${signup?'active':''}" onclick="app.go('signup')">ثبت‌نام</button></div>${signup?`<label>نام و نام خانوادگی<input id="authName" autocomplete="name" placeholder="مثلاً آرمان زین‌پور"></label><div class="role-select"><button class="${state.authRole==='customer'?'active':''}" onclick="app.setAuthRole('customer')"><span>${icon('user')}</span><b>مشتری</b><small>خرید و مدیریت سفارش</small></button><button type="button" class="role-soon" disabled aria-disabled="true"><span>${icon('factory')}</span><b>فروشنده <em class="soon-badge">${soonHtml()}</em></b><small>ثبت‌نام فروشندگان در حال آماده‌سازی است</small></button></div><button type="button" class="vendor-preview-link" data-vendor-preview>پیش‌نمایش پنل فروشنده ${icon('chevron')}</button>`:''}<label>ایمیل<input id="authEmail" type="email" autocomplete="email" placeholder="name@company.com" value="${esc(state.authEmail||'')}"></label><label>رمز عبور<input id="authPassword" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="حداقل ۶ کاراکتر"></label>${!signup?`<p class="auth-switch"><button onclick="app.requestPasswordReset()">رمز عبور را فراموش کرده‌اید؟</button></p>`:''}${state.authNotice?`<div class="auth-note">${esc(state.authNotice)}</div>`:''}${state.authMessage?`<div class="auth-error">${esc(state.authMessage)}</div>`:''}<button class="primary-button full auth-submit" onclick="app.${signup?'signUp':'signIn'}()" ${state.authLoading?'disabled':''}>${state.authLoading?'در حال پردازش…':signup?'ساخت حساب':'ورود به حساب'} ${icon('arrow')}</button><p class="auth-switch">${signup?'حساب دارید؟':'حساب ندارید؟'} <button onclick="app.go('${signup?'login':'signup'}')">${signup?'وارد شوید':'ثبت‌نام کنید'}</button></p><div class="auth-note">${isSupabaseConfigured?'ورود به حساب آنلاین فعال است.':'ورود به حساب موقتاً در دسترس نیست؛ لطفاً بعداً تلاش کنید.'}</div></div></div></div>`}
 
 function resetPasswordPage(){
  const ready=Boolean(state.user&&supabase)
- return `<div class="auth-screen"><div class="auth-side"><div class="auth-side-inner">${authSlidesHtml(false)}${logo()}<span class="eyebrow">امنیت حساب</span><h1>رمز عبور تازه، دسترسی دوباره.</h1><p>رمز جدید را فقط پس از باز کردن لینک بازیابی ارسال‌شده به ایمیل حساب تنظیم کنید.</p><div class="auth-benefits"><span>${icon('shield')} رمز قوی و یکتا</span><span>${icon('check')} بدون نمایش رمز در گفتگو</span><span>${icon('user')} فقط برای صاحب ایمیل</span></div></div></div><div class="auth-card-wrap">${mobileBrand()}${authSlidesHtml(true)}<div class="auth-card"><div class="auth-card-top"><div><span class="eyebrow">بازیابی حساب</span><h2>تعیین رمز جدید</h2><p>${ready?'رمز تازه‌ای برای حساب خود انتخاب کنید.':'برای تنظیم رمز، لینک بازیابی ارسال‌شده به ایمیل را باز کنید.'}</p></div><div class="auth-actions"><button type="button" class="icon-button auth-theme" onclick="app.toggleTheme()" aria-label="${state.darkMode?'فعال‌کردن پوستهٔ روشن':'فعال‌کردن پوستهٔ تیره'}" title="${state.darkMode?'پوستهٔ روشن':'پوستهٔ تیره'}" aria-pressed="${state.darkMode}">${icon(state.darkMode?'sun':'moon')}</button><button class="icon-button" onclick="app.go('home')" aria-label="بستن">${icon('close')}</button></div></div>${ready?`<label>رمز جدید<input id="resetPassword" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر"></label><label>تکرار رمز جدید<input id="resetPasswordConfirm" type="password" autocomplete="new-password" placeholder="همان رمز را دوباره وارد کنید"></label>`:''}${state.authNotice?`<div class="auth-note">${esc(state.authNotice)}</div>`:''}${state.authMessage?`<div class="auth-error">${esc(state.authMessage)}</div>`:''}${ready?`<button class="primary-button full auth-submit" onclick="app.updatePassword()" ${state.authLoading?'disabled':''}>${state.authLoading?'در حال ذخیره…':'ذخیره رمز جدید'} ${icon('arrow')}</button>`:`<button class="secondary-button full" onclick="app.go('login')">بازگشت به ورود</button>`}<p class="auth-switch"><button onclick="app.go('login')">بازگشت به صفحهٔ ورود</button></p><div class="auth-note">رمز جدید فقط در سامانهٔ احراز هویت ذخیره می‌شود و در این صفحه یا گفتگو نمایش داده نمی‌شود.</div></div></div></div>`
+ return `<div class="auth-screen"><div class="auth-side"><div class="auth-side-inner">${logo()}<span class="eyebrow">امنیت حساب</span><h1>رمز عبور تازه، دسترسی دوباره.</h1><p>رمز جدید را فقط پس از باز کردن لینک بازیابی ارسال‌شده به ایمیل حساب تنظیم کنید.</p><div class="auth-benefits"><span>${icon('shield')} رمز قوی و یکتا</span><span>${icon('check')} بدون نمایش رمز در گفتگو</span><span>${icon('user')} فقط برای صاحب ایمیل</span></div></div></div><div class="auth-card-wrap">${mobileBrand()}<div class="auth-card"><div class="auth-card-top"><div><span class="eyebrow">بازیابی حساب</span><h2>تعیین رمز جدید</h2><p>${ready?'رمز تازه‌ای برای حساب خود انتخاب کنید.':'برای تنظیم رمز، لینک بازیابی ارسال‌شده به ایمیل را باز کنید.'}</p></div><div class="auth-actions"><button type="button" class="icon-button auth-theme" onclick="app.toggleTheme()" aria-label="${state.darkMode?'فعال‌کردن پوستهٔ روشن':'فعال‌کردن پوستهٔ تیره'}" title="${state.darkMode?'پوستهٔ روشن':'پوستهٔ تیره'}" aria-pressed="${state.darkMode}">${icon(state.darkMode?'sun':'moon')}</button><button class="icon-button" onclick="app.go('home')" aria-label="بستن">${icon('close')}</button></div></div>${ready?`<label>رمز جدید<input id="resetPassword" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر"></label><label>تکرار رمز جدید<input id="resetPasswordConfirm" type="password" autocomplete="new-password" placeholder="همان رمز را دوباره وارد کنید"></label>`:''}${state.authNotice?`<div class="auth-note">${esc(state.authNotice)}</div>`:''}${state.authMessage?`<div class="auth-error">${esc(state.authMessage)}</div>`:''}${ready?`<button class="primary-button full auth-submit" onclick="app.updatePassword()" ${state.authLoading?'disabled':''}>${state.authLoading?'در حال ذخیره…':'ذخیره رمز جدید'} ${icon('arrow')}</button>`:`<button class="secondary-button full" onclick="app.go('login')">بازگشت به ورود</button>`}<p class="auth-switch"><button onclick="app.go('login')">بازگشت به صفحهٔ ورود</button></p><div class="auth-note">رمز جدید فقط در سامانهٔ احراز هویت ذخیره می‌شود و در این صفحه یا گفتگو نمایش داده نمی‌شود.</div></div></div></div>`
 }
 function vendorOnboardingPage(){
  const a=state.pendingVendorApplication||{};
@@ -1587,7 +1591,7 @@ function render(){
  applyLocale(document.body,uiLocale)
  watchLocale(()=>state.settings.language)
  if(!heroChipsDefault.length) heroChipsDefault=[...document.querySelectorAll('[data-act="chip"]')].map(c=>c.textContent)
- if(state.view==='home')startHomeRotation()
+ if(state.view==='home'){startHomeRotation();startRefRotation()}
  syncHomeJourney(state.view==='home')
  if(state.view==='login'||state.view==='signup'||state.view==='resetPassword')startAuthRotation()
 }
@@ -2192,8 +2196,10 @@ function closeVendorPreview(){
  if(!dlg)return
  dlg.hidden=true
 }
-let homeRotateTimer=null,authRotateTimer=null,sloganRotateTimer=null,authSlideTimer=null
-function stopRotateTimers(){if(homeRotateTimer){clearInterval(homeRotateTimer);homeRotateTimer=null}if(authRotateTimer){clearInterval(authRotateTimer);authRotateTimer=null}if(sloganRotateTimer){clearInterval(sloganRotateTimer);sloganRotateTimer=null}if(authSlideTimer){clearInterval(authSlideTimer);authSlideTimer=null}}
+const REF_ROTATE_MS=5000
+let homeRotateTimer=null,authRotateTimer=null,sloganRotateTimer=null,refRotateTimer=null
+let refRotateProducts=[],refRotateIndex=0
+function stopRotateTimers(){if(homeRotateTimer){clearInterval(homeRotateTimer);homeRotateTimer=null}if(authRotateTimer){clearInterval(authRotateTimer);authRotateTimer=null}if(sloganRotateTimer){clearInterval(sloganRotateTimer);sloganRotateTimer=null}if(refRotateTimer){clearInterval(refRotateTimer);refRotateTimer=null}}
 function startHomeRotation(){
  const box=document.querySelector('[data-p3-reviews]')
  if(!box)return
@@ -2215,6 +2221,30 @@ function startHomeRotation(){
  box.addEventListener('focusout',ev=>{if(!box.contains(ev.relatedTarget))resume()})
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
  homeRotateTimer=setInterval(()=>{if(document.hidden||box.dataset.paused||!box.isConnected)return;goTo(idx+1)},REVIEW_ROTATE_MS)
+}
+function startRefRotation(){
+ const card=document.querySelector('.rd-ref')
+ const toggle=card?.querySelector('[data-ref-toggle]')
+ if(!card||refRotateProducts.length<2||matchMedia('(prefers-reduced-motion: reduce)').matches){toggle?.remove();return}
+ let hovered=false,manualPaused=false
+ const syncToggle=()=>{if(!toggle)return;toggle.setAttribute('aria-pressed',String(manualPaused));toggle.textContent=manualPaused?'ادامهٔ چرخش':'توقف چرخش'}
+ const swap=()=>{
+  const next=(refRotateIndex+1)%refRotateProducts.length
+  card.classList.add('is-swapping')
+  setTimeout(()=>{
+   if(!card.isConnected)return
+   refRotateIndex=next
+   paintRefCard(card, refRotateProducts[refRotateIndex])
+   requestAnimationFrame(()=>card.classList.remove('is-swapping'))
+  },200)
+ }
+ if(toggle)toggle.addEventListener('click',()=>{manualPaused=!manualPaused;syncToggle()})
+ card.addEventListener('pointerenter',()=>{hovered=true})
+ card.addEventListener('pointerleave',()=>{hovered=false})
+ card.addEventListener('focusin',()=>{hovered=true})
+ card.addEventListener('focusout',ev=>{if(!card.contains(ev.relatedTarget))hovered=false})
+ syncToggle()
+ refRotateTimer=setInterval(()=>{if(document.hidden||hovered||manualPaused||!card.isConnected)return;swap()},REF_ROTATE_MS)
 }
 function startAuthRotation(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -2244,27 +2274,6 @@ function startAuthRotation(){
    },SLOGAN_ROTATE_MS)
   }
  }
- const slideGroups=[...document.querySelectorAll('[data-auth-slides]')].map(root=>({root,idx:0,paused:false,imgs:[...root.querySelectorAll('.auth-slide')],dots:[...root.querySelectorAll('[data-auth-slide-dot]')],title:root.querySelector('[data-auth-slide-title]'),note:root.querySelector('[data-auth-slide-note]')})).filter(g=>g.imgs.length>1)
- if(!slideGroups.length)return
- const showSlide=(g,n)=>{
-  g.idx=(n%g.imgs.length+g.imgs.length)%g.imgs.length
-  g.imgs.forEach((im,k)=>im.classList.toggle('is-on',k===g.idx))
-  g.dots.forEach((d,k)=>{d.classList.toggle('is-on',k===g.idx);d.setAttribute('aria-current',String(k===g.idx))})
-  const s=AUTH_SLIDES[g.idx% AUTH_SLIDES.length]
-  if(g.title&&s)g.title.textContent=s.title
-  if(g.note&&s)g.note.textContent=s.note
- }
- for(const g of slideGroups){
-  g.dots.forEach((d,k)=>d.addEventListener('click',()=>showSlide(g,k)))
-  g.root.addEventListener('pointerenter',()=>{g.paused=true})
-  g.root.addEventListener('pointerleave',()=>{g.paused=false})
-  g.root.addEventListener('focusin',()=>{g.paused=true})
-  g.root.addEventListener('focusout',ev=>{if(!g.root.contains(ev.relatedTarget))g.paused=false})
- }
- authSlideTimer=setInterval(()=>{
-  if(document.hidden)return
-  for(const g of slideGroups){if(!g.root.isConnected||g.paused)continue;showSlide(g,g.idx+1)}
- },AUTH_SLIDE_MS)
 }
 async function createCampaign(){
  if(!supabase||!state.user){toast('ابتدا وارد حساب شوید.','warning');return}

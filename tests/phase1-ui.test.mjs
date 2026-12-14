@@ -57,13 +57,12 @@ test('phase 1: menu button beside the search is not reintroduced', () => {
   assert.ok(!header.includes('data-act="menu"'), 'no extra desktop menu trigger next to search')
 })
 
-test('phase 1: login artwork sits above the form at full 7:4 ratio on both breakpoints', () => {
-  assert.ok(mainJs.includes('auth-visual'))
+test('phase 1: login and signup screens carry no product artwork card', () => {
+  assert.ok(!mainJs.includes('auth-visual'))
   assert.ok(!mainJs.includes('auth-scene'))
-  assert.match(innerCss, /\.auth-visual img\{[^}]*aspect-ratio:7\/4[^}]*object-fit:cover/)
-  assert.match(innerCss, /\.auth-visual--mobile\{display:none\}/)
-  assert.match(innerCss, /\.auth-visual--mobile\{display:block/)
-  assert.ok(mainJs.includes('auth-visual--mobile'))
+  assert.ok(!mainJs.includes('data-auth-slides'))
+  assert.ok(!mainJs.includes('authSlidesHtml'))
+  assert.ok(!innerCss.includes('.auth-visual'))
 })
 
 test('phase 1: help page ends with contact plus smart-support buttons wired end to end', () => {

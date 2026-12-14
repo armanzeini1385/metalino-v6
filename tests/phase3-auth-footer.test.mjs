@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -165,7 +165,7 @@ test('phase 3: pages keep required markers, sample badge and live-region message
 test('phase 3: rotation timers start per view, stop on render, and respect pause rules', () => {
   assert.match(mainJs, /function stopRotateTimers\(\)/)
   assert.match(mainJs, /stopRotateTimers\(\)\n/) // called at render start
-  assert.match(mainJs, /if\(state\.view==='home'\)startHomeRotation\(\)/)
+  assert.match(mainJs, /if\(state\.view==='home'\)\{startHomeRotation\(\);startRefRotation\(\)\}/)
   assert.match(mainJs, /if\(state\.view==='login'\|\|state\.view==='signup'\|\|state\.view==='resetPassword'\)startAuthRotation\(\)/)
   const home = slice(mainJs, 'function startHomeRotation()', 'function startAuthRotation()')
   assert.match(home, /REVIEW_ROTATE_MS/)
@@ -200,20 +200,15 @@ test('phase 3: app exposes the new actions', () => {
   assert.ok(exports.length > 0)
 })
 
-test('phase 3: login card slideshow advances one product at a time every 2.5 seconds', async () => {
-  const { AUTH_SLIDES, AUTH_SLIDE_MS } = await import('../src/authSlides.js')
-  assert.equal(AUTH_SLIDE_MS, 2500)
-  assert.ok(AUTH_SLIDES.length >= 5)
-  assert.equal(new Set(AUTH_SLIDES.map(s => s.file)).size, AUTH_SLIDES.length)
-  const inner = read('src/inner.css')
-  assert.match(inner, /\.auth-visual\.auth-slides img\{[^}]*aspect-ratio:1\/1[^}]*object-fit:contain/)
-  assert.ok(mainJs.includes('data-auth-slides'))
-  assert.ok(mainJs.includes('authSlidesHtml(false)'))
-  assert.ok(mainJs.includes('authSlidesHtml(true)'))
+test('phase 3: auth screens no longer render the product slideshow card', () => {
+  assert.ok(!mainJs.includes('data-auth-slides'))
+  assert.ok(!mainJs.includes('authSlidesHtml('))
   const auth = slice(mainJs, 'function startAuthRotation()', 'async function createCampaign()')
-  assert.match(auth, /AUTH_SLIDE_MS/)
-  assert.match(auth, /showSlide\(g,g\.idx\+1\)/)
-  assert.match(auth, /data-auth-slide-dot/)
+  assert.ok(!auth.includes('AUTH_SLIDE_MS'))
+  assert.ok(!auth.includes('data-auth-slide-dot'))
   const stop = slice(mainJs, 'function stopRotateTimers()', 'function startHomeRotation()')
-  assert.match(stop, /authSlideTimer/)
+  assert.ok(!stop.includes('authSlideTimer'))
+  const inner = read('src/inner.css')
+  assert.ok(!inner.includes('.auth-visual.auth-slides'))
+  assert.equal(existsSync(join(ROOT, 'src/authSlides.js')), false)
 })
