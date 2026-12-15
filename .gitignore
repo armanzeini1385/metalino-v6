@@ -13,3 +13,5 @@ supabase/.branches/
 .DS_Store
 qa-shots/
 .tmp-tts/
+.metalino-local/
+.metalino/

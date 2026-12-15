@@ -1,15 +1,18 @@
 import { ROLE_LABELS } from './roles.js'
 import {
   dailyMenuFor, inquiriesFor, referralsFor, loadReferrals,
-  getInquiryHandler, setInquiryHandler, routeInquiry, advanceStoredReferral,
+  getInquiryHandler, routeInquiry, advanceStoredReferral,
   extractTargetCustomers, distributeTargets, HIERARCHY, managerOf
 } from './roleOps.js'
+import { guestRequestsFor, advanceGuestProforma } from './guestRequests.js'
+import { openAccountAssistantModal } from './virtualStaffUi.js'
 
 export const CACHED_LEADS_KEY = 'metalino.roleOps.leads'
 
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const fa = n => String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
-const HANDLER_ROLES = ['sales_agent', 'sales_manager', 'marketer', 'office_agent', 'finance_agent']
+const gfa = n => String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
+const gfm = n => gfa(String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '٬'))
 
 function storageSafe() {
   try { return typeof localStorage !== 'undefined' ? localStorage : null } catch { return null }
@@ -47,10 +50,25 @@ function orgTreeHtml() {
 }
 
 function inquiryHtml(item) {
-  return `<li class="roleops-item">
-    <div><b>${esc(item.name || 'کالای بدون قیمت')}</b><small>${esc([item.sku, item.category, item.factory, item.size].filter(Boolean).join(' · '))}</small>
+  const meta = [item.sku, item.category, item.factory, item.size, item.qty ? `${gfa(item.qty)} ${esc(item.unit || 'تن')}` : ''].filter(Boolean).join(' · ')
+  return `<li class="roleops-item" data-roleops-inquiry="${esc(item.id)}">
+    <div><b>${esc(item.name || 'کالای بدون قیمت')}</b><small>${esc(meta)}</small>
+    ${item.customer || item.phone ? `<small>مشتری: ${esc(item.customer || '—')}${item.phone ? ` · تلفن: ${esc(item.phone)}` : ''}</small>` : ''}
     ${item.message ? `<p>${esc(item.message)}</p>` : ''}</div>
     <button type="button" class="roleops-mini" data-roleops-inquiry-close="${esc(item.id)}">پاسخ داده شد</button>
+  </li>`
+}
+
+function guestProformaHtml(req, role) {
+  const items = (req.items || []).map(it => `<li>${esc(it.name)}<small>${esc([it.sku, it.size ? 'سایز ' + gfa(it.size) : '', it.factory].filter(Boolean).join(' · '))} · ${gfa(it.qty)} ${esc(it.unit || 'تن')} · ${it.unitPrice > 0 ? `${gfm(it.qty * it.unitPrice)} تومان` : 'تماس بگیرید'}</small></li>`).join('')
+  return `<li class="roleops-item roleops-item--gpf" data-roleops-gpf="${esc(req.id)}">
+    <div><b>${esc(req.number || 'درخواست پیش‌فاکتور')} · ${esc(req.customer || 'مشتری')}</b>
+      <small>تلفن: <span dir="ltr">${esc(req.phone || '—')}</span> · وضعیت: ${esc(req.statusLabel || 'در انتظار بررسی')}</small>
+      <ul class="roleops-gpf-items">${items}</ul>
+      <small>جمع کل: ${gfm(req.total)} تومان${req.note ? ` · یادداشت: ${esc(req.note)}` : ''}</small>
+      ${(req.history || []).length > 1 ? `<small>آخرین اقدام: ${esc(req.history[req.history.length - 1].note || '')}</small>` : ''}
+    </div>
+    <button type="button" class="roleops-mini" data-roleops-gpf-advance="${esc(req.id)}">تأیید و صدور پیش‌فاکتور</button>
   </li>`
 }
 
@@ -58,14 +76,15 @@ export function dailyCardHtml(role, storage = storageSafe(), operatorId = 'me') 
   if (!role) return ''
   const isAdmin = role === 'admin' || role === 'super_admin'
   const inquiries = inquiriesFor(storage, role)
+  const gpfReqs = guestRequestsFor(storage, role)
   const referrals = referralsFor(storage, role)
   const sent = loadReferrals(storage).filter(r => r.fromRole === role && r.status === 'pending' && r.toRole !== role)
   const menu = dailyMenuFor(role, { inboxCount: inquiries.length, referralCount: referrals.length })
   const handler = getInquiryHandler(storage)
   const chain = ['marketer', 'sales_agent', 'office_agent', 'finance_agent'].map(r => ROLE_LABELS[r] || r).join(' ← ')
-  return `<section class="roleops-card" data-roleops-card dir="rtl">
+  return `<section class="roleops-card" data-roleops-card data-roleops-role="${esc(role)}" dir="rtl">
     <header class="roleops-head">
-      <div><span class="roleops-eyebrow">کار روزانه · ${esc(ROLE_LABELS[role] || role)}</span><h2>${esc(menu.title)}</h2></div></header>
+      <div><span class="roleops-eyebrow">کار روزانه · ${esc(ROLE_LABELS[role] || role)}</span><h2>${esc(menu.title)}</h2></div><button type="button" class="roleops-mini" data-roleops-assistant>دستیار حساب</button></header>
       <div class="roleops-badges">
         ${menu.managerLabel ? `<span class="roleops-chip">سرپرست: ${esc(menu.managerLabel)}</span>` : ''}
         ${menu.subordinates.length ? `<span class="roleops-chip">زیرمجموعه: ${esc(menu.subordinates.map(s => s.label).join('، '))}</span>` : ''}
@@ -80,8 +99,13 @@ export function dailyCardHtml(role, storage = storageSafe(), operatorId = 'me') 
       <div class="roleops-side">
         <div class="roleops-box">
           <b>استعلام‌های بدون قیمت ارجاع‌شده (${fa(inquiries.length)})</b>
-          <small>گیرندهٔ فعلی استعلام: ${esc(ROLE_LABELS[handler] || handler)}</small>
+          <small>گیرندهٔ استعلام: ${esc(ROLE_LABELS[handler] || handler)}</small>
           ${inquiries.length ? `<ul>${inquiries.map(inquiryHtml).join('')}</ul>` : '<p class="roleops-empty">درخواست بازی برای این نقش ثبت نشده است.</p>'}
+        </div>
+        <div class="roleops-box" data-roleops-gpf-inbox>
+          <b>درخواست‌های پیش‌فاکتور مهمان (${fa(gpfReqs.length)})</b>
+          <small>درخواست‌های ثبت‌شدهٔ مشتریان بدون حساب که برای صدور پیش‌فاکتور به کارمند اداری ارجاع شده‌اند.</small>
+          ${gpfReqs.length ? `<ul>${gpfReqs.map(r => guestProformaHtml(r, role)).join('')}</ul>` : '<p class="roleops-empty">درخواست پیش‌فاکتور مهمانی در انتظار این نقش نیست.</p>'}
         </div>
         <div class="roleops-box">
           <b>پرونده‌های ارجاعی در انتظار شما (${fa(referrals.length)})</b>
@@ -96,13 +120,6 @@ export function dailyCardHtml(role, storage = storageSafe(), operatorId = 'me') 
         </div>
         ${role === 'marketer' ? dailyTargetsHtml(storage, operatorId || 'me') : ''}
         ${isAdmin ? orgTreeHtml() : ''}
-        ${isAdmin ? `<div class="roleops-box">
-          <b>گیرندهٔ درخواست‌های بدون قیمت</b>
-          <label class="roleops-field">نقش گیرندهٔ استعلام
-            <select data-roleops-handler>${HANDLER_ROLES.map(r => `<option value="${r}" ${r === handler ? 'selected' : ''}>${esc(ROLE_LABELS[r] || r)}</option>`).join('')}</select>
-          </label>
-          <button type="button" class="roleops-btn" data-roleops-save-handler>ذخیرهٔ گیرنده</button>
-        </div>` : ''}
       </div>
     </div>
   </section>`
@@ -135,7 +152,7 @@ export function openInquiryComposer(info = {}) {
       <textarea rows="4" data-roleops-inquiry-msg placeholder="مثلاً مقدار موردنیاز، شهر تحویل و زمان تحویل را بنویسید."></textarea>
     </label>
     <div class="roleops-modal-actions">
-      <button type="button" class="roleops-btn" data-roleops-inquiry-send>ارسال به کارشناس</button>
+      <button type="button" class="roleops-btn" data-roleops-inquiry-send>ارسال به ${esc(ROLE_LABELS[handler] || handler)}</button>
       <button type="button" class="roleops-mini" data-roleops-inquiry-cancel>انصراف</button>
     </div>
   </div>`
@@ -150,7 +167,7 @@ export function openInquiryComposer(info = {}) {
       if (!msg) { wrap.querySelector('[data-roleops-inquiry-msg]')?.focus(); return }
       routeInquiry(storage, { sku: info.sku, name: p[3] || info.name, category: info.category, factory: p[1], size: p[2], message: msg, customer: info.customer || '' })
       const sub = wrap.querySelector('.roleops-modal-sub')
-      if (sub) sub.textContent = 'درخواست شما ثبت شد و در پنل کارشناس مربوطه نمایش داده می‌شود.'
+      if (sub) sub.textContent = `درخواست شما ثبت شد و در پنل ${ROLE_LABELS[getInquiryHandler(storage)] || 'کارمند اداری'} نمایش داده می‌شود.`
       wrap.querySelector('[data-roleops-inquiry-msg]').disabled = true
       const btn = wrap.querySelector('[data-roleops-inquiry-send]')
       if (btn) { btn.textContent = 'ثبت شد'; btn.disabled = true }
@@ -201,10 +218,20 @@ export function bindRoleOps() {
       }
       return
     }
-    if (target.closest('[data-roleops-save-handler]')) {
+    if (target.closest('[data-roleops-assistant]')) {
       const card = target.closest('.roleops-card')
-      const value = card?.querySelector('[data-roleops-handler]')?.value
-      if (value) { setInquiryHandler(storageSafe(), value); window.app?.refreshRoleOps?.() }
+      const role = card?.dataset.roleopsRole || window.__mlRole || ''
+      const storage = storageSafe()
+      if (role) openAccountAssistantModal({ role, storage, toast: (m, t) => window.app?.toast?.(m, t) })
+      return
+    }
+    if (target.closest('[data-roleops-gpf-advance]')) {
+      const id = target.closest('[data-roleops-gpf-advance]').dataset.roleopsGpfAdvance
+      const card = target.closest('.roleops-card')
+      const role = card?.dataset.roleopsRole || window.__mlRole || ''
+      const storage = storageSafe()
+      if (storage && role) { advanceGuestProforma(storage, id, role, 'تأیید و صدور پیش‌فاکتور'); window.app?.refreshRoleOps?.() }
+      return
     }
   })
 }

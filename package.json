@@ -13,7 +13,9 @@
     "test:browser": "node tests/browser/verify.mjs",
     "integrations:worker": "node integrations/worker.mjs",
     "ai:gateway": "node ai/server.mjs",
-    "ai:edge": "node ai/build-edge.mjs"
+    "ai:edge": "node ai/build-edge.mjs",
+    "ahan:sync": "node scripts/ahanprice-sync.mjs",
+    "ai:local": "node ai/local-server.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

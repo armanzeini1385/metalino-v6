@@ -1,0 +1,39 @@
+{
+  "name": "متالینو — پیک صف پیامک (ساعت‌بندی کوتاه)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "minutes", "minutesInterval": 5 }] }
+      },
+      "id": "ml-phase1-sms-every-5m",
+      "name": "هر ۵ دقیقه",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-METALINO-APP.example/api/assistants/jobs/sms-dispatch",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ task: 'sms_outbox_dispatch', requestedAt: $now.toISO() }) }}",
+        "options": { "timeout": 20000 }
+      },
+      "id": "ml-phase1-sms-post",
+      "name": "اعلام نوبت ارسال پیام‌ها",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    }
+  ],
+  "connections": {
+    "هر ۵ دقیقه": { "main": [[{ "node": "اعلام نوبت ارسال پیام‌ها", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Tehran" },
+  "pinData": {}
+}

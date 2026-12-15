@@ -52,8 +52,7 @@ import './contentStudio.css'
 import './mobileDock.css'
 import './welcomeQuiz.css'
 import './roleOps.css'
-import { openProformaModal } from './proforma.js'
-import { dailyCardHtml, openInquiryComposer, bindRoleOps } from './roleOpsUi.js'
+import { dailyCardHtml, bindRoleOps } from './roleOpsUi.js'
 import { submitReferral } from './roleOps.js'
 import { passwordStrength, passwordIssues, isStrongPassword } from './passwordStrength.js'
 import { installResponsiveTables } from './responsiveTables.js'
@@ -1660,7 +1659,7 @@ function render(){
  if(state.view==='tickets'&&state.user){const el=document.getElementById('supportRoot');if(el)mountSupport(supabase,state.user,el,state.role,{toast})}
  if(state.view==='orders'){const el=document.getElementById('orderRailRoot');if(el)orderRailCleanup=mountOrderRail(el,state.realOrders||[],{statusFa,orderLabel,orderAmount,unitName,role:state.role,loggedIn:!!state.user,money},{onDetail:id=>showOrderDetail(id)})}
  if(state.view==='calc3d'){const el=document.getElementById('calc3dRoot');if(el)calc3dCleanup=mountStageDemo(el,products)}
- if(state.view==='products'){const el=document.getElementById('mkMarket');if(el)marketCleanup=mountProductsMarket(el,{onProforma:(info)=>{openProformaModal(info)},onInquiry:(row,sku)=>{openInquiryComposer({row,sku});return false}})}
+ if(state.view==='products'){const el=document.getElementById('mkMarket');if(el)marketCleanup=mountProductsMarket(el)}
  if(state.view==='guide'&&state.user){const el=document.getElementById('guideRoot');if(el)mountGuide(supabase,state.user,el,state.role,{toast})}
  if(state.view==='home'&&state.user){const el=document.getElementById('guideHomeRoot');if(el)guideHomeCleanup=mountGuideHome(supabase,el,{toast})}
  if(state.view==='staff'&&state.user){const el=document.getElementById('staffRoot');if(el)staffMount=mountStaffWorkspaces(supabase,state.user,el,state.workspaces,{isAdmin:isAdminRole(state.role),toast})}
@@ -2478,6 +2477,7 @@ function reorderStructured(id){
  toast('اقلام دقیق خرید مجدد به سبد استعلام اضافه شد؛ قیمت و موجودی را دوباره تأیید کنید.')
 }
 async function toggleFavorite(id){const r=await toggleFav(supabase,state.user,id);render();toast(r.msg)}
+window.__metalinoDb=supabase
 bindRoleOps()
 initUx({state,getProducts:()=>products,esc,money,icon,img,jsValue,heart,fav,catalogNotice,applyFilters,toast,go,render,addToCart,openProduct,demoProduct:isDemoProduct})
 window.app={render,openBlog,closeBlog,openWelcomeQuiz,dockAssistant,deskMenu,openInstall:openPwaModal,closeMenus:()=>{setDrawer(false);deskMenu(false)},uxSet,uxClear,uxClearAll,uxMore,uxToggleFilters,uxToggleCompare,uxClearCompare,uxOpenCompare,uxCloseCompare,uxCompareOpen,uxRequestPrice,setFilter,reorder,reorderStructured,toggleFav:toggleFavorite,checkout:b=>checkout(b,supabase,toast,async()=>{await loadOperationalData();render()}),purchases:b=>showPurchases(b,supabase,toast,async()=>{await loadOperationalData();render()}),recordPayment:id=>recordPayment(id,supabase,toast,async()=>{await loadOperationalData();render()}),confirmDelivery,shipDetails:id=>showShipment(supabase,id,state.user?.id,()=>state.user?.id),productValue:async(id,action,btn)=>{if(await changeValue(supabase,id,action,btn,toast)){await loadCatalog();render()}},reviewQueue,editDraft,toggleTheme,setLanguage,setDockStyle,go,refreshVendorApplication,transportEstimate,filter,setQuery,openProduct,closeProduct,addToCart,updateCartQuantity,removeFromCart,openCart,setPage,closeCart,nextSlide,prevSlide,slideTo,priceWatchPick:v=>{state.priceWatch=v;render()},toggleVat:on=>{state.vatOn=!!on;try{sessionStorage.setItem('ml:vat-on',on?'1':'0')}catch{}const y=window.scrollY;render();requestAnimationFrame(()=>window.scrollTo(0,y))},priceWatchRange:range=>{state.priceRange=range;try{sessionStorage.setItem('ml:price-range',range)}catch{}const y=window.scrollY;render();requestAnimationFrame(()=>window.scrollTo(0,y))},setVatRate:pct=>{try{localStorage.setItem('ml:vat-rate',String(Number(pct)))}catch{}render()},focusSearch,toggleMenu,signIn,signUp,signOut,requestPasswordReset,updatePassword,submitRfq,submitQuote,setRfqMode,setRfqVendor,toggleQuoteFilter,removeQuoteFilter:removeQuoteFilterChip,clearQuoteFilters,setQuoteQuery,setQuoteSizeRange,dragQuoteProduct,dragQuoteEnd,dropQuoteProduct,addToQuoteCart,setQuoteContact,submitQuoteCart,closeRfqAssist,setAuthRole,togglePassword,onPasswordInput,refreshRoleOps:()=>render(),createReferral:(data)=>{submitReferral(localStorage,data);render()},runEstimate,tool,action,vendorProducts,requestVendor,refreshOperationalData,submitOffer,acceptOffer,showOrderDetail,closeOrderDetail,assignOrderBranch,saveSettings,toggleProductForm,createProduct,compareProduct,clearCompare,showUserDetail,closeUserDetail,editStaffAccess,closeStaffAccess,saveStaffAccess,submitContact,submitCooperation,submitCareers,openVendorPreview,closeVendorPreview,createCampaign,manageCampaign,updateOrderStatus,compareProduct,clearCompare,requestVendorAccount,approveVendor,updateContactStatus,editProduct,cancelProductEdit,archiveProduct,toggleInbox,closeInbox,refreshNotifications,markNotification,markAllNotifications}

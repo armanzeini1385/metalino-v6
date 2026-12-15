@@ -1,4 +1,5 @@
 import { ROLE_LABELS } from './roles.js'
+import { queueWelcomeSms } from './guestRequests.js'
 
 export const REFERRAL_CHAIN = Object.freeze(['marketer', 'sales_agent', 'office_agent', 'finance_agent'])
 
@@ -104,25 +105,26 @@ export function advanceStoredReferral(storage, id, role, note = '') {
   list[i] = updated; saveReferrals(storage, list); return updated
 }
 
-export function getInquiryHandler(storage) {
-  if (!storage) return 'sales_agent'
-  try { return storage.getItem(HANDLER_STORAGE_KEY) || 'sales_agent' } catch { return 'sales_agent' }
+export const INQUIRY_HANDLER_ROLE = 'office_agent'
+
+export function getInquiryHandler() {
+  return INQUIRY_HANDLER_ROLE
 }
 export function setInquiryHandler(storage, role) {
-  if (!storage) return
-  try { storage.setItem(HANDLER_STORAGE_KEY, role || 'sales_agent') } catch { /* ignore */ }
+  return role === INQUIRY_HANDLER_ROLE
 }
 export function loadInquiries(storage) { return readList(storage, INQUIRY_STORAGE_KEY) }
-export function routeInquiry(storage, { id, sku = '', name = '', category = '', factory = '', size = '', message = '', customer = '' } = {}) {
-  const handlerRole = getInquiryHandler(storage)
+export function routeInquiry(storage, { id, sku = '', name = '', category = '', factory = '', size = '', message = '', customer = '', phone = '', qty = 0, unit = 'تن' } = {}) {
+  const handlerRole = INQUIRY_HANDLER_ROLE
   const list = loadInquiries(storage)
   const item = {
     id: id || `inq-${Date.now().toString(36)}`,
-    sku, name, category, factory, size, message, customer,
+    sku, name, category, factory, size, message, customer, phone, qty: Number(qty) || 0, unit: unit || 'تن',
     assignedRole: handlerRole, status: 'open',
     createdAt: new Date().toISOString()
   }
   list.unshift(item); writeList(storage, INQUIRY_STORAGE_KEY, list)
+  if (customer && phone) queueWelcomeSms(storage, { name: customer, phone })
   return item
 }
 export function inquiriesFor(storage, role) {
@@ -158,7 +160,7 @@ export const DAILY_DUTIES = Object.freeze({
   qc: { title: 'کار روزانهٔ کنترل کیفیت', tasks: [['کنترل اقلام', 'موارد کیفیت ثبت‌شده را بررسی کنید.']] },
   tech_manager: { title: 'کار روزانهٔ مدیر فنی', tasks: [['نظارت بر پشتیبانان فنی', 'کارهای تیم فنی زیرمجموعه را پیگیری کنید.']] },
   tech_support: { title: 'کار روزانهٔ پشتیبان فنی', tasks: [['درخواست‌های فنی', 'مشکلات فنی ثبت‌شده را بررسی کنید.']] },
-  admin: { title: 'کار روزانهٔ مدیر', tasks: [['نظارت بر پنل‌ها', 'وضعیت بخش‌های سامانه و حساب‌ها را بررسی کنید.'], ['تنظیم گیرندهٔ استعلام', 'نقشی که درخواست‌های بدون قیمت به آن ارجاع می‌شود را مشخص کنید.']] },
+  admin: { title: 'کار روزانهٔ مدیر', tasks: [['نظارت بر پنل‌ها', 'وضعیت بخش‌های سامانه و حساب‌ها را بررسی کنید.'], ['درخواست‌های مهمان', 'استعلام‌ها و پیش‌فاکتورهای مهمان در پنل کارمند اداری بررسی می‌شوند.']] },
   super_admin: { title: 'کار روزانهٔ مدیر ارشد', tasks: [['کنترل کامل سامانه', 'دسترسی‌ها و تنظیمات سطح بالا را بررسی کنید.']] },
   customer: { title: 'کار روزانهٔ مشتری', tasks: [['درخواست‌های پیش‌فاکتور', 'وضعیت درخواست‌های خود را پیگیری کنید.']] },
   vendor_owner: { title: 'کار روزانهٔ مدیر فروشگاه', tasks: [['کالاها و قیمت‌ها', 'محصولات و قیمت‌های فروشگاه را بررسی کنید.']] },

@@ -1,0 +1,75 @@
+{
+  "name": "متالینو — پیک ساعت‌به‌ساعت قیمت (فقط خواندن و ارسال دادهٔ خام)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 1 }] } },
+      "id": "ml-phase1-schedule-hourly",
+      "name": "هر ساعت",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "sourceUrl", "value": "https://ahanprice.com/", "type": "string" },
+            { "id": "a2", "name": "categoryUrl", "value": "https://ahanprice.com/Price/%D9%85%DB%8C%D9%84%DA%AF%D8%B1%D8%AF-%D8%A2%D8%AC%D8%AF%D8%A7%D8%B1", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ml-phase1-set-url",
+      "name": "نشانی ثابت منابع",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.categoryUrl }}",
+        "options": {
+          "timeout": 30000,
+          "response": { "response": { "responseFormat": "text" } },
+          "redirect": { "redirect": {} }
+        },
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "User-Agent", "value": "MetalinoPriceCourier/1.0 (hourly; contact: local-owner)" }] }
+      },
+      "id": "ml-phase1-get-ahan",
+      "name": "خواندن صفحهٔ آهن‌پرایس",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-METALINO-APP.example/api/assistants/ahanprice/ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sourceUrl: $('نشانی ثابت منابع').item.json.sourceUrl, pageUrl: $('نشانی ثابت منابع').item.json.categoryUrl, fetchedAt: $now.toISO(), rawHtml: $json.data }) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "ml-phase1-post-raw",
+      "name": "ارسال دادهٔ خام به متالینو",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    }
+  ],
+  "connections": {
+    "هر ساعت": { "main": [[{ "node": "نشانی ثابت منابع", "type": "main", "index": 0 }]] },
+    "نشانی ثابت منابع": { "main": [[{ "node": "خواندن صفحهٔ آهن‌پرایس", "type": "main", "index": 0 }]] },
+    "خواندن صفحهٔ آهن‌پرایس": { "main": [[{ "node": "ارسال دادهٔ خام به متالینو", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Tehran" },
+  "pinData": {}
+}

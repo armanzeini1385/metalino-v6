@@ -1,5 +1,10 @@
 import { MARKET_INDEX } from './marketIndex.js'
 import { sectionLoaderHtml } from './loaders.js'
+import { openAddToCartModal, openGuestInquiryModal, mountGuestCartBar } from './guestFlowUi.js'
+import { resolveBasePrice } from './basePrices.js'
+import { applyMarkup, loadMarkup } from './priceMarkup.js'
+import { openBuyerGuideModal } from './virtualStaffUi.js'
+import { catalogFromWindow } from './catalogSource.js'
 
 const fa = s => String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d])
 const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '٬')
@@ -116,9 +121,15 @@ function localCatIdxs(names) {
   return out
 }
 
+function priceStorage() { try { return typeof localStorage !== 'undefined' ? localStorage : null } catch { return null } }
+
 function priceOf(p) {
   if (p[6] == null) return null
-  return ms.vat ? Math.round(p[6] * 1.1) : p[6]
+  const storage = priceStorage()
+  const base = resolveBasePrice({ sku: marketSku(rowIndexOf(p)), price: p[6] }, storage)
+  const marked = applyMarkup(base == null ? p[6] : base, loadMarkup(storage))
+  const unit = marked == null ? p[6] : marked
+  return ms.vat ? Math.round(unit * 1.1) : unit
 }
 
 function rowsFor(catIdx) {
@@ -240,6 +251,7 @@ export function marketPageHtml() {
               <button class="vt-btn is-active" data-mk-view="list" type="button">لیستی</button>
               <button class="vt-btn" data-mk-view="cards" type="button">کارتی</button>
             </div>
+            <button class="btn btn-outline mk-guide-btn" type="button" data-mk-buyer-guide>راهنمای خریدار</button>
             <button class="btn btn-outline filters-toggle" id="mk-filtersToggle" type="button" aria-expanded="false" aria-controls="mk-filtersCard">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
               فیلترها<span class="badge" id="mk-filtersBadge" hidden></span>
@@ -344,8 +356,8 @@ function actionHtml(p, id) {
   const key = rowKey(p)
   const fav = ms.favs.has(key), cmp = ms.cmp.has(key)
   const buy = priceOf(p) != null
-    ? `<button class="act-cta" type="button" data-mk-proforma="${id}">دریافت پیش‌فاکتور</button>`
-    : `<button class="act-cta act-cta--ask" type="button" data-mk-inquire="${id}">ارسال به استعلام</button>`
+    ? `<button class="act-cta" type="button" data-mk-add-proforma="${id}">افزودن به پیش‌فاکتور</button>`
+    : (() => { const asked = ms.inquiries.has(inquiryKey(p)); return `<button class="act-cta act-cta--ask ${asked ? 'is-added' : ''}" type="button" data-mk-inquire="${id}">${asked ? 'در استعلام' : 'استعلام'}</button>` })()
   return `<div class="row-actions">
       ${buy}
       <button class="act view" data-mk-open="${id}" title="مشاهدهٔ جزئیات محصول" aria-label="مشاهدهٔ جزئیات محصول">${openIcon}</button>
@@ -486,8 +498,8 @@ function cardHtml(p) {
         </div>
         <div class="p-actions">
           ${pr != null
-            ? `<button class="btn btn-primary" data-mk-proforma="${id}" type="button">دریافت پیش‌فاکتور</button>`
-            : `<button class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-inquire="${id}" type="button">${asked ? 'در استعلام' : 'ارسال به استعلام'}</button>`}
+            ? `<button class="btn btn-primary" data-mk-add-proforma="${id}" type="button">افزودن به پیش‌فاکتور</button>`
+            : `<button class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-inquire="${id}" type="button">${asked ? 'در استعلام' : 'استعلام'}</button>`}
           <label class="p-cmp ${cmp ? 'is-on' : ''}"><input type="checkbox" data-mk-cmp="${id}" ${cmp ? 'checked' : ''}><span>مقایسه</span></label>
         </div>
       </div>
@@ -727,6 +739,9 @@ export function mountProductsMarket(root, deps = {}) {
 
   const toastFn = toast
 
+  const guideBtn = root.querySelector('[data-mk-buyer-guide]')
+  if (guideBtn) on(guideBtn, 'click', () => openBuyerGuideModal({ catalog: catalogFromWindow(), toast: (msg, tone) => toastFn(msg, tone) }))
+
   const applyCat = (i, scroll = true) => {
     ms.cat = i
     ms.group = null
@@ -796,19 +811,39 @@ export function mountProductsMarket(root, deps = {}) {
     applyCat(raw === '' ? null : Number(raw), false)
   })
 
-  const registerInquiry = p => {
-    const key = inquiryKey(p)
-    ms.inquiries.add(key)
-    const live = deps.onInquiry?.(p, marketSku(rowIndexOf(p)))
-    toastFn(live ? 'به استعلام کارشناس اضافه شد' : 'به فهرست استعلام اضافه شد')
-  }
-  const requestProforma = p => {
+  const productInfo = p => {
     const rid = rowIndexUi.get(p)
-    const sku = marketSku(rowIndexOf(p))
-    const info = { product: p, sku, price: priceOf(p), vat: ms.vat, fa, money, esc }
-    if (typeof deps.onProforma === 'function') return deps.onProforma(info)
-    const ev = new CustomEvent('metalino:request-proforma', { detail: info, bubbles: true })
-    root.dispatchEvent(ev)
+    return {
+      product: p, sku: marketSku(rowIndexOf(p)), price: priceOf(p), vat: ms.vat,
+      name: shortName(p[3]), category: cats()[p[0]].name, factory: p[1], size: p[2],
+      fa, money, esc
+    }
+  }
+  const markAsked = sku => {
+    ms.inquiries.add(sku)
+    root.querySelectorAll('[data-mk-inquire]').forEach(b => {
+      const row = rowById[b.dataset.mkInquire]
+      if (row && inquiryKey(row) === sku) { b.classList.add('is-added'); b.textContent = 'در استعلام' }
+    })
+    const modalBtn = modalState?.wrap?.querySelector('[data-mk-modal-inquire]')
+    if (modalBtn) { modalBtn.classList.add('is-added'); modalBtn.textContent = 'در استعلام' }
+  }
+  const requestInquiry = (p, info) => {
+    const done = item => {
+      if (item) markAsked(info.sku)
+      toastFn('درخواست استعلام ثبت شد')
+    }
+    if (typeof deps.onInquiry === 'function') return deps.onInquiry(p, info.sku, info, done)
+    openGuestInquiryModal({ ...info, onDone: done })
+  }
+  const requestAddToCart = p => {
+    const info = productInfo(p)
+    if (typeof deps.onAddToCart === 'function') return deps.onAddToCart(info)
+    openAddToCartModal(info)
+  }
+  const requestProductInquiry = p => {
+    const info = productInfo(p)
+    requestInquiry(p, info)
   }
 
   let modalState = null
@@ -851,8 +886,8 @@ export function mountProductsMarket(root, deps = {}) {
         </div>
         <div class="mk-pmodal-actions">
           ${pr != null
-            ? `<button type="button" class="btn btn-primary" data-mk-modal-proforma>دریافت پیش‌فاکتور</button>`
-            : `<button type="button" class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-modal-inquire>${asked ? 'در استعلام' : 'ارسال به استعلام'}</button>`}
+            ? `<button type="button" class="btn btn-primary" data-mk-modal-proforma>افزودن به پیش‌فاکتور</button>`
+            : `<button type="button" class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-modal-inquire>${asked ? 'در استعلام' : 'استعلام'}</button>`}
           <button type="button" class="btn btn-outline" data-mk-modal-close>بستن</button>
         </div>
       </div>
@@ -880,18 +915,12 @@ export function mountProductsMarket(root, deps = {}) {
       if (e.target === wrap || e.target.closest('[data-mk-modal-close]')) { closeProductModal(); return }
       const proBtn = e.target.closest('[data-mk-modal-proforma]')
       if (proBtn) {
-        requestProforma(p)
+        requestAddToCart(p)
         return
       }
       const inqBtn = e.target.closest('[data-mk-modal-inquire]')
       if (inqBtn) {
-        registerInquiry(p)
-        inqBtn.classList.add('is-added')
-        inqBtn.textContent = 'در استعلام'
-        if (id) {
-          const listBtn = root.querySelector(`[data-mk-inquire="${id}"]`)
-          if (listBtn) { listBtn.classList.add('is-added'); listBtn.textContent = 'در استعلام' }
-        }
+        requestProductInquiry(p)
       }
     })
     closeBtnFocus(dialog)
@@ -949,19 +978,16 @@ export function mountProductsMarket(root, deps = {}) {
       toastFn(`مقایسه: ${money(ms.cmp.size)} محصول انتخاب شده`)
       return
     }
-    const pro = e.target.closest('[data-mk-proforma]')
-    if (pro) {
-      const row = rowById[pro.dataset.mkProforma]
-      if (row) requestProforma(row)
+    const add = e.target.closest('[data-mk-add-proforma]')
+    if (add) {
+      const row = rowById[add.dataset.mkAddProforma]
+      if (row) requestAddToCart(row)
       return
     }
     const inq = e.target.closest('[data-mk-inquire]')
     if (inq) {
       const row = rowById[inq.dataset.mkInquire]
-      if (!row) return
-      registerInquiry(row)
-      inq.classList.add('is-added')
-      inq.textContent = 'در استعلام'
+      if (row) requestProductInquiry(row)
     }
   })
 
@@ -1012,6 +1038,8 @@ export function mountProductsMarket(root, deps = {}) {
   document.addEventListener('click', onDocClick)
   cleanups.push(() => document.removeEventListener('click', onDocClick))
 
+  const destroyCartBar = mountGuestCartBar(root)
+
   const start = () => {
     if (!root.isConnected) return
     if (ms.cat === undefined) {
@@ -1033,6 +1061,7 @@ export function mountProductsMarket(root, deps = {}) {
 
   const teardown = () => {
     closeProductModal()
+    destroyCartBar()
     if (ui) {
       clearTimeout(ui.toastTimer)
       clearTimeout(ui.searchTimer)

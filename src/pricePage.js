@@ -1,6 +1,9 @@
 import { esc, faNumber, faDate, unitLabel, errorText, toast as kitToast } from './uiKit.js'
 import { parsePriceRows, parseCatalogCsv } from './priceImport.js'
 import { pageModel } from './pagination.js'
+import { openSupplierAssistantModal, openDataCleanerModal, openAhanSyncModal, openMarkupModal } from './virtualStaffUi.js'
+import { ensureMlCatalog, catalogFromPricePageRows } from './catalogSource.js'
+import { canManageMarkup } from './priceMarkup.js'
 
 const ICON_PATHS = {
   tag: '<path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/>',
@@ -307,6 +310,10 @@ export function mountPricePage(db, user, el, role, { toast } = {}) {
         </div>
         <div class="mt-pagehead-actions">
           <button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-refresh-all>${icon('refresh')} تازه‌سازی</button>
+          <button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-open-supplier>خواندن فایل قیمت تأمین‌کننده</button>
+          <button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-open-cleaner>تمیزکار داده و قیمت</button>
+          <button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-open-ahan>همگام‌ساز ساعت‌به‌ساعت قیمت</button>
+          ${canManageMarkup(role) ? '<button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-open-markup>درصد مدیریت</button>' : ''}
         </div>
       </header>
       ${S.error ? `<div class="pr-error" role="alert" style="margin-bottom:.7rem">${icon('alert')} ${esc(S.error)}</div>` : ''}
@@ -321,6 +328,11 @@ export function mountPricePage(db, user, el, role, { toast } = {}) {
       await Promise.all([loadCategories(), loadCatalog(), loadHistory()])
       paint(); say(toast, 'اطلاعات تازه شد.')
     })
+    const staffCatalog = async () => { const list = await ensureMlCatalog(); return list.length ? list : catalogFromPricePageRows(S.catalog?.rows || []) }
+    el.querySelector('[data-open-supplier]')?.addEventListener('click', async () => openSupplierAssistantModal({ role, storage: localStorage, catalog: await staffCatalog(), toast, onChange: () => paint() }))
+    el.querySelector('[data-open-cleaner]')?.addEventListener('click', async () => openDataCleanerModal({ role, storage: localStorage, catalog: await staffCatalog(), toast, onChange: () => paint() }))
+    el.querySelector('[data-open-ahan]')?.addEventListener('click', async () => openAhanSyncModal({ role, storage: localStorage, catalog: await staffCatalog(), toast, onChange: () => paint() }))
+    el.querySelector('[data-open-markup]')?.addEventListener('click', async () => openMarkupModal({ role, storage: localStorage, toast, onChange: () => paint() }))
     el.querySelector('#prForm')?.addEventListener('submit', event => { event.preventDefault(); previewRows() })
     el.querySelector('#prFile')?.addEventListener('change', async event => {
       const file = event.target.files?.[0]

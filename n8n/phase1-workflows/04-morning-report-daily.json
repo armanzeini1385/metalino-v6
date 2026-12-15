@@ -1,0 +1,39 @@
+{
+  "name": "متالینو — گزارش صبحگاهی مدیر (ساعت‌بندی)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 8, "triggerAtMinute": 0 }] }
+      },
+      "id": "ml-phase1-morning-daily",
+      "name": "هر روز ساعت ۸",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-METALINO-APP.example/api/assistants/jobs/morning-report",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ task: 'morning_report_prepare', requestedAt: $now.toISO() }) }}",
+        "options": { "timeout": 20000 }
+      },
+      "id": "ml-phase1-morning-post",
+      "name": "درخواست آماده‌سازی گزارش",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 120000
+    }
+  ],
+  "connections": {
+    "هر روز ساعت ۸": { "main": [[{ "node": "درخواست آماده‌سازی گزارش", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Tehran" },
+  "pinData": {}
+}

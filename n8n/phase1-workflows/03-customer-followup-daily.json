@@ -1,0 +1,39 @@
+{
+  "name": "متالینو — یادآوری روزانه پیگیری مشتری (ساعت‌بندی)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 10, "triggerAtMinute": 0 }] }
+      },
+      "id": "ml-phase1-followup-daily",
+      "name": "هر روز ساعت ۱۰",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-METALINO-APP.example/api/assistants/jobs/customer-followup",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ task: 'customer_followup_reminder', requestedAt: $now.toISO() }) }}",
+        "options": { "timeout": 20000 }
+      },
+      "id": "ml-phase1-followup-post",
+      "name": "اعلام زمان پیگیری به متالینو",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 120000
+    }
+  ],
+  "connections": {
+    "هر روز ساعت ۱۰": { "main": [[{ "node": "اعلام زمان پیگیری به متالینو", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Tehran" },
+  "pinData": {}
+}

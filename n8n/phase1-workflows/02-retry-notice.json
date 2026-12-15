@@ -1,0 +1,37 @@
+{
+  "name": "متالینو — تلاش دوباره پس از خطا (فقط اطلاع به برنامه)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ml-phase1-error-trigger",
+      "name": "خطای گردش‌کار",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-METALINO-APP.example/api/assistants/jobs/retry-notice",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ task: 'retry_notice', workflow: $json.workflow?.name || '', executionId: $json.execution?.id || '', failedAt: $now.toISO() }) }}",
+        "options": { "timeout": 20000 }
+      },
+      "id": "ml-phase1-post-retry",
+      "name": "اطلاع خطا به متالینو",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    }
+  ],
+  "connections": {
+    "خطای گردش‌کار": { "main": [[{ "node": "اطلاع خطا به متالینو", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Tehran" },
+  "pinData": {}
+}

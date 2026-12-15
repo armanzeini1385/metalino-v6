@@ -1,6 +1,8 @@
 import { esc, faNumber, faDate, loading, confirmDialog, toast as kitToast, errorText } from './uiKit.js'
 import { jpDate } from './jalali.js'
 import { formatRemaining, preinvoiceExpired, preinvoiceRemaining, validatePartyIdentity } from './preinvoiceIdentity.js'
+import { openProformaAssistantModal } from './virtualStaffUi.js'
+import { ensureMlCatalog } from './catalogSource.js'
 
 const STATUS = { draft: 'پیش‌نویس', issued: 'صادرشده', sent: 'ارسال‌شده', accepted: 'پذیرفته‌شده', cancelled: 'ابطال‌شده' }
 const STATUS_TONE = { draft: 'neutral', issued: 'primary', sent: 'warning', accepted: 'primary', cancelled: 'danger' }
@@ -484,6 +486,7 @@ export function mountPreinvoicePage(db, user, el, role, { toast } = {}) {
         <div class="mt-pagehead-actions">
           ${canCreate ? `<button class="mt-btn mt-btn--primary mt-btn--sm" type="button" data-new>${icon('plus')} پیش‌فاکتور جدید</button>` : ''}
           <button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-refresh>${icon('refresh')} تازه‌سازی</button>
+          <button class="mt-btn mt-btn--outline mt-btn--sm" type="button" data-open-proforma-assistant>دستیار پیش‌فاکتور</button>
         </div>
       </header>
       ${kpis()}
@@ -493,6 +496,7 @@ export function mountPreinvoicePage(db, user, el, role, { toast } = {}) {
     </div>`
 
     el.querySelector('[data-refresh]')?.addEventListener('click', async () => { await load(); paint(); say(toast, 'فهرست تازه شد.') })
+    el.querySelector('[data-open-proforma-assistant]')?.addEventListener('click', async () => openProformaAssistantModal({ role, storage: localStorage, catalog: await ensureMlCatalog(), toast, onChange: () => { try { window.app?.refreshRoleOps?.() } catch { /* ignore */ } } }))
     el.querySelector('[data-new]')?.addEventListener('click', () => openEditor())
     el.querySelector('#piFilterForm')?.addEventListener('submit', async event => {
       event.preventDefault()
