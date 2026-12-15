@@ -1,0 +1,79 @@
+/* کار روزانه، ارجاع بین نقش‌ها، استعلام بدون قیمت و پیش‌فاکتور */
+.roleops-card{margin:0 0 1rem;padding:1rem 1.05rem;border-radius:1rem;border:1px solid var(--green-line,#cfe0d4);background:linear-gradient(160deg,#F4F9F5,#FFFCF5);box-shadow:0 10px 26px -22px rgba(32,81,60,.55);direction:rtl;color:#1f2e28}
+.roleops-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.6rem;margin-bottom:.7rem}
+.roleops-eyebrow{display:inline-block;font-size:.66rem;font-weight:800;letter-spacing:.02em;color:#20513C;background:#E4F0E7;border-radius:999px;padding:.18rem .55rem;margin-bottom:.3rem}
+.roleops-head h2{margin:0;font-size:1rem;line-height:1.7;color:#173e2f}
+.roleops-badges{display:flex;flex-wrap:wrap;gap:.35rem}
+.roleops-chip{font-size:.66rem;padding:.2rem .55rem;border-radius:999px;background:#fff;border:1px solid #d9e6dc;color:#3c5a4c}
+.roleops-chip--chain{background:#FFF6E8;border-color:#f0d9b5;color:#8a5a1f}
+.roleops-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:.75rem}
+.roleops-tasks{background:#fff;border:1px solid #e1ebe3;border-radius:.85rem;padding:.75rem .85rem}
+.roleops-tasks>b,.roleops-box>b{display:block;font-size:.78rem;margin-bottom:.4rem;color:#20513C}
+.roleops-tasks ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.45rem}
+.roleops-tasks li{display:flex;flex-direction:column;gap:.1rem;padding:.45rem .55rem;border-radius:.65rem;background:#F7FAF7;border:1px solid #e7efe9}
+.roleops-tasks strong{font-size:.74rem;color:#1f3d30}
+.roleops-tasks span{font-size:.68rem;line-height:1.85;color:#5a6b62}
+.roleops-side{display:flex;flex-direction:column;gap:.6rem}
+.roleops-box{background:#fff;border:1px solid #e1ebe3;border-radius:.85rem;padding:.7rem .8rem;display:flex;flex-direction:column;gap:.4rem}
+.roleops-box>small{font-size:.66rem;color:#6a7a71;line-height:1.8}
+.roleops-box ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.4rem}
+.roleops-item{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;padding:.45rem .55rem;border-radius:.65rem;background:#F7FAF7;border:1px solid #e7efe9}
+.roleops-item b{display:block;font-size:.72rem;color:#1f3d30}
+.roleops-item small{display:block;font-size:.64rem;color:#6a7a71;line-height:1.8}
+.roleops-item p{margin:.15rem 0 0;font-size:.66rem;color:#3c5a4c;line-height:1.8}
+.roleops-empty{margin:0;font-size:.68rem;color:#7b8a82;line-height:1.9}
+.roleops-field{display:flex;flex-direction:column;gap:.22rem;font-size:.66rem;color:#5a6b62}
+.roleops-field input,.roleops-field select,.roleops-field textarea{font:inherit;font-size:.74rem;padding:.42rem .55rem;border-radius:.6rem;border:1px solid #d5e2d8;background:#fff;color:#1f2e28}
+.roleops-btn,.roleops-mini{font:inherit;font-size:.68rem;font-weight:800;border-radius:.6rem;padding:.4rem .65rem;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.roleops-btn{background:#2F6951;color:#fff}
+.roleops-btn:hover{background:#20513C}
+.roleops-mini{background:#EDF4EF;color:#20513C;border-color:#d2e3d7}
+.roleops-mini:hover{background:#dcebe1}
+.roleops-org-table{width:100%;border-collapse:collapse;font-size:.66rem}
+.roleops-org-table th{background:#EDF4EF;color:#20513C;font-weight:800;text-align:right;padding:.3rem .45rem;border:1px solid #e1ebe3}
+.roleops-org-table td{padding:.3rem .45rem;border:1px solid #e7efe9;color:#3c5a4c}
+.roleops-modal-backdrop,.ml-pf-backdrop{position:fixed;inset:0;z-index:420;background:rgba(10,30,22,.6);display:flex;align-items:center;justify-content:center;padding:1rem}
+.roleops-modal{position:relative;width:min(480px,100%);background:#fff;border-radius:1rem;padding:1.05rem;display:flex;flex-direction:column;gap:.55rem;box-shadow:0 26px 60px rgba(5,25,18,.4);direction:rtl}
+.roleops-modal h3{margin:0;font-size:1rem;color:#173e2f}
+.roleops-modal-sub{margin:0;font-size:.72rem;line-height:1.9;color:#5a6b62}
+.roleops-modal-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:0}
+.roleops-modal-meta div{background:#F4F9F5;border:1px solid #e1ebe3;border-radius:.6rem;padding:.4rem .5rem}
+.roleops-modal-meta dt{font-size:.6rem;color:#6a7a71}.roleops-modal-meta dd{margin:0;font-size:.7rem;font-weight:700;color:#1f3d30}
+.roleops-modal-actions{display:flex;align-items:center;gap:.5rem}
+.roleops-modal-close{position:absolute;top:.55rem;left:.6rem;width:1.9rem;height:1.9rem;border-radius:999px;border:0;background:#F1F5F2;color:#3c5a4c;font-size:1rem;cursor:pointer}
+/* پیش‌فاکتور */
+.ml-pf-dialog{width:min(880px,100%);max-height:92vh;background:#fff;border-radius:1rem;overflow:hidden;display:flex;flex-direction:column;direction:rtl;box-shadow:0 28px 70px rgba(5,25,18,.45)}
+.ml-pf-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.6rem .8rem;background:#20513C;color:#fff}
+.ml-pf-toolbar b{font-size:.8rem}
+.ml-pf-ready{font-size:.64rem;background:rgba(217,149,72,.24);color:#FFE2BD;border:1px solid rgba(217,149,72,.5);border-radius:999px;padding:.18rem .55rem}
+.ml-pf-btn{margin-inline-start:auto;font:inherit;font-size:.7rem;font-weight:800;border-radius:.55rem;padding:.38rem .65rem;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+.ml-pf-btn--close{margin-inline-start:0;background:#D99548;border-color:#D99548;color:#1f2e28}
+.ml-pf-scroll{overflow:auto;padding:.8rem;background:#F7F4EC}
+.ml-pf{border:1px solid #2F6951;border-radius:.85rem;overflow:hidden;background:#fff}
+.ml-pf-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.7rem;padding:.85rem 1rem;background:linear-gradient(135deg,#20513C,#2F6951);color:#fff}
+.ml-pf-brand{display:flex;align-items:center;gap:.55rem}
+.ml-pf-brand b{display:block;font-size:.95rem}.ml-pf-brand small{display:block;font-size:.56rem;letter-spacing:.06em;opacity:.88}
+.ml-pf-title{text-align:left}.ml-pf-title h2{margin:0 0 .15rem;font-size:.9rem;color:#fff}.ml-pf-title span{font-size:.62rem;opacity:.9}
+.ml-pf-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;padding:.65rem 1rem;background:#F7F4EC}
+.ml-pf-meta div{display:flex;flex-direction:column;gap:.1rem}.ml-pf-meta small{font-size:.58rem;color:#747C78}.ml-pf-meta b{font-size:.68rem;color:#1f2e28}
+.ml-pf-table{width:100%;border-collapse:collapse}
+.ml-pf-table th{background:#2F6951;color:#fff;font-size:.64rem;padding:.45rem .55rem;text-align:right}
+.ml-pf-table td{padding:.5rem .55rem;border-bottom:1px solid #E3E7E2;font-size:.68rem;vertical-align:top;color:#1f2e28}
+.ml-pf-table td small{display:block;color:#747C78;font-size:.58rem;margin-top:.1rem}
+.ml-pf-total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;padding:.65rem 1rem;background:#F7F4EC;border-top:2px solid #D99548}
+.ml-pf-total span{font-size:.64rem;color:#747C78}.ml-pf-total div{text-align:left}.ml-pf-total small{display:block;font-size:.58rem;color:#747C78}
+.ml-pf-total b{font-size:1rem;color:#20513C}.ml-pf-total i{font-style:normal;font-size:.62rem}
+.ml-pf-note{margin:0;padding:.55rem 1rem;font-size:.64rem;color:#747C78;line-height:1.9}
+.ml-pf-foot{padding:.65rem 1rem;border-top:1px solid #E3E7E2;font-size:.58rem;color:#747C78;line-height:1.9}.ml-pf-foot p{margin:0}
+@media(max-width:720px){
+ .roleops-grid{grid-template-columns:1fr}
+ .ml-pf-meta{grid-template-columns:repeat(2,1fr)}
+ .roleops-modal-meta{grid-template-columns:1fr 1fr}
+}
+@media print{
+ body>*:not(#mlProformaModal){display:none!important}
+ .ml-pf-backdrop{position:static;background:#fff;padding:0}
+ .ml-pf-dialog{max-height:none;box-shadow:none;width:100%}
+ .ml-pf-toolbar{display:none}
+ .ml-pf-scroll{padding:0;background:#fff;overflow:visible}
+}

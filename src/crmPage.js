@@ -357,6 +357,7 @@ export function mountCrmAdmin(db, user, el, role, { toast } = {}) {
     try {
       S.leads = await rpc(db, 'ls_crm_leads_list_060', { p_filters: { stage: S.filters.stage || null, q: S.filters.q || null, owner: S.filters.me ? 'me' : null } })
       if (!Array.isArray(S.leads)) S.leads = []
+      try { localStorage.setItem('metalino.roleOps.leads', JSON.stringify(S.leads.map(l => ({ id: l.id, company: l.company || l.full_name || l.name || '', name: l.full_name || l.name || '', city: l.city || '', volume: l.volume || l.estimated_tonnage || l.tonnage || 0, source: l.source || '', stage: l.stage || '', phone: l.phone || l.mobile || '' })))) } catch { /* ignore */ }
       S.error = ''
     } catch (e) { S.leads = []; S.error = errText(e) } finally { S.busy = false }
   }

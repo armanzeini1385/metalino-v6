@@ -1,5 +1,6 @@
 // آموزش مرحله‌به‌مرحلهٔ صفحه‌ها: لایهٔ کم‌نور، برجسته‌سازی یک بخش و کارت توضیح فارسی.
 import { TOURS, genericTour } from './tours.js'
+import { ACCOUNT_AUTO_LIMIT, canAutoTour, ensureDeviceId, deviceSeen, markDeviceSeen, isMobileViewport } from './tourLimits.js'
 
 const AUTO_KEY = 'metalino.tour.auto'
 const LOGIN_KEY = id => `metalino.tour.logins.${id}`
@@ -23,7 +24,6 @@ const markVisit = id => {
     localStorage.setItem(LOGIN_KEY(id), String(loginCount(id) + 1))
   } catch { /* ignore */ }
 }
-const AUTO_LOGIN_LIMIT = 3
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
 
 const CSS = `
@@ -272,6 +272,7 @@ export function initTour() {
 
   const startResolved = list => {
     if (S.active || !list.length) return
+    if (S.pending && isMobileViewport(window.innerWidth)) markDeviceSeen(localStorage, ensureDeviceId(localStorage))
     S.pending = false
     S.active = true
     S.returnFocus = document.activeElement
@@ -403,13 +404,17 @@ export function initTour() {
     S.loggedIn = Boolean(loggedIn)
     S.userId = userId || ''
     S.lastView = view
+    const mobile = isMobileViewport(window.innerWidth)
+    const deviceId = ensureDeviceId(localStorage)
+    let seenOnDevice = false
     let autoAllowed = true
     if (S.loggedIn && S.userId) {
       markVisit(S.userId)
-      autoAllowed = loginCount(S.userId) <= AUTO_LOGIN_LIMIT
-    }
+      seenOnDevice = deviceSeen(localStorage, deviceId)
+      autoAllowed = canAutoTour({ loginCount: loginCount(S.userId), mobile, seenOnDevice, accountLimit: ACCOUNT_AUTO_LIMIT })
+    } else if (mobile && seenOnDevice) autoAllowed = false
     S.has = Boolean(TOURS[view]) || Boolean(genericTour(view, { loggedIn: S.loggedIn, title }))
-    if (entry) { S.tries = 0; S.reTries = 0; S.pending = S.has && autoEnabled() && autoAllowed && innerWidth >= 1024 }
+    if (entry) { S.tries = 0; S.reTries = 0; S.pending = S.has && autoEnabled() && autoAllowed }
     refreshLauncher()
     if (S.active) { reattach(); return }
     if (!S.pending) return

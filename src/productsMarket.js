@@ -16,6 +16,8 @@ const openIcon = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" st
 const chevIcon = '<svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg>'
 const closeSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 
+export const FACTORY_PAGE = 5
+
 const ms = {
   data: null,
   loading: null,
@@ -34,6 +36,7 @@ const ms = {
   favs: new Set(),
   cmp: new Set(),
   inquiries: new Set(),
+  groupLimits: new Map(),
   pending: null
 }
 
@@ -215,7 +218,7 @@ export function marketPageHtml() {
         <div class="hero-actions">
           <button class="btn btn-ghost" type="button" data-go="market">قیمت روز</button>
           <button class="btn btn-ghost" type="button" data-go="calc3d">برآورد پروژه</button>
-          <button class="btn btn-light" type="button" data-go="rfq">ثبت استعلام</button>
+          <button class="btn btn-light" type="button" data-go="rfq">ثبت درخواست پیش‌فاکتور</button>
         </div>
         <div class="hero-meta">
           <span><b id="mk-metaTotal">—</b> قیمت محصول</span>
@@ -340,7 +343,11 @@ function vatTag() { return ms.vat ? '<span class="vat-tag">با ارزش افز�
 function actionHtml(p, id) {
   const key = rowKey(p)
   const fav = ms.favs.has(key), cmp = ms.cmp.has(key)
+  const buy = priceOf(p) != null
+    ? `<button class="act-cta" type="button" data-mk-proforma="${id}">دریافت پیش‌فاکتور</button>`
+    : `<button class="act-cta act-cta--ask" type="button" data-mk-inquire="${id}">ارسال به استعلام</button>`
   return `<div class="row-actions">
+      ${buy}
       <button class="act view" data-mk-open="${id}" title="مشاهدهٔ جزئیات محصول" aria-label="مشاهدهٔ جزئیات محصول">${openIcon}</button>
       <button class="act scale ${cmp ? 'is-on' : ''}" data-mk-cmp="${id}" title="افزودن به مقایسه" aria-pressed="${cmp}" aria-label="افزودن به مقایسه">${scaleIcon}</button>
       <button class="act heart ${fav ? 'is-on' : ''}" data-mk-fav="${id}" title="افزودن به علاقه‌مندی" aria-pressed="${fav}" aria-label="افزودن به علاقه‌مندی">${heartIcon}</button>
@@ -356,7 +363,11 @@ function blockHtml(g, gi) {
       ${factories.map(f => `<option value="${esc(f)}" ${ms.factory === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}
     </select>`
   const vat = `<label class="mini-vat"><input type="checkbox" data-mk-block-vat ${ms.vat ? 'checked' : ''}> نمایش قیمت با ارزش افزوده</label>`
-  const rows = g.rows.map(p => {
+  const gkey = g.cat + '|' + g.factory
+  const limit = ms.groupLimits.get(gkey) || FACTORY_PAGE
+  const visibleRows = g.rows.slice(0, limit)
+  const remaining = g.rows.length - visibleRows.length
+  const rows = visibleRows.map(p => {
     const rid = rowIndexUi.get(p)
     const pr = priceOf(p)
     const priceCell = pr == null
@@ -403,6 +414,7 @@ function blockHtml(g, gi) {
           </table>
         </div>
         <div class="m-rows">${rows.map(r => r.mob).join('')}</div>
+        ${remaining > 0 ? `<div class="fblock-more"><button class="btn btn-outline" type="button" data-mk-more-group="${esc(gkey)}">نمایش بیشتر</button><small>${money(remaining)} محصول دیگر از این کارخانه</small></div>` : ''}
       </div>
     </section>`
 }
@@ -473,7 +485,9 @@ function cardHtml(p) {
           <div class="p-price ${pr == null ? 'is-noprice' : ''}">${pr == null ? '<b>تماس بگیرید</b>' : `<b>${money(pr)}</b><small>تومان</small>${vatTag()}`}</div>
         </div>
         <div class="p-actions">
-          <button class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-inquire="${id}" type="button">${asked ? 'در استعلام' : 'افزودن به استعلام'}</button>
+          ${pr != null
+            ? `<button class="btn btn-primary" data-mk-proforma="${id}" type="button">دریافت پیش‌فاکتور</button>`
+            : `<button class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-inquire="${id}" type="button">${asked ? 'در استعلام' : 'ارسال به استعلام'}</button>`}
           <label class="p-cmp ${cmp ? 'is-on' : ''}"><input type="checkbox" data-mk-cmp="${id}" ${cmp ? 'checked' : ''}><span>مقایسه</span></label>
         </div>
       </div>
@@ -524,7 +538,7 @@ function syncSearchInputs() {
 }
 
 /* ───────── filter application ───────── */
-function resetPaging() { ms.blocks = 6; ms.visible = 60 }
+function resetPaging() { ms.blocks = 6; ms.visible = 60; ms.groupLimits = new Map() }
 
 export function setMarketPending(patch) {
   ms.pending = patch || null
@@ -786,7 +800,15 @@ export function mountProductsMarket(root, deps = {}) {
     const key = inquiryKey(p)
     ms.inquiries.add(key)
     const live = deps.onInquiry?.(p, marketSku(rowIndexOf(p)))
-    toastFn(live ? 'به سبد استعلام اضافه شد' : 'به فهرست استعلام اضافه شد')
+    toastFn(live ? 'به استعلام کارشناس اضافه شد' : 'به فهرست استعلام اضافه شد')
+  }
+  const requestProforma = p => {
+    const rid = rowIndexUi.get(p)
+    const sku = marketSku(rowIndexOf(p))
+    const info = { product: p, sku, price: priceOf(p), vat: ms.vat, fa, money, esc }
+    if (typeof deps.onProforma === 'function') return deps.onProforma(info)
+    const ev = new CustomEvent('metalino:request-proforma', { detail: info, bubbles: true })
+    root.dispatchEvent(ev)
   }
 
   let modalState = null
@@ -828,7 +850,9 @@ export function mountProductsMarket(root, deps = {}) {
           <div class="mk-pmodal-change">${changeHtml(p)}</div>
         </div>
         <div class="mk-pmodal-actions">
-          <button type="button" class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-modal-inquire>${asked ? 'در استعلام' : 'افزودن به استعلام'}</button>
+          ${pr != null
+            ? `<button type="button" class="btn btn-primary" data-mk-modal-proforma>دریافت پیش‌فاکتور</button>`
+            : `<button type="button" class="btn btn-primary ${asked ? 'is-added' : ''}" data-mk-modal-inquire>${asked ? 'در استعلام' : 'ارسال به استعلام'}</button>`}
           <button type="button" class="btn btn-outline" data-mk-modal-close>بستن</button>
         </div>
       </div>
@@ -854,6 +878,11 @@ export function mountProductsMarket(root, deps = {}) {
     wrap.addEventListener('keydown', onKey)
     wrap.addEventListener('click', e => {
       if (e.target === wrap || e.target.closest('[data-mk-modal-close]')) { closeProductModal(); return }
+      const proBtn = e.target.closest('[data-mk-modal-proforma]')
+      if (proBtn) {
+        requestProforma(p)
+        return
+      }
       const inqBtn = e.target.closest('[data-mk-modal-inquire]')
       if (inqBtn) {
         registerInquiry(p)
@@ -873,6 +902,13 @@ export function mountProductsMarket(root, deps = {}) {
   }
 
   on(ui.results, 'click', e => {
+    const moreGroup = e.target.closest('[data-mk-more-group]')
+    if (moreGroup) {
+      const key = moreGroup.dataset.mkMoreGroup
+      ms.groupLimits.set(key, (ms.groupLimits.get(key) || FACTORY_PAGE) + FACTORY_PAGE)
+      renderResults()
+      return
+    }
     const moreBlocks = e.target.closest('[data-mk-more-blocks]')
     if (moreBlocks) { ms.blocks += 6; renderResults(); return }
     const moreCards = e.target.closest('[data-mk-more-cards]')
@@ -911,6 +947,12 @@ export function mountProductsMarket(root, deps = {}) {
       cmp.classList.toggle('is-on', ms.cmp.has(key))
       cmp.setAttribute('aria-pressed', String(ms.cmp.has(key)))
       toastFn(`مقایسه: ${money(ms.cmp.size)} محصول انتخاب شده`)
+      return
+    }
+    const pro = e.target.closest('[data-mk-proforma]')
+    if (pro) {
+      const row = rowById[pro.dataset.mkProforma]
+      if (row) requestProforma(row)
       return
     }
     const inq = e.target.closest('[data-mk-inquire]')

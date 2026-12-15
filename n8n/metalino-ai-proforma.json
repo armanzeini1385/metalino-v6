@@ -1,0 +1,160 @@
+{
+  "name": "Metalino AI — Proforma Generator",
+  "nodes": [
+    {
+      "id": "metalino-ai-proforma-webhook",
+      "name": "Authenticated Proforma Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "metalino-ai-proforma",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "metalino-ai-proforma",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "metalino-ai-proforma-guard",
+      "name": "Require Caller Bearer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst headers = incoming?.headers ?? {};\nconst bearer = headers.authorization ?? headers.Authorization ?? '';\nconst parts = String(bearer).trim().split(/\\s+/);\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer' || parts[1].length < 20) throw new Error('A caller bearer token is required');\nreturn [{ json: incoming }];"
+      }
+    },
+    {
+      "id": "metalino-ai-proforma-validate",
+      "name": "Validate Proforma Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst body = incoming.body ?? incoming;\nif (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A JSON object is required');\nconst allowed = new Set(['items', 'customer', 'note', 'proforma_number', 'vat_included', 'buyer_phone']);\nfor (const key of Object.keys(body)) if (!allowed.has(key)) throw new Error('Unsupported field: ' + key);\nif (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) throw new Error('items must contain 1 to 50 rows');\nconst items = body.items.map((item, index) => {\n  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('items[' + index + '] must be an object');\n  const rowAllowed = new Set(['sku', 'name', 'factory', 'category', 'size', 'qty', 'unit', 'unit_price']);\n  for (const key of Object.keys(item)) if (!rowAllowed.has(key)) throw new Error('Unsupported item field: ' + key);\n  const name = String(item.name ?? '').trim();\n  if (name.length < 1 || name.length > 200) throw new Error('items[' + index + '].name is invalid');\n  const qty = Number(item.qty);\n  if (!Number.isFinite(qty) || qty <= 0 || qty > 1000000) throw new Error('items[' + index + '].qty is invalid');\n  const unitPrice = Number(item.unit_price);\n  if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new Error('items[' + index + '].unit_price is invalid');\n  return {\n    sku: String(item.sku ?? '').slice(0, 40),\n    name: name.slice(0, 200),\n    factory: String(item.factory ?? '').slice(0, 120),\n    category: String(item.category ?? '').slice(0, 120),\n    size: String(item.size ?? '').slice(0, 80),\n    qty,\n    unit: String(item.unit ?? 'تن').slice(0, 30),\n    unit_price: Math.round(unitPrice)\n  };\n});\nconst customer = String(body.customer ?? '').trim().slice(0, 160);\nconst note = String(body.note ?? '').trim().slice(0, 600);\nconst number = String(body.proforma_number ?? '').trim().slice(0, 60) || ('PF-' + Date.now());\nif (!/^[A-Za-z0-9_-]+$/.test(number)) throw new Error('proforma_number is invalid');\nconst total = items.reduce((sum, item) => sum + item.qty * item.unit_price, 0);\nlet hash = 0;\nfor (let i = 0; i < number.length; i++) hash = (hash * 31 + number.charCodeAt(i)) >>> 0;\nconst payload = {\n  message: [\n    'شما ربات تولید پیش‌فاکتور متالینو هستید و باید یک پیش‌فاکتور فروش فارسی و راست‌به‌چپ با قالب ثابت متالینو بسازید.',\n    'هویت برند (همیشه ثابت): نام فارسی «متالینو»، نام لاتین «METALINO»، شعار «BUILD • TRADE • GROW»، نشان بام سبز و نارنجی.',\n    'پالت رنگی ثابت: سبز اصلی #2F6951، سبز تیره #20513C، نارنجی #D99548، خاکستری #747C78، سفید #FFFFFF.',\n    'ساختار ثابت: سربرگ برند با پس‌زمینهٔ سبز تیره، عنوان «پیش‌فاکتور فروش»، شماره و تاریخ، بخش خریدار، جدول اقلام، جمع کل، توضیحات و پانویس برند.',\n    'هیچ قیمت، تخفیف، مالیات یا آمار جدیدی از خود نساز؛ فقط اعداد و اقلام همین درخواست را به‌کار ببر. مبالغ فقط از unit_price و qty محاسبه شود.',\n    'خروجی فقط HTML کامل با استایل درون‌خطی (inline) و فونت فارسی باشد.',\n    'دادهٔ درخواست:',\n    JSON.stringify({ proforma_number: number, customer, note, vat_included: Boolean(body.vat_included), items, total })\n  ].join('\\n'),\n  agent: 'finance',\n  locale: 'fa',\n  conversation_id: null,\n  idempotency_key: ('proforma_' + number + '_' + hash.toString(36)).slice(0, 90)\n};\nif (new TextEncoder().encode(JSON.stringify(payload)).length > 60000) throw new Error('Request exceeds the safe gateway body limit');\nreturn [{ json: { payload, proforma_number: number, total } }];"
+      }
+    },
+    {
+      "id": "metalino-ai-proforma-call",
+      "name": "Call AI Gateway Chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "stopWorkflow",
+      "parameters": {
+        "method": "POST",
+        "url": "https://rdbutldpcxrdjhderowv.supabase.co/functions/v1/ai-gateway/ai/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Authenticated Proforma Webhook').first().json.headers.authorization }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": false,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "metalino-ai-proforma-respond",
+      "name": "Return Proforma Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Authenticated Proforma Webhook": {
+      "main": [
+        [
+          {
+            "node": "Require Caller Bearer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require Caller Bearer": {
+      "main": [
+        [
+          {
+            "node": "Validate Proforma Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Proforma Request": {
+      "main": [
+        [
+          {
+            "node": "Call AI Gateway Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call AI Gateway Chat": {
+      "main": [
+        [
+          {
+            "node": "Return Proforma Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": [
+    {
+      "name": "metalino"
+    },
+    {
+      "name": "ai"
+    }
+  ]
+}

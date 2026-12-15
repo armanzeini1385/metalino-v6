@@ -38,8 +38,8 @@ export function mountStageDemo(host, products) {
         <p>نوع پروژه و مشخصات بنا را انتخاب کنید، مرحله‌به‌مرحله پیشرفت ساخت را روی مدل ببینید و تخمین مصالح و قیمت روز را پایین همان صحنه بررسی کنید.</p>
       </div>
       <div class="ml-head-actions">
-        <button class="primary-button" type="button" onclick="app.go('rfq')">ثبت استعلام قیمت</button>
-        <button class="secondary-button" type="button" onclick="app.go('estimate')">چک‌لیست استعلام</button>
+        <button class="primary-button" type="button" onclick="app.go('rfq')">ثبت درخواست پیش‌فاکتور</button>
+        <button class="secondary-button" type="button" onclick="app.go('estimate')">چک‌لیست درخواست پیش‌فاکتور</button>
       </div>
     </section>
     <div class="demo-frame demo-frame--stage">
@@ -52,7 +52,8 @@ export function mountStageDemo(host, products) {
     if (!frame || event.source !== frame.contentWindow) return
     const data = event.data || {}
     if (data.type === 'metalino-stage-height') {
-      const height = Math.max(620, Math.min(3200, Number(data.height) || 0))
+      const min = window.innerWidth <= 700 ? 360 : 620
+      const height = Math.max(min, Math.min(3200, Number(data.height) || 0))
       frame.style.height = `${height}px`
       frame.setAttribute('data-ready', 'true')
     }

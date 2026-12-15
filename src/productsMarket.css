@@ -517,3 +517,16 @@
 :root[data-theme="dark"] .mk-pmodal-desc{ color: #33413b !important; }
 :root[data-theme="dark"] .mk-pmodal-actions .btn-primary{ color: #fff !important; }
 :root[data-theme="dark"] .mk-pmodal-actions .btn-outline{ color: #0b3f2f !important; }
+
+/* دکمهٔ پیش‌فاکتور و نمایش بیشتر هر کارخانه */
+.mk .act-cta{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--green-soft);background:var(--green-soft);color:var(--green-950);font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.mk .act-cta:hover{background:var(--green);color:#fff;border-color:var(--green)}
+.mk .act-cta--ask{background:transparent;border-color:var(--line);color:var(--ink)}
+.mk .act-cta--ask:hover{background:var(--green-mist);color:var(--green);border-color:var(--green-soft)}
+.mk .fblock-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.55rem;padding:.75rem .85rem .25rem}
+.mk .fblock-more small{color:var(--muted);font-size:11px}
+@media (max-width:640px){
+  .mk .row-actions{flex-wrap:wrap;gap:5px}
+  .mk .act-cta{min-height:28px;font-size:10.5px;padding:0 8px}
+  .mk .fblock-more .btn{width:100%}
+}

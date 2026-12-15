@@ -115,6 +115,37 @@
   .embed .wrap{max-width:none;padding:0;background:transparent}
   .embed header.top{display:none}
   .embed .canvas-card{min-height:520px}
+  :root.embed{--paper:#20513C;--ink:#F7F4EC;--muted:#C9D9CF;--forest:#D99548;--forest-2:#F0C58A;--line:rgba(255,255,255,.18);--card:#2F6951}
+  html.embed,html.embed body{background:linear-gradient(160deg,#20513C 0%,#2F6951 100%);color:#F7F4EC}
+  .embed .stage-col{gap:10px}
+  .embed .canvas-card{background:#20513C;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 18px 36px -28px rgba(0,0,0,.7);border-radius:18px}
+  .embed .card{background:#FFFCF5;color:#1F2E28;border-color:rgba(255,255,255,.22);border-radius:16px;box-shadow:0 14px 28px -24px rgba(0,0,0,.6)}
+  .embed .card h2{color:#20513C}
+  .embed .bom h2 .src{background:#EAF2EA;color:#20513C}
+  .embed .foot{color:#5A6862}
+  @media (max-width:700px){
+    .embed .layout{grid-template-columns:1fr;gap:10px}
+    .embed .panel{display:none}
+    .embed .stage-col{order:0;gap:10px}
+    .embed .canvas-card{min-height:190px;height:200px;border-radius:14px}
+    .embed .hud{padding:5px 8px;font-size:10px;gap:5px}
+    .embed .hud.top{top:8px;inset-inline-start:8px}
+    .embed .hud.specs{bottom:8px;inset-inline-start:8px;max-width:calc(100% - 16px);font-size:9.5px;line-height:1.5}
+    .embed .hud.bottom{display:none}
+    .embed .card{padding:9px 10px;border-radius:13px}
+    .embed .card h2{margin-bottom:4px;font-size:12px;line-height:1.6}
+    .embed .bom h2 .src{font-size:9.5px;padding:1px 6px}
+    .embed .bom-head{display:none}
+    .embed .bom-row{grid-template-columns:minmax(0,1.25fr) minmax(0,.7fr) minmax(0,1fr) minmax(0,1.05fr);gap:4px;padding:5px 2px;font-size:9.5px;row-gap:0}
+    .embed .bom-row .nm{gap:0;font-size:9.5px}
+    .embed .bom-row .nm small{font-size:8px}
+    .embed .bom-row .qty{font-size:9.5px}
+    .embed .bom-row input,.embed .bom-row .rate-fixed{padding:3px 3px;font-size:9px;border-radius:7px}
+    .embed .bom-row .amt{grid-column:auto;text-align:left;font-size:9px;white-space:normal;line-height:1.4}
+    .embed .bom-total{margin-top:2px;padding-top:6px;font-size:11px;flex-wrap:nowrap;border-top-width:1px}
+    .embed .bom-total b{font-size:13px}
+    .embed .bom .foot{display:none}
+  }
 
   .bom{margin-top:0}
   .bom h2 .src{font-size:10.5px;font-weight:700;color:#2C6A50;background:#EAF2EA;border-radius:999px;padding:2px 8px;white-space:normal;text-align:right;line-height:1.6}

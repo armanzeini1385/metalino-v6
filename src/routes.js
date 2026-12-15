@@ -41,7 +41,7 @@ const definitions = {
   admin: { title: 'مرکز مدیریت', label: 'مدیریت', roles: ADMIN_ROLES, group: 'daily' },
   operations: { title: 'مرکز عملیات سفارش', label: 'عملیات', roles: operators, module: 'core.operations', group: 'daily' },
   orders: { title: 'پیگیری سفارش', label: 'سفارش‌ها', roles: all, module: 'core.orders', group: 'daily' },
-  rfq: { title: 'درخواست قیمت', label: 'استعلام‌ها', module: 'core.rfq', group: 'daily' },
+  rfq: { title: 'درخواست پیش‌فاکتور', label: 'درخواست‌های پیش‌فاکتور', module: 'core.rfq', group: 'daily' },
   preinvoice: { title: 'پیش‌فاکتورها', label: 'پیش‌فاکتور', roles: [...sales, 'finance_agent', 'office_agent'], module: 'sales.preinvoice', group: 'daily' },
   warehouse: { title: 'سفارش‌ها و انبار', label: 'انبار', roles: ['warehouse_agent', 'office_agent', 'sales_manager', ...ADMIN_ROLES], module: 'sales.orders', group: 'daily' },
   tickets: { title: 'تیکت پشتیبانی', label: 'پشتیبانی', roles: ['customer', 'vendor_owner', 'vendor_staff', 'operations', 'support', ...ADMIN_ROLES], module: 'support.ticketing', group: 'daily' },
